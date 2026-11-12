@@ -1,0 +1,17 @@
+:root {
+  --pink: #f54b98;
+  --pink2: #ff82b8;
+  --pale: #fff0f7;
+  --ink: #312a42;
+  --muted: #82778d;
+  --border: #f1dbe9;
+  --page-bg: #fff9fd;
+  --accent-sparkle: #ffdf98;
+  --shadow: 0 15px 45px rgba(123, 43, 91, 0.09);
+  --radius-lg: 20px;
+  --radius-md: 13px;
+  --sidebar-width: 238px;
+  /* 字體固定 rounded */
+  --font-title: 'Zen Maru Gothic', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+  --font-body: 'Noto Sans TC', 'Microsoft JhengHei', system-ui, sans-serif;
+}

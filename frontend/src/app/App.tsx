@@ -1,0 +1,55 @@
+import { Navigate, Route, Routes } from 'react-router-dom'
+import { AdminLayout } from '../layouts/AdminLayout'
+import { UserLayout } from '../layouts/UserLayout'
+import { AdminApprovalsPage } from '../pages/admin/AdminApprovalsPage'
+import { AdminBatchesPage } from '../pages/admin/AdminBatchesPage'
+import { AdminDashboardPage } from '../pages/admin/AdminDashboardPage'
+import { AdminDrawResultsPage } from '../pages/admin/AdminDrawResultsPage'
+import { AdminMembersPage } from '../pages/admin/AdminMembersPage'
+import { AdminOrdersPage } from '../pages/admin/AdminOrdersPage'
+import { AdminSettingsPage } from '../pages/admin/AdminSettingsPage'
+import { AdminShippingPage } from '../pages/admin/AdminShippingPage'
+import { CatalogPage } from '../pages/user/CatalogPage'
+import { ExchangePage } from '../pages/user/ExchangePage'
+import { ExchangeRequestsPage } from '../pages/user/ExchangeRequestsPage'
+import { HelpPage } from '../pages/user/HelpPage'
+import { HomePage } from '../pages/user/HomePage'
+import { MyCardsPage } from '../pages/user/MyCardsPage'
+import { MyOrdersPage } from '../pages/user/MyOrdersPage'
+import { OrderApplyPage } from '../pages/user/OrderApplyPage'
+import { ShipmentsPage } from '../pages/user/ShipmentsPage'
+import { SettingsPage } from '../pages/user/SettingsPage'
+import '../styles/layouts.css'
+
+export function App() {
+  return (
+    <Routes>
+      <Route element={<UserLayout />}>
+        <Route index element={<HomePage />} />
+        <Route path="order" element={<OrderApplyPage />} />
+        <Route path="orders" element={<MyOrdersPage />} />
+        <Route path="catalog" element={<CatalogPage />} />
+        <Route path="cards" element={<MyCardsPage />} />
+        <Route path="exchange" element={<ExchangePage />} />
+        <Route path="exchange/requests" element={<ExchangeRequestsPage />} />
+        <Route path="shipments" element={<ShipmentsPage />} />
+        <Route path="help" element={<HelpPage />} />
+        <Route path="settings" element={<SettingsPage />} />
+        <Route path="design-lab" element={<Navigate to="/settings" replace />} />
+      </Route>
+
+      <Route path="admin" element={<AdminLayout />}>
+        <Route index element={<AdminDashboardPage />} />
+        <Route path="approvals" element={<AdminApprovalsPage />} />
+        <Route path="members" element={<AdminMembersPage />} />
+        <Route path="batches" element={<AdminBatchesPage />} />
+        <Route path="orders" element={<AdminOrdersPage />} />
+        <Route path="draw-results" element={<AdminDrawResultsPage />} />
+        <Route path="shipping" element={<AdminShippingPage />} />
+        <Route path="settings" element={<AdminSettingsPage />} />
+      </Route>
+
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  )
+}

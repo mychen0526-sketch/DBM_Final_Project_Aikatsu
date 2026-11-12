@@ -1,0 +1,379 @@
+import { useMemo, useState } from 'react'
+import { Toast } from '../../components/common/Toast'
+import { loadAdminSettings } from '../../mocks/admin-settings'
+import {
+  SHIPMENT_STATUS_LABEL_ADMIN,
+  cloneAdminMembers,
+  cloneAdminShipments,
+  cloneAdminShippingCards,
+  type AdminShipmentMock,
+  type AdminShipmentStatus,
+} from '../../mocks/admin'
+import './admin.css'
+
+const FEE_PER_CARD = 5
+
+function money(value: number) {
+  return `NT$ ${value.toLocaleString('zh-TW')}`
+}
+
+function todayLabel() {
+  return new Date().toISOString().slice(0, 10)
+}
+
+function statusTone(status: AdminShipmentStatus): 'ok' | 'wait' | 'fail' {
+  if (status === 'Shipped') return 'ok'
+  if (status === 'Cancelled') return 'fail'
+  return 'wait'
+}
+
+export function AdminShippingPage() {
+  const [members] = useState(cloneAdminMembers)
+  const [cards] = useState(cloneAdminShippingCards)
+  const [shipments, setShipments] = useState(cloneAdminShipments)
+  const [toast, setToast] = useState<string | null>(null)
+
+  const approvedMembers = useMemo(
+    () => members.filter((m) => m.approval === 'Approved'),
+    [members],
+  )
+
+  const [memberId, setMemberId] = useState(
+    () =>
+      approvedMembers.find((m) => m.id === 'M002')?.id ??
+      approvedMembers[0]?.id ??
+      '',
+  )
+  const [selection, setSelection] = useState<string[]>([])
+  const [fee, setFee] = useState(0)
+
+  const settings = useMemo(() => loadAdminSettings(), [])
+
+  const assignedIds = useMemo(() => {
+    const set = new Set<string>()
+    for (const s of shipments) {
+      if (s.status === 'Cancelled') continue
+      for (const id of s.card_ids) set.add(id)
+    }
+    return set
+  }, [shipments])
+
+  const availableCards = useMemo(
+    () =>
+      cards.filter(
+        (c) =>
+          c.member_id === memberId &&
+          !c.locked &&
+          !assignedIds.has(c.id),
+      ),
+    [cards, memberId, assignedIds],
+  )
+
+  const batchIds = useMemo(
+    () => [...new Set(availableCards.map((c) => c.batch_id))],
+    [availableCards],
+  )
+  const orderIds = useMemo(
+    () => [...new Set(availableCards.map((c) => c.order_id))],
+    [availableCards],
+  )
+
+  function memberName(id: string) {
+    return members.find((m) => m.id === id)?.nickname ?? id
+  }
+
+  function changeMember(next: string) {
+    setMemberId(next)
+    setSelection([])
+    setFee(0)
+  }
+
+  function setSelected(ids: string[]) {
+    setSelection(ids)
+    setFee(ids.length * FEE_PER_CARD)
+  }
+
+  function toggleCard(id: string, checked: boolean) {
+    const next = checked
+      ? [...new Set([...selection, id])]
+      : selection.filter((x) => x !== id)
+    setSelected(next)
+  }
+
+  function toggleAll(yes: boolean) {
+    setSelected(yes ? availableCards.map((c) => c.id) : [])
+  }
+
+  function toggleGroup(key: 'batch_id' | 'order_id', value: string) {
+    const group = availableCards
+      .filter((c) => c[key] === value)
+      .map((c) => c.id)
+    setSelected([...new Set([...selection, ...group])])
+  }
+
+  function createShipment() {
+    const valid = new Set(availableCards.map((c) => c.id))
+    if (!selection.length || selection.some((id) => !valid.has(id))) {
+      setToast('請重新確認可出貨的卡片')
+      return
+    }
+    if (!Number.isFinite(fee) || fee < 0) {
+      setToast('請填寫正確國際運費')
+      return
+    }
+    const next: AdminShipmentMock = {
+      id: `S${String(100 + shipments.length)}`,
+      member_id: memberId,
+      member_nickname: memberName(memberId),
+      card_ids: [...selection],
+      fee,
+      status: 'Pending',
+      created_at: todayLabel(),
+      cancellation_reason: '',
+    }
+    setShipments((prev) => [next, ...prev])
+    setSelected([])
+    setToast('已建立出貨單，明細不可再修改')
+  }
+
+  function cancelShipment(id: string) {
+    const s = shipments.find((x) => x.id === id)
+    if (!s || s.status !== 'Pending') return
+    const reason = window.prompt(
+      '請填寫取消原因（取消後保留歷史明細，卡片恢復可分配）',
+      '出貨卡片選取有誤',
+    )
+    if (reason === null || !reason.trim()) return
+    setShipments((prev) =>
+      prev.map((x) =>
+        x.id === id
+          ? {
+              ...x,
+              status: 'Cancelled',
+              cancellation_reason: reason.trim(),
+            }
+          : x,
+      ),
+    )
+    setToast('已取消出貨單，可重新建立')
+  }
+
+  function markShipped(id: string) {
+    const s = shipments.find((x) => x.id === id)
+    if (!s || s.status !== 'Pending') return
+    if (!window.confirm('確定已確認卡片並實際寄出？標記後不可取消。')) return
+    setShipments((prev) =>
+      prev.map((x) => (x.id === id ? { ...x, status: 'Shipped' } : x)),
+    )
+    setToast('出貨單已標記已出貨')
+  }
+
+  return (
+    <section className="page-shell">
+      <div className="admin-head">
+        <div>
+          <h2>出貨管理</h2>
+          <p>勾選單張、整筆訂單或整個代抽批次，再建立不可修改明細的出貨單。</p>
+        </div>
+      </div>
+
+      <div className="admin-grid">
+        <div className="admin-panel">
+          <h3>📦 建立出貨單</h3>
+          <label className="adm-mini">選擇收件會員</label>
+          <select
+            className="adm-input"
+            style={{ maxWidth: 'none', marginBottom: 12 }}
+            value={memberId}
+            onChange={(e) => changeMember(e.target.value)}
+          >
+            {approvedMembers.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.nickname}（{m.id}）
+              </option>
+            ))}
+          </select>
+
+          <div className="adm-filters">
+            <button
+              type="button"
+              className="admin-top-link"
+              onClick={() => toggleAll(true)}
+            >
+              全選可出貨
+            </button>
+            <button
+              type="button"
+              className="admin-top-link"
+              onClick={() => toggleAll(false)}
+            >
+              清空
+            </button>
+            {batchIds.map((b) => (
+              <button
+                key={b}
+                type="button"
+                className="admin-top-link"
+                onClick={() => toggleGroup('batch_id', b)}
+              >
+                全選 {b}
+              </button>
+            ))}
+            {orderIds.map((o) => (
+              <button
+                key={o}
+                type="button"
+                className="admin-top-link"
+                onClick={() => toggleGroup('order_id', o)}
+              >
+                全選 {o}
+              </button>
+            ))}
+          </div>
+
+          <div className="admin-cards">
+            {availableCards.length === 0 ? (
+              <p className="adm-mini">該會員目前沒有可選的示範卡片</p>
+            ) : (
+              availableCards.map((c) => (
+                <label key={c.id} className="admin-card-select">
+                  <input
+                    type="checkbox"
+                    checked={selection.includes(c.id)}
+                    onChange={(e) => toggleCard(c.id, e.target.checked)}
+                  />
+                  <span className="admin-card-emoji" aria-hidden>
+                    {c.emoji}
+                  </span>
+                  <span>
+                    <b>{c.name}</b>
+                    <small className="small">
+                      {c.id} · {c.batch_id} / {c.order_id}
+                    </small>
+                  </span>
+                </label>
+              ))
+            )}
+          </div>
+
+          <div className="adm-form" style={{ marginTop: 17 }}>
+            <label>
+              國際運費 NT$
+              <input
+                className="adm-input"
+                style={{ maxWidth: 'none' }}
+                type="number"
+                min={0}
+                value={fee}
+                onChange={(e) => setFee(Number(e.target.value))}
+              />
+            </label>
+            <div className="wide">
+              <button
+                type="button"
+                className="adm-button"
+                disabled={!selection.length}
+                onClick={createShipment}
+              >
+                建立出貨單（已選 {selection.length} 張）
+              </button>
+            </div>
+          </div>
+          <p className="micro-note">
+            示範預設每張 NT${FEE_PER_CARD}，可手動改運費。系統設定中的每公斤運費參考值：
+            NT$ {settings.weight_rate.toLocaleString('zh-TW')}。
+          </p>
+        </div>
+
+        <div className="admin-panel">
+          <h3>📌 出貨注意事項</h3>
+          <div className="adm-note">
+            建立出貨單後，<b>卡片明細不可修改</b>
+            。若選錯卡片，必須取消整張出貨單，重新建立一張新的。已出貨的單據不得直接取消。
+          </div>
+          <p className="admin-subtitle" style={{ marginTop: 18 }}>
+            系統建立出貨單時應確認：卡片現在屬於該會員、未被交換鎖定、沒有加入其他有效出貨單。
+          </p>
+          <p className="admin-subtitle">
+            跨原始訂單或批次選取時，仍以最終擁有者為準。
+          </p>
+          <p className="admin-subtitle">
+            出貨費用由管理員在建立時確認；正式版需後端 Transaction 保證一卡只在一筆有效出貨單。
+          </p>
+        </div>
+      </div>
+
+      <div className="admin-panel">
+        <h3>📋 出貨單列表</h3>
+        <div className="admin-table-scroll">
+          <table className="admin-table">
+            <thead>
+              <tr>
+                <th>出貨單</th>
+                <th>會員</th>
+                <th>卡片</th>
+                <th>運費</th>
+                <th>狀態</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              {shipments.length === 0 ? (
+                <tr>
+                  <td colSpan={6}>尚無出貨單</td>
+                </tr>
+              ) : (
+                shipments.map((s) => (
+                  <tr key={s.id}>
+                    <td>
+                      <b>{s.id}</b>
+                      <small className="small">{s.created_at}</small>
+                    </td>
+                    <td>{s.member_nickname}</td>
+                    <td>
+                      {s.card_ids.join('、')}
+                      {s.status === 'Cancelled' && s.cancellation_reason ? (
+                        <small className="small">
+                          取消原因：{s.cancellation_reason}
+                        </small>
+                      ) : null}
+                    </td>
+                    <td>{money(s.fee)}</td>
+                    <td>
+                      <span className={`adm-badge ${statusTone(s.status)}`}>
+                        {SHIPMENT_STATUS_LABEL_ADMIN[s.status]}
+                      </span>
+                    </td>
+                    <td>
+                      {s.status === 'Pending' ? (
+                        <div className="adm-actions">
+                          <button
+                            type="button"
+                            onClick={() => markShipped(s.id)}
+                          >
+                            標記已出貨
+                          </button>
+                          <button
+                            type="button"
+                            className="secondary"
+                            onClick={() => cancelShipment(s.id)}
+                          >
+                            取消出貨單
+                          </button>
+                        </div>
+                      ) : (
+                        '—'
+                      )}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <Toast message={toast} onClear={() => setToast(null)} />
+    </section>
+  )
+}

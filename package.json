@@ -1,0 +1,22 @@
+{
+  "name": "yuto-aikatsu",
+  "private": true,
+  "version": "0.1.0",
+  "description": "ゆうとアイカツ — 偶像卡片代抽／收藏／交換／出貨管理系統",
+  "workspaces": [
+    "frontend",
+    "backend",
+    "shared"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace=frontend",
+    "dev:frontend": "npm run dev --workspace=frontend",
+    "dev:backend": "npm run dev --workspace=backend",
+    "dev:all": "echo 請在兩個終端機分別執行 npm run dev:backend 與 npm run dev:frontend",
+    "build": "npm run build --workspace=shared && npm run build --workspace=frontend && npm run build --workspace=backend",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

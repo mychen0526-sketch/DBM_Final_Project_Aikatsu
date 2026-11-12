@@ -1,0 +1,140 @@
+.help-page .sectiontop:first-child {
+  margin-top: 0;
+}
+
+.help-toc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 8px;
+}
+
+.help-toc-link {
+  text-decoration: none;
+  background: #fff;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  border-radius: 999px;
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 800;
+  box-shadow: var(--shadow);
+  transition:
+    color 0.15s,
+    border-color 0.15s,
+    background 0.15s;
+}
+
+.help-toc-link:hover {
+  color: var(--pink);
+  border-color: color-mix(in srgb, var(--pink) 35%, var(--border));
+  background: var(--pale);
+}
+
+.help-section {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 18px 20px;
+  margin: 14px 0;
+  box-shadow: var(--shadow);
+  scroll-margin-top: 18px;
+}
+
+.help-section-focus {
+  border-color: color-mix(in srgb, var(--pink) 40%, var(--border));
+  background: linear-gradient(
+    165deg,
+    color-mix(in srgb, var(--pale) 85%, white),
+    #fff 55%
+  );
+}
+
+.help-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.help-section-head h3 {
+  margin: 0;
+  font-size: 18px;
+  font-family: var(--font-title);
+}
+
+.help-section p {
+  margin: 0;
+  color: #625b68;
+  line-height: 1.85;
+  font-size: 14px;
+}
+
+.help-section ul {
+  margin: 10px 0 0;
+  padding-left: 1.2em;
+  color: #625b68;
+  line-height: 1.85;
+  font-size: 13px;
+}
+
+.help-flow {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 16px 0;
+}
+
+.help-flow-item {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px 12px;
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+
+.help-flow-item b {
+  font-size: 13px;
+}
+
+.help-flow-item small {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.help-flow-circle {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 900;
+  color: #fff;
+  background: linear-gradient(130deg, var(--pink), var(--pink2));
+}
+
+.help-footnote {
+  margin-top: 8px;
+}
+
+@media (max-width: 900px) {
+  .help-flow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .help-flow {
+    grid-template-columns: 1fr;
+  }
+
+  .help-section-head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

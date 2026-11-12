@@ -1,0 +1,325 @@
+# 資料庫規劃
+
+來源：課程期末提案 `DB_proposal.pdf`（偶像卡片代購交換系統，Group 3）。
+
+> Phase 1：**尚未**建立 Neon 實例或 migration。本文件為目前共識的 Schema 說明；細部可再調整。  
+> 若實作時發現與業務規則衝突，會先提出建議再改，不擅自大量加表或改核心規則。
+
+## 技術選擇
+
+| 項目 | 選擇 |
+|---|---|
+| 資料庫 | PostgreSQL（Neon） |
+| Workers 存取 | 規劃 `postgres.js` |
+| ORM | 先不導入；repository + SQL |
+| 正規化 | 提案分析至 4NF／BCNF |
+
+## 16 張資料表
+
+`CARD_SERIES`、`CARD_CATALOG`、`CARD_INSTANCES`、`MEMBERS`、`ORDER_APPLICATIONS`、`PAYMENTS`、`ORDERS`、`DRAW_BATCHES`、`DRAW_RESULTS`、`DRAW_RESULT_PHOTOS`、`EXCHANGE_POSTS`、`EXCHANGE_POST_ITEMS`、`EXCHANGE_REQUESTS`、`EXCHANGE_REQUEST_ITEMS`、`SHIPMENTS`、`SHIPMENT_ITEMS`
+
+### 刻意不建立
+
+| 不建 | 原因 |
+|---|---|
+| `DRAW_RESULT_ITEMS` | 抽中款式數量由 `CARD_INSTANCES` 依 `result_id` + `catalog_id` 統計 |
+| `EXCHANGE_CARD_LOCKS` | 鎖定狀態放在 `CARD_INSTANCES.exchange_status` |
+| `EXCHANGE_WINDOWS` | 交換期間在 `DRAW_BATCHES` |
+| `SHIPPING_BATCHES` | 出貨單直接依會員與卡片建立 |
+
+---
+
+## 核心關係摘要
+
+```text
+CARD_SERIES ──1:N──> CARD_CATALOG ──1:N──> CARD_INSTANCES
+CARD_SERIES ──1:N──> DRAW_BATCHES
+
+MEMBERS ──SUBMITS──> ORDER_APPLICATIONS ──1:N──> PAYMENTS
+ORDER_APPLICATIONS ──0..1──> ORDERS   （application_id Unique, 可 NULL＝管理員直接建單）
+DRAW_BATCHES ──> ORDER_APPLICATIONS / ORDERS
+
+ORDERS ──1:N──> DRAW_RESULTS ──1:N──> DRAW_RESULT_PHOTOS
+DRAW_RESULTS ──1:N──> CARD_INSTANCES
+CARD_INSTANCES.original_owner_id / current_owner_id → MEMBERS
+
+MEMBERS ──> EXCHANGE_POSTS ──1:N──> EXCHANGE_POST_ITEMS → CARD_CATALOG
+MEMBERS ──initiator/recipient──> EXCHANGE_REQUESTS
+EXCHANGE_REQUESTS ←M:N→ CARD_INSTANCES（經 EXCHANGE_REQUEST_ITEMS）
+
+MEMBERS ←SHIP_TO─ SHIPMENTS ──CONTAINS──> SHIPMENT_ITEMS → CARD_INSTANCES
+```
+
+---
+
+## Data Dictionary（依提案）
+
+實作時建議：**資料庫狀態碼用英文**，介面顯示繁中（見下方「實作建議」）。下表 Domain 先保留提案原文語意。
+
+### 1. CARD_SERIES
+
+| Column | Meaning | Type | Key / Constraint |
+|---|---|---|---|
+| series_id | 卡片系列編號 | bigint | PK, NOT NULL |
+| series_no | 彈數 | varchar(20) | NOT NULL |
+| is_active | 是否仍在販售 | boolean | NOT NULL |
+| description | 補充說明 | varchar(500) | |
+
+### 2. CARD_CATALOG
+
+| Column | Meaning | Type | Key / Constraint |
+|---|---|---|---|
+| catalog_id | 卡面編號 | bigint | PK |
+| series_id | 所屬系列 | bigint | FK → CARD_SERIES, NOT NULL, ON DELETE Restrict |
+| character_name | 角色 | varchar(100) | NOT NULL |
+| rarity | 稀有度 | varchar(5) | NOT NULL |
+| outfit_name | 服裝名稱 | varchar(100) | NOT NULL |
+| part | 部位 | varchar(50) | NOT NULL |
+| image_url | 圖片連結 | varchar(500) | |
+
+### 3. CARD_INSTANCES
+
+| Column | Meaning | Type | Key / Constraint |
+|---|---|---|---|
+| instance_id | 實體卡編號 | bigint | PK |
+| catalog_id | 卡面 | bigint | FK → CARD_CATALOG, Restrict |
+| result_id | 所屬抽卡結果 | bigint | FK → DRAW_RESULTS, Cascade |
+| current_owner_id | 目前持有者 | bigint | FK → MEMBERS, Restrict |
+| original_owner_id | 原始抽得者 | bigint | FK → MEMBERS, Restrict |
+| exchange_status | 交換狀態 | varchar(20) | NOT NULL；語意：可交換／鎖定／已交換 |
+| acquired_at | 登錄時間 | timestamp | |
+
+交換完成後只更新 `current_owner_id`，不改 `original_owner_id`。
+
+鎖定：**不**另存 `locked_by_request_id`。是否鎖定看 `exchange_status`；被哪筆申請鎖定，由 `EXCHANGE_REQUEST_ITEMS` JOIN 有效中的 `EXCHANGE_REQUESTS` 推導。
+
+### 4. MEMBERS
+
+| Column | Meaning | Type | Key / Constraint |
+|---|---|---|---|
+| member_id | 會員編號 | bigint | PK |
+| name | 本名 | varchar(100) | NOT NULL |
+| nickname | 暱稱 | varchar(100) | NOT NULL, **Unique** |
+| line_user_id | LINE 識別 | varchar(100) | NOT NULL, **Unique** |
+| phone | 電話 | varchar(20) | NOT NULL, **Unique** |
+| contact_url | 其他聯絡連結 | varchar(500) | |
+| approval_status | 註冊審核 | varchar(20) | 審核中／通過／拒絕 |
+| account_status | 帳號狀態 | varchar(20) | 正常／違規停權／黑名單 |
+| role | 身分 | varchar(10) | User / Admin |
+
+一般會員與管理員共用此表。
+
+### 5. DRAW_BATCHES
+
+| Column | Meaning | Type | Key / Constraint |
+|---|---|---|---|
+| batch_id | 批次編號 | bigint | PK |
+| batch_name | 名稱 | varchar(100) | |
+| series_id | 系列 | bigint | FK → CARD_SERIES, Restrict |
+| open_at | 申請開始 | timestamp | NOT NULL |
+| close_at | 申請截止 | timestamp | |
+| exchange_start_at | 交換開始 | timestamp | NOT NULL |
+| exchange_end_at | 交換截止 | timestamp | NOT NULL |
+| status | 營運狀態 | varchar(20) | 未開始／進行中／截止／取消 |
+| unit_price | 單位價格 | int | NOT NULL, ≥ 0 |
+| unit_draw_cnt | 單位抽數 | int | NOT NULL, > 0 |
+
+規則（提案）：批次**已有申請後不得改** `unit_draw_cnt`；改價不影響既有申請／訂單的 snapshot。
+
+### 6. ORDER_APPLICATIONS
+
+| Column | Meaning | Type | Key / Constraint |
+|---|---|---|---|
+| application_id | 申請編號 | bigint | PK |
+| member_id | 申請會員 | bigint | FK → MEMBERS, Restrict |
+| batch_id | 批次 | bigint | FK → DRAW_BATCHES, Restrict |
+| draw_cnt | 申請抽數 | int | NOT NULL, > 0 |
+| status | 狀態 | varchar(20) | 申請中／通過／補正／拒絕 |
+| applied_at | 送出時間 | timestamp | NOT NULL |
+| approved_at | 核准時間 | timestamp | |
+| last_admin_response_at | 管理員最近回覆 | timestamp | |
+| rejected_at | 拒絕時間 | timestamp | |
+| rejection_reason | 拒絕／補正原因 | varchar(500) | |
+| unit_price_snapshot | 申請時單位價 | int | NOT NULL, ≥ 0 |
+| reviewed_by_admin_id | 審核管理員 | bigint | FK → MEMBERS, Set Null；須為 Admin |
+
+### 7. PAYMENTS
+
+| Column | Meaning | Type | Key / Constraint |
+|---|---|---|---|
+| payment_id | 付款編號 | bigint | PK |
+| application_id | 申請 | bigint | FK → ORDER_APPLICATIONS, Restrict |
+| transfer_last_five | 匯款帳號後五碼 | varchar(5) | NOT NULL |
+| transfer_amount | 回報金額 | int | NOT NULL, > 0 |
+| transfer_at | 匯款時間 | timestamp | NOT NULL |
+
+同一申請可有多筆付款（補正／重報）。
+
+### 8. ORDERS
+
+| Column | Meaning | Type | Key / Constraint |
+|---|---|---|---|
+| order_id | 訂單編號 | bigint | PK |
+| member_id | 所屬會員 | bigint | FK → MEMBERS, Restrict |
+| batch_id | 批次 | bigint | FK → DRAW_BATCHES, Restrict |
+| application_id | 來源申請 | bigint | FK → ORDER_APPLICATIONS, **Unique**, **可 NULL** |
+| draw_cnt | 總抽數 | int | NOT NULL, > 0 |
+| status | 抽卡進度 | varchar(20) | 待抽／抽取中／抽取完成 |
+| unit_price_snapshot | 成立時單位價 | int | NOT NULL, ≥ 0 |
+| created_at | 成立時間 | timestamp | NOT NULL |
+| total_price | 應付總額 | int | NOT NULL, ≥ 0 |
+
+`application_id` 為 NULL：管理員直接建單。Unique 避免同一申請重複建單。
+
+### 9. DRAW_RESULTS
+
+| Column | Meaning | Type | Key / Constraint |
+|---|---|---|---|
+| result_id | 結果編號 | bigint | PK |
+| order_id | 訂單 | bigint | FK → ORDERS, Restrict |
+| drawn_at | 實際抽卡時間 | timestamp | NOT NULL |
+| published_at | 發布時間 | timestamp | |
+| status | 發布狀態 | varchar(20) | 待發布／已發布 |
+
+同一訂單可有多筆結果；累計實體卡數量不得超過 `ORDERS.draw_cnt`；相等時訂單改為抽取完成。卡面須與訂單批次同系列。
+
+### 10. DRAW_RESULT_PHOTOS
+
+| Column | Meaning | Type | Key / Constraint |
+|---|---|---|---|
+| photo_id | 照片編號 | bigint | PK |
+| result_id | 結果 | bigint | FK → DRAW_RESULTS, Cascade |
+| photo_url | 連結（R2） | varchar(500) | NOT NULL |
+| uploaded_at | 上傳時間 | timestamp | NOT NULL |
+
+### 11. EXCHANGE_POSTS
+
+| Column | Meaning | Type | Key / Constraint |
+|---|---|---|---|
+| post_id | 貼文編號 | bigint | PK |
+| member_id | 發布會員 | bigint | FK → MEMBERS, Cascade |
+| title | 標題 | varchar(200) | NOT NULL |
+| description | 說明 | varchar(1000) | |
+| created_at | 建立時間 | timestamp | NOT NULL |
+| updated_at | 更新時間 | timestamp | NOT NULL |
+
+公開貼文只表達意願，**不鎖卡**。
+
+### 12. EXCHANGE_POST_ITEMS
+
+| Column | Meaning | Type | Key / Constraint |
+|---|---|---|---|
+| post_item_id | 項目編號 | bigint | PK |
+| post_id | 貼文 | bigint | FK → EXCHANGE_POSTS, Cascade |
+| catalog_id | 卡面 | bigint | FK → CARD_CATALOG, Restrict |
+| item_type | Offer / Want | varchar(10) | NOT NULL |
+| quantity | 數量 | int | NOT NULL, > 0 |
+
+### 13. EXCHANGE_REQUESTS
+
+| Column | Meaning | Type | Key / Constraint |
+|---|---|---|---|
+| request_id | 申請編號 | bigint | PK |
+| initiator_id | 發起人 | bigint | FK → MEMBERS, Restrict |
+| recipient_id | 接受人 | bigint | FK → MEMBERS, Restrict |
+| created_at | 建立時間 | timestamp | NOT NULL |
+| status | 處理階段 | varchar(25) | 見狀態機 |
+| approved_at | 核准時間 | timestamp | |
+| rejected_at | 拒絕時間 | timestamp | |
+| reply_deadline_at | 回覆期限 | timestamp | NOT NULL |
+| rejection_reason | 原因 | varchar(500) | |
+| reviewed_by_admin_id | 審核管理員 | bigint | FK → MEMBERS, Set Null |
+
+提案狀態語意：等待接受人回覆、等待發起人確認、等待管理員審核、重新協商中、交換成功、拒絕、取消、逾期取消。
+
+### 14. EXCHANGE_REQUEST_ITEMS
+
+| Column | Meaning | Type | Key / Constraint |
+|---|---|---|---|
+| request_id | 申請 | bigint | PK, FK → EXCHANGE_REQUESTS, Cascade |
+| card_instance_id | 實體卡 | bigint | PK, FK → CARD_INSTANCES, Restrict |
+
+複合主鍵；一申請多卡，一卡可有多筆**歷史**交換明細。
+
+### 15. SHIPMENTS
+
+| Column | Meaning | Type | Key / Constraint |
+|---|---|---|---|
+| shipment_id | 出貨單編號 | bigint | PK |
+| member_id | 收件會員 | bigint | FK → MEMBERS, Restrict |
+| created_at | 建立時間 | timestamp | NOT NULL |
+| shipped_at | 實際出貨 | timestamp | |
+| status | 狀態 | varchar(20) | 未出貨／已出貨／取消 |
+| cancelled_at | 取消時間 | timestamp | |
+| cancellation_reason | 取消原因 | varchar(500) | |
+| international_shipping_fee | 國際運費 | int | NOT NULL, ≥ 0 |
+| created_by_admin_id | 建立管理員 | bigint | FK → MEMBERS, Restrict |
+
+建立後**不可改卡片明細**；要改只能取消再建。已出貨不可當一般待出貨取消。
+
+### 16. SHIPMENT_ITEMS（Weak Entity）
+
+| Column | Meaning | Type | Key / Constraint |
+|---|---|---|---|
+| shipment_id | 出貨單 | bigint | PK, FK → SHIPMENTS, Cascade |
+| card_instance_id | 實體卡 | bigint | PK, FK → CARD_INSTANCES, Restrict |
+
+取消出貨單後明細仍保留歷史；同一時間一張卡只能在一筆**有效**出貨單（需 Transaction／約束保證）。
+
+---
+
+## 狀態碼實作建議（英文存 DB）
+
+| 欄位 | 建議英文碼 | 介面顯示 |
+|---|---|---|
+| MEMBERS.approval_status | Pending / Approved / Rejected | 註冊審核中／通過／拒絕 |
+| MEMBERS.account_status | Active / Suspended / Blacklisted | 正常／違規停權／黑名單 |
+| DRAW_BATCHES.status | Scheduled / Open / Closed / Cancelled | 未開始／進行中／截止／取消 |
+| ORDER_APPLICATIONS.status | Pending / Approved / Revision_Required / Rejected | 申請中／通過／補正／拒絕 |
+| ORDERS.status | Pending_Draw / Drawing / Completed | 待抽／抽取中／抽取完成 |
+| DRAW_RESULTS.status | Draft / Published | 待發布／已發布 |
+| CARD_INSTANCES.exchange_status | Available / Locked / Exchanged | 可交換／鎖定／已交換 |
+| EXCHANGE_REQUESTS.status | Pending_Recipient / Pending_Initiator / Pending_Admin / Renegotiating / Approved / Rejected / Cancelled / Expired | 對應提案語意 |
+| SHIPMENTS.status | Pending / Shipped / Cancelled | 未出貨／已出貨／取消 |
+
+---
+
+## 需用 Transaction 的操作（提案重點）
+
+1. **核准代抽申請**：檢查狀態 → 建立 ORDERS（帶 snapshot）→ 更新申請狀態  
+2. **登錄抽卡結果**：驗證系列與剩餘抽數 → 建立 DRAW_RESULTS → 建立 N 筆 CARD_INSTANCES → 必要時更新 ORDERS.status  
+3. **發起／回覆交換**：檢查資格與交換窗口 → 更新 exchange_status 為 Locked → 寫入 EXCHANGE_REQUEST(_ITEMS)  
+4. **核准交換**：檢查鎖定與資格 → 交換 current_owner_id → 更新狀態／解鎖／標記已交換  
+5. **建立出貨單**：確認持有、未鎖、未在其他有效出貨 → 寫入 SHIPMENTS + SHIPMENT_ITEMS  
+6. **取消出貨單**：僅允許未出貨 → 更新狀態並保留明細歷史  
+
+---
+
+## 設計決策定案（2026-11-12）
+
+| 項目 | 結論 |
+|---|---|
+| **Q-DB1** `locked_by_request_id` | **不加**。鎖定用 `exchange_status`；鎖定來源用 `EXCHANGE_REQUEST_ITEMS` + 有效申請推導（與提案一致）。 |
+| **Q-DB2** 誰提供的卡 | **暫不加** `provided_by`／`side`。目前傾向用 `original_owner_id` 對應 initiator／recipient（因只能換原始抽得、且只能換一次）。**仍觀望**：實作交換／歷史查詢時若發現不足再補欄位。 |
+| **Q-DB3** 狀態碼 | **DB 存英文碼**，UI 顯示繁中（見上表）。 |
+| **Q-DB4** `unit_draw_cnt_snapshot` | **不加**；有申請後應用層禁止改批次 `unit_draw_cnt`。 |
+| **Q-DB5** 交換取消 | **跟提案**：對方尚未回覆前，發起人可取消並解鎖；對方已回覆或進入管理審核後，須管理員協助。 |
+
+### Q-DB2 觀望備註
+
+- 進行中／歷史：在「僅原始卡可換、僅能換一次」不變的前提下，`original_owner_id` 可穩定代表提供者。  
+- 若日後放寬再交換規則，或歷史報表／稽核難寫，再考慮於 `EXCHANGE_REQUEST_ITEMS` 增加 `provided_by_member_id`（或 `side`）。  
+- 實作交換模組時請回頭複核本項，不要默認已永久定案。
+
+---
+
+## 與 Phase 1 API Mock 的對齊
+
+目前 `shared`／Mock 的 `DrawBatch` 使用較口語欄位名（如 `unit_draw_count`、`exchange_open_at`）。  
+後續可逐步改成與 Schema 一致（如 `unit_draw_cnt`、`exchange_start_at`），並同步 `docs/api-spec.md`。
+
+## 後續檔案
+
+- `database/migrations/`：正式 SQL（可依本定案撰寫初稿；Q-DB2 先不加入額外欄位）  
+- `database/seed.sql`：示範資料  
+- 原始 PDF：`docs/sources/DB_proposal.pdf` 

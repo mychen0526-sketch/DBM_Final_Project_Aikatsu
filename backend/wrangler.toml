@@ -1,0 +1,7 @@
+name = "yuto-aikatsu-api"
+main = "src/index.ts"
+compatibility_date = "2025-03-01"
+
+[vars]
+# Phase 1：使用 Mock Data，尚未連接 Neon
+APP_ENV = "development"
