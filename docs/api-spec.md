@@ -40,18 +40,19 @@
   "status": "ok",
   "service": "yuto-aikatsu-api",
   "phase": 1,
-  "message": "Workers API 運作中（目前使用 Mock Data）",
+  "database": "configured",
+  "message": "Workers API 運作中（已設定 DATABASE_URL）",
   "timestamp": "2026-11-12T12:00:00.000Z"
 }
 ```
 
 ### `GET /api/draw-batches`
 
-取得代抽批次列表。
+取得代抽批次列表（有 `DATABASE_URL` 時讀 Postgres，否則 Mock）。
 
 | Query | 說明 |
 |---|---|
-| `open_only=true` | 只回傳 `status === "Open"` 的批次 |
+| `open_only=true` | 只回傳「目前落在開放期間內」且未取消的批次（可下單＝開放期間） |
 
 **回應 `data`**
 
@@ -65,14 +66,53 @@
       "unit_draw_count": 10,
       "unit_price": 300,
       "status": "Open",
-      "order_open_at": "2026-10-01T00:00:00+08:00",
-      "order_close_at": "2026-10-31T23:59:59+08:00",
-      "exchange_open_at": "2026-10-16T10:00:00+08:00",
-      "exchange_close_at": "2026-10-25T23:59:59+08:00",
-      "description": "每 10 抽 NT$300 · 示範開放批次"
+      "order_open_at": "2026-10-01T00:00:00.000Z",
+      "order_close_at": "2026-10-31T15:59:59.000Z",
+      "exchange_open_at": "2026-10-16T02:00:00.000Z",
+      "exchange_close_at": "2026-10-25T15:59:59.000Z",
+      "description": "第 1 彈｜星光收藏"
     }
   ]
 }
+```
+
+### `GET /api/admin/draw-batches`
+
+管理員取得全部批次。需 `X-Demo-Role: admin`。
+
+### `POST /api/admin/draw-batches`
+
+新增批次。需 `X-Demo-Role: admin`。
+
+**Request body**
+
+```json
+{
+  "name": "第 4 彈｜測試",
+  "series_number": 4,
+  "unit_draw_count": 10,
+  "unit_price": 300,
+  "status": "Open",
+  "order_open_at": "2026-11-01T00:00:00.000Z",
+  "order_close_at": "2026-11-30T23:59:59.000Z",
+  "exchange_open_at": null,
+  "exchange_close_at": null,
+  "description": "第 4 彈｜測試"
+}
+```
+
+未帶交換期間時，後端會以申請期間推預設值（DB 欄位 NOT NULL）。
+
+### `PATCH /api/admin/draw-batches/:id`
+
+更新批次（部分欄位）。`:id` 如 `B001`。需 admin。
+
+### `PATCH /api/admin/draw-batches/:id/status`
+
+只更新狀態。
+
+```json
+{ "status": "Closed" }
 ```
 
 ---

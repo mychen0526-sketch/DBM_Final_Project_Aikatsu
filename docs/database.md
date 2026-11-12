@@ -116,11 +116,11 @@ MEMBERS ←SHIP_TO─ SHIPMENTS ──CONTAINS──> SHIPMENT_ITEMS → CARD_IN
 | batch_id | 批次編號 | bigint | PK |
 | batch_name | 名稱 | varchar(100) | |
 | series_id | 系列 | bigint | FK → CARD_SERIES, Restrict |
-| open_at | 申請開始 | timestamp | NOT NULL |
-| close_at | 申請截止 | timestamp | |
+| open_at | 開放開始（＝可下單開始） | timestamp | NOT NULL |
+| close_at | 開放截止（＝可下單截止） | timestamp | |
 | exchange_start_at | 交換開始 | timestamp | NOT NULL |
 | exchange_end_at | 交換截止 | timestamp | NOT NULL |
-| status | 營運狀態 | varchar(20) | 未開始／進行中／截止／取消 |
+| status | 由開放期間推導（Scheduled／Open／Closed）；Cancelled 為手動取消 | varchar(20) | 未開始／進行中／截止／取消 |
 | unit_price | 單位價格 | int | NOT NULL, ≥ 0 |
 | unit_draw_cnt | 單位抽數 | int | NOT NULL, > 0 |
 

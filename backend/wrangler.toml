@@ -1,7 +1,9 @@
 name = "yuto-aikatsu-api"
 main = "src/index.ts"
 compatibility_date = "2025-03-01"
+# 本機連 Docker Postgres（postgres.js TCP）需要
+compatibility_flags = ["nodejs_compat"]
 
 [vars]
-# Phase 1：使用 Mock Data，尚未連接 Neon
 APP_ENV = "development"
+# DATABASE_URL 請放 backend/.dev.vars（勿 commit）

@@ -13,6 +13,12 @@
     "dev:frontend": "npm run dev --workspace=frontend",
     "dev:backend": "npm run dev --workspace=backend",
     "dev:all": "echo 請在兩個終端機分別執行 npm run dev:backend 與 npm run dev:frontend",
+    "db:up": "docker compose up -d",
+    "db:down": "docker compose down",
+    "db:reset": "docker compose down -v && docker compose up -d",
+    "db:psql": "docker compose exec db psql -U yuto -d yuto_aikatsu",
+    "db:migrate": "docker compose exec -T db psql -U yuto -d yuto_aikatsu -f /database/migrations/001_init_core.sql",
+    "db:seed": "docker compose exec -T db psql -U yuto -d yuto_aikatsu -f /database/seed.sql",
     "build": "npm run build --workspace=shared && npm run build --workspace=frontend && npm run build --workspace=backend",
     "typecheck": "npm run typecheck --workspaces --if-present"
   },

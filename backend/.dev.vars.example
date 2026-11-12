@@ -1,0 +1,4 @@
+# 複製為 backend/.dev.vars（此檔可 commit；.dev.vars 勿 commit）
+# 本機 Docker Postgres（主機埠 5433 → 容器 5432；避開本機其他 Postgres）
+
+DATABASE_URL=postgresql://yuto:yuto_dev@127.0.0.1:5433/yuto_aikatsu

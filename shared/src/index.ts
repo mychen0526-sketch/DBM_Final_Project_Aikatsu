@@ -9,6 +9,15 @@ export type {
   DrawBatchStatus,
   DrawBatch,
   DrawBatchListResponse,
+  DrawBatchCreateRequest,
+  DrawBatchUpdateRequest,
+  DrawBatchStatusUpdateRequest,
+} from './draw-batch.js'
+
+export {
+  deriveDrawBatchStatus,
+  isDrawBatchOrderOpen,
+  drawBatchOrderAvailabilityLabel,
 } from './draw-batch.js'
 
 export type { DemoRole, MemberSummary } from './member.js'

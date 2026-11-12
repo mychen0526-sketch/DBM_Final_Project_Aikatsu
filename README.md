@@ -9,9 +9,10 @@
 
 - React + TypeScript + Vite 前端（User／Admin 獨立 Layout）
 - Cloudflare Workers + Hono 後端
-- `GET /api/health`、`GET /api/draw-batches`（Mock）
+- `GET /api/health`、`GET /api/draw-batches`（目前仍可用 Mock）
 - 前端實際呼叫後端並顯示代抽批次
 - Monorepo、共用型別、開發文件
+- **本機暫時 PostgreSQL**（Docker；先不用 Neon）
 
 尚未連接 Neon／R2／LINE Login；完整業務功能分階段實作。
 
@@ -33,15 +34,115 @@ npm run dev:frontend
 
 進入首頁或「代抽下單」可看到由 API 回傳的批次資料。
 
+## 本機資料庫操作（給組員）
+
+我們先用 **Docker 本機 Postgres** 當暫時資料庫，**暫時不用 Neon**。  
+Schema 放在 `database/migrations/`，之後接正式庫時盡量只換連線字串。
+
+### 你需要先有
+
+1. 安裝 [Docker Desktop](https://www.docker.com/products/docker-desktop/)
+2. 開啟 Docker Desktop，等狀態變成 Ready／綠色
+3. 已在專案根目錄執行過 `npm install`
+
+### 啟動資料庫
+
+```bash
+npm run db:up
+```
+
+第一次啟動會自動：
+
+- 建立資料庫 `yuto_aikatsu`
+- 執行 `database/migrations/001_init_core.sql`（建表）
+- 匯入 `database/seed.sql`（示範資料）
+
+目前已有表：`card_series`、`draw_batches`（示範 3 筆批次）。
+
+### 查看資料庫裡有什麼
+
+**方法 A：終端機（最快）**
+
+```bash
+# 進入 psql
+npm run db:psql
+```
+
+進去後常用指令：
+
+```sql
+\dt                          -- 列出所有資料表
+\d draw_batches              -- 看某張表的欄位
+SELECT * FROM card_series;
+SELECT batch_id, batch_name, status FROM draw_batches;
+\q                           -- 離開
+```
+
+不想進互動模式、一次查完：
+
+```bash
+docker compose exec -T db psql -U yuto -d yuto_aikatsu -c "\dt"
+docker compose exec -T db psql -U yuto -d yuto_aikatsu -c "SELECT * FROM draw_batches;"
+```
+
+**方法 B：圖形介面（DBeaver / VS Code 擴充）**
+
+| 項目 | 值 |
+|---|---|
+| Host | `127.0.0.1` |
+| Port | `5433`（避開本機其他 Postgres 的 5432） |
+| Database | `yuto_aikatsu` |
+| User | `yuto` |
+| Password | `yuto_dev` |
+
+### 常用指令
+
+| 指令 | 做什麼 |
+|---|---|
+| `npm run db:up` | 啟動 Postgres 容器 |
+| `npm run db:down` | 停止容器（資料還在） |
+| `npm run db:psql` | 進入 SQL 命令列 |
+| `npm run db:seed` | 重跑種子資料（會清空再匯入示範列） |
+| `npm run db:migrate` | 再跑一次核心 Schema（已存在的表會跳過／依 SQL 內容） |
+| `npm run db:reset` | **刪除 volume 後重建**（全部資料清空，慎用） |
+
+### （可選）讓後端讀到連線字串
+
+複製：
+
+```bash
+# Windows PowerShell 範例
+Copy-Item backend\.dev.vars.example backend\.dev.vars
+```
+
+內容預設為：
+
+```text
+DATABASE_URL=postgresql://yuto:yuto_dev@127.0.0.1:5433/yuto_aikatsu
+```
+
+> 注意：`backend/.dev.vars` 不要 commit。  
+> 目前多數 API 仍讀 Mock；等 repository 改查 SQL 後才會真正打到這台 DB。
+
+### 開發時請遵守
+
+1. **改表結構**：新增 `database/migrations/002_xxx.sql`，不要只在自己電腦手改。  
+2. **示範資料**：更新 `database/seed.sql`，方便大家重跑 `db:seed`。  
+3. **API 契約**：維持 `docs/api-spec.md` 與 `shared/`；換庫不應逼前端大改。  
+4. **以後 Neon**：同一套 migration，只換 `DATABASE_URL`。
+
+更細說明：[database/README.md](database/README.md)、[backend/src/db/README.md](backend/src/db/README.md)
+
 ## 目錄
 
 ```text
 frontend/    React 前端
 backend/     Workers API
 shared/      共用 TypeScript 型別
-database/    Schema / migrations（後續）
+database/    migrations / seed（本機 Postgres）
 docs/        架構與 API 文件
 reference/   HTML 前端原型（參考用）
+docker-compose.yml   本機 Postgres
 ```
 
 ## 文件
@@ -50,6 +151,7 @@ reference/   HTML 前端原型（參考用）
 - [API 規格](docs/api-spec.md)
 - [開發指南](docs/development-guide.md)
 - [資料庫規劃](docs/database.md)
+- [本機 DB 說明](database/README.md)
 
 ## 技術決策（Phase 1 已確認）
 
@@ -57,6 +159,7 @@ reference/   HTML 前端原型（參考用）
 |---|---|
 | Monorepo | npm workspaces |
 | 本機 API | wrangler dev |
+| 暫時 DB | Docker PostgreSQL（先不用 Neon） |
 | DB 存取（規劃） | postgres.js |
 | 開發期身分 | `X-Demo-Role` 標頭 |
 | 前後台 | 同一 React app、不同 Layout |

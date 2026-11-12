@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { DrawBatch } from '@yuto-aikatsu/shared'
+import { isDrawBatchOrderOpen } from '@yuto-aikatsu/shared'
 import { ApiError } from '../../services/api/client'
 import { fetchDrawBatches } from '../../services/api/draw-batches'
 import { StatusBadge } from '../../components/common/StatusBadge'
@@ -25,7 +26,7 @@ export function OrderApplyPage() {
         const data = await fetchDrawBatches()
         if (cancelled) return
         setBatches(data.batches)
-        const firstOpen = data.batches.find((b) => b.status === 'Open')
+        const firstOpen = data.batches.find((b) => isDrawBatchOrderOpen(b))
         setSelectedId(firstOpen?.id ?? data.batches[0]?.id ?? null)
       } catch (err) {
         if (cancelled) return
@@ -49,10 +50,8 @@ export function OrderApplyPage() {
     [batches, selectedId],
   )
 
-  const total =
-    selected && selected.status === 'Open'
-      ? selected.unit_price * units
-      : 0
+  const selectedOpen = selected ? isDrawBatchOrderOpen(selected) : false
+  const total = selectedOpen && selected ? selected.unit_price * units : 0
 
   return (
     <section className="page-shell">
@@ -94,7 +93,7 @@ export function OrderApplyPage() {
             <div>
               <div style={{ display: 'grid', gap: 10 }}>
                 {batches.map((batch) => {
-                  const open = batch.status === 'Open'
+                  const open = isDrawBatchOrderOpen(batch)
                   return (
                     <label
                       key={batch.id}
@@ -133,7 +132,7 @@ export function OrderApplyPage() {
                 })}
               </div>
 
-              {selected.status === 'Open' ? (
+              {selectedOpen ? (
                 <>
                   <div className="sectiontop">
                     <h2 style={{ fontSize: 16 }}>選擇抽數</h2>
@@ -175,7 +174,7 @@ export function OrderApplyPage() {
                 <dd>{selected.name}</dd>
                 <dt>申請抽數</dt>
                 <dd>
-                  {selected.status === 'Open'
+                  {selectedOpen
                     ? `${selected.unit_draw_count * units} 抽`
                     : '—'}
                 </dd>

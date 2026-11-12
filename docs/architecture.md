@@ -54,11 +54,13 @@ routes → services → repositories → (Mock | PostgreSQL)
 3. 管理員 API 一律驗證 `Admin`
 4. 不可只靠前端隱藏按鈕
 
-## Mock → 真實資料
+## Mock → 本機 Postgres →（之後）Neon
 
 1. 維持 `shared` 與 API 回應格式不變
-2. 替換 repository 實作
-3. 前端繼續呼叫同一組 `services/api/*`
+2. 本機先用 Docker Postgres（`npm run db:up`），Schema 放 `database/migrations/`
+3. 替換 repository 實作（SQL）；`DATABASE_URL` 指向本機
+4. 之後 Neon：同一套 migration + 只換 `DATABASE_URL`
+5. 前端繼續呼叫同一組 `services/api/*`
 
 ## 四人分工（目錄邊界）
 

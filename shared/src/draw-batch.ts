@@ -1,9 +1,16 @@
-/** 代抽批次開放狀態（Phase 1 簡化版） */
-export type DrawBatchStatus = 'Open' | 'Closed' | 'Cancelled'
+/** 代抽批次狀態（對齊 DB CHECK） */
+export type DrawBatchStatus =
+  | 'Scheduled'
+  | 'Open'
+  | 'Closed'
+  | 'Cancelled'
 
 /**
- * 代抽批次（與未來 DRAW_BATCHES 欄位對齊的精簡型別）
- * 正式 Schema 可能再補充；此處供 API / Mock 共用。
+ * 代抽批次（API 回應）
+ * DB 欄位 open_at／exchange_start_at 等在 repository 對應到此命名。
+ *
+ * 可下單期間＝申請開放期間（order_open_at～order_close_at）。
+ * `status` 由期間推導寫入（Cancelled 除外）；判斷能否下單請用 isDrawBatchOrderOpen。
  */
 export interface DrawBatch {
   id: string
@@ -25,4 +32,91 @@ export interface DrawBatch {
 
 export interface DrawBatchListResponse {
   batches: DrawBatch[]
+}
+
+/** 新增代抽批次（status 可由期間自動推導，不必手動帶） */
+export interface DrawBatchCreateRequest {
+  name: string
+  series_number: number
+  unit_draw_count: number
+  unit_price: number
+  /** 若省略則依開放期間推導；僅 Cancelled 需明確指定 */
+  status?: DrawBatchStatus
+  order_open_at: string
+  order_close_at?: string | null
+  exchange_open_at?: string | null
+  exchange_close_at?: string | null
+  description?: string | null
+}
+
+/** 更新代抽批次（部分欄位） */
+export interface DrawBatchUpdateRequest {
+  name?: string
+  series_number?: number
+  unit_draw_count?: number
+  unit_price?: number
+  status?: DrawBatchStatus
+  order_open_at?: string
+  order_close_at?: string | null
+  exchange_open_at?: string | null
+  exchange_close_at?: string | null
+  description?: string | null
+}
+
+export interface DrawBatchStatusUpdateRequest {
+  status: DrawBatchStatus
+}
+
+/** 依開放期間推導營運狀態（不處理 Cancelled） */
+export function deriveDrawBatchStatus(
+  orderOpenAt: string | null | undefined,
+  orderCloseAt: string | null | undefined,
+  now: Date = new Date(),
+): Exclude<DrawBatchStatus, 'Cancelled'> {
+  if (!orderOpenAt) return 'Closed'
+  const openMs = new Date(orderOpenAt).getTime()
+  if (Number.isNaN(openMs)) return 'Closed'
+  const nowMs = now.getTime()
+  if (nowMs < openMs) return 'Scheduled'
+  if (orderCloseAt) {
+    const closeMs = new Date(orderCloseAt).getTime()
+    if (!Number.isNaN(closeMs) && nowMs > closeMs) return 'Closed'
+  }
+  return 'Open'
+}
+
+/**
+ * 是否允許會員下單：落在開放期間內，且非取消。
+ * 開放期間＝允許下單期間（不以獨立 Open 開關為準）。
+ */
+export function isDrawBatchOrderOpen(
+  batch: Pick<
+    DrawBatch,
+    'status' | 'order_open_at' | 'order_close_at'
+  >,
+  now: Date = new Date(),
+): boolean {
+  if (batch.status === 'Cancelled') return false
+  return (
+    deriveDrawBatchStatus(batch.order_open_at, batch.order_close_at, now) ===
+    'Open'
+  )
+}
+
+export function drawBatchOrderAvailabilityLabel(
+  batch: Pick<
+    DrawBatch,
+    'status' | 'order_open_at' | 'order_close_at'
+  >,
+  now: Date = new Date(),
+): string {
+  if (batch.status === 'Cancelled') return '已取消'
+  const derived = deriveDrawBatchStatus(
+    batch.order_open_at,
+    batch.order_close_at,
+    now,
+  )
+  if (derived === 'Open') return '開放中'
+  if (derived === 'Scheduled') return '尚未開始'
+  return '已截止'
 }

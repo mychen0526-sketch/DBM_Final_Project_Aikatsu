@@ -1,0 +1,30 @@
+# 本機暫時 PostgreSQL（尚未使用 Neon）
+# 啟動：npm run db:up
+# 停止：npm run db:down
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: yuto-aikatsu-db
+    ports:
+      # 避開本機常駐的 Windows PostgreSQL（5432）
+      - '5433:5432'
+    environment:
+      POSTGRES_USER: yuto
+      POSTGRES_PASSWORD: yuto_dev
+      POSTGRES_DB: yuto_aikatsu
+    volumes:
+      - yuto_pg_data:/var/lib/postgresql/data
+      # 僅在「第一次」建立 volume 時自動執行
+      - ./database/migrations/001_init_core.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ./database/seed.sql:/docker-entrypoint-initdb.d/02_seed.sql:ro
+      # 之後可用 npm run db:seed / db:migrate 讀這裡的檔案
+      - ./database:/database:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U yuto -d yuto_aikatsu']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  yuto_pg_data:

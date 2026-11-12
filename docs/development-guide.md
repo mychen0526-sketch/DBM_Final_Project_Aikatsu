@@ -46,9 +46,24 @@ Vite 已將 `/api` proxy 到 `8787`，前端可直接呼叫 `/api/...`。
 
 ## 環境變數
 
-參考根目錄 `.env.example`。Phase 1 通常不需設定即可本機開發。
+參考根目錄 `.env.example`。目前前後端用 Mock／本機 API 時，可不設變數。
 
 請勿把真實金鑰、資料庫密碼 commit 進 Git。
+
+## 本機暫時資料庫（Docker Postgres，先不用 Neon）
+
+需要練習 SQL／Transaction、又不想先申請 Neon 時：
+
+```bash
+npm run db:up
+```
+
+- 連線：`postgresql://yuto:yuto_dev@127.0.0.1:5433/yuto_aikatsu`（主機埠 5433）
+- Schema：`database/migrations/`
+- 種子：`npm run db:seed`
+- 說明：`database/README.md`、`backend/src/db/README.md`
+
+API 預設仍可走 Mock；之後 repositories 改查 SQL 時，只換資料來源，不改前端契約。
 
 ## 新增功能建議流程
 

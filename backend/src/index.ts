@@ -1,11 +1,13 @@
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
-import { demoAuth, type AppVariables } from './middleware/demo-auth.js'
+import { demoAuth } from './middleware/demo-auth.js'
+import { adminDrawBatchRoutes } from './routes/admin-draw-batches.js'
 import { drawBatchRoutes } from './routes/draw-batches.js'
 import { healthRoutes } from './routes/health.js'
+import type { AppEnv } from './types/env.js'
 import { fail } from './utils/response.js'
 
-const app = new Hono<{ Variables: AppVariables }>()
+const app = new Hono<AppEnv>()
 
 app.use(
   '*',
@@ -20,6 +22,7 @@ app.use('*', demoAuth)
 
 app.route('/api/health', healthRoutes)
 app.route('/api/draw-batches', drawBatchRoutes)
+app.route('/api/admin/draw-batches', adminDrawBatchRoutes)
 
 app.notFound((c) =>
   fail(c, 404, 'NOT_FOUND', `找不到路徑：${c.req.path}`),
@@ -27,6 +30,19 @@ app.notFound((c) =>
 
 app.onError((err, c) => {
   console.error(err)
+  const message = err instanceof Error ? err.message : String(err)
+  if (
+    message.includes('password authentication') ||
+    message.includes('ECONNREFUSED') ||
+    message.includes('connect_timeout')
+  ) {
+    return fail(
+      c,
+      500,
+      'DB_CONNECTION_ERROR',
+      '資料庫連線失敗，請確認 npm run db:up 與 backend/.dev.vars 的 DATABASE_URL（埠 5433）',
+    )
+  }
   return fail(c, 500, 'INTERNAL_ERROR', '伺服器發生未預期錯誤')
 })
 
