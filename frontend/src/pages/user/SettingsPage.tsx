@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import {
   ATTRIBUTE_META,
+  CORE_ATTRIBUTES,
   LOCALE_OPTIONS,
   applySiteTheme,
   getPaletteForAttribute,
@@ -10,8 +11,6 @@ import {
   type ThemeAttribute,
 } from '../../styles/siteTheme'
 import './settings.css'
-
-const ATTRIBUTES: ThemeAttribute[] = ['cute', 'cool', 'sexy', 'pop']
 
 export function SettingsPage() {
   const initial = useMemo(() => loadSiteTheme(), [])
@@ -52,10 +51,12 @@ export function SettingsPage() {
 
       <div className="settings-block">
         <h3>網站風格</h3>
-        <p className="sub">選擇 Cute／Cool／Sexy／Pop，全站色調會立即套用。</p>
+        <p className="sub">
+          選擇 Cute／Cool／Sexy／Pop。四色共用描邊標題與亮面按鈕風格，只換色調。
+        </p>
 
         <div className="attr-grid">
-          {ATTRIBUTES.map((id) => {
+          {CORE_ATTRIBUTES.map((id) => {
             const meta = ATTRIBUTE_META[id]
             const preview = getPaletteForAttribute(id)
             return (

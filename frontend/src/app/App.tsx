@@ -34,6 +34,7 @@ export function App() {
         <Route path="exchange/requests" element={<ExchangeRequestsPage />} />
         <Route path="shipments" element={<ShipmentsPage />} />
         <Route path="help" element={<HelpPage />} />
+        <Route path="theme-preview" element={<Navigate to="/settings" replace />} />
         <Route path="settings" element={<SettingsPage />} />
         <Route path="design-lab" element={<Navigate to="/settings" replace />} />
       </Route>

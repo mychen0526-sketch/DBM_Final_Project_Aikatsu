@@ -19,6 +19,31 @@ h3,
   font-family: var(--font-title);
 }
 
+.top h1,
+.sectiontop h2,
+.admin-head h2,
+.help-section-head h3 {
+  letter-spacing: 0.02em;
+  text-shadow:
+    0 1px 0 #fff,
+    0 2px 0 color-mix(in srgb, var(--pink2) 70%, white),
+    0 0 18px color-mix(in srgb, var(--pink) 22%, transparent);
+}
+
+.brand span {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--pink2) 70%, white) 0%,
+    var(--pink) 78%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-stroke: 0.35px #fff;
+  filter: drop-shadow(0 1px 0 color-mix(in srgb, var(--pink2) 55%, white))
+    drop-shadow(0 2px 0 color-mix(in srgb, var(--pink) 28%, transparent));
+}
+
 button,
 input,
 select,
@@ -178,14 +203,26 @@ a {
 }
 
 .btn.primary {
-  background: linear-gradient(130deg, var(--pink), var(--pink2));
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--pink2) 72%, white) 0%,
+    color-mix(in srgb, var(--pink) 82%, white) 48%,
+    var(--pink) 100%
+  );
   color: #fff;
-  box-shadow: 0 5px 12px color-mix(in srgb, var(--pink) 28%, transparent);
+  border: 1.5px solid color-mix(in srgb, #fff 80%, var(--pink2));
+  box-shadow:
+    0 1px 0 color-mix(in srgb, var(--pink2) 40%, white),
+    0 6px 14px color-mix(in srgb, var(--pink) 16%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  text-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 12%, transparent);
 }
 
 .btn.soft {
-  background: var(--pale);
+  background: linear-gradient(180deg, #fff, color-mix(in srgb, var(--pale) 85%, white));
   color: var(--pink);
+  border: 1.5px solid color-mix(in srgb, var(--pink) 18%, white);
+  box-shadow: 0 4px 10px color-mix(in srgb, var(--pink) 7%, transparent);
 }
 
 .btn.outline {
@@ -198,6 +235,7 @@ a {
   border-radius: 30px;
   background: var(--pale);
   color: var(--pink);
+  border: 1px solid color-mix(in srgb, var(--pink) 25%, white);
   font-size: 11px;
   font-weight: 800;
   padding: 5px 9px;
@@ -252,13 +290,27 @@ a {
 }
 
 .demo-banner {
-  background: linear-gradient(100deg, var(--pale), color-mix(in srgb, var(--page-bg) 70%, var(--pink2)));
-  border: 1px solid var(--border);
+  background: linear-gradient(
+    100deg,
+    var(--pale),
+    color-mix(in srgb, var(--page-bg) 55%, var(--accent-sparkle)),
+    color-mix(in srgb, var(--pale) 70%, white)
+  );
+  border: 1px solid color-mix(in srgb, var(--pink) 22%, var(--border));
   padding: 13px;
   border-radius: 13px;
   color: var(--muted);
   font-size: 12px;
   margin-bottom: 17px;
+}
+
+.info,
+.admin-panel,
+.settings-block,
+.member-finder,
+.shipment-card,
+.order-card {
+  border-color: color-mix(in srgb, var(--pink) 18%, var(--border));
 }
 
 .modalbg {

@@ -111,6 +111,13 @@ export const ATTRIBUTE_META: Record<
   },
 }
 
+export const CORE_ATTRIBUTES: ThemeAttribute[] = [
+  'cute',
+  'cool',
+  'sexy',
+  'pop',
+]
+
 export const ROUNDED_TITLE_FONT = `"Zen Maru Gothic", "Noto Sans TC", "Microsoft JhengHei", sans-serif`
 export const BODY_FONT = `"Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif`
 
@@ -136,11 +143,15 @@ export function applyPaletteTokens(palette: ThemePalette) {
     const value = palette.tokens[key]
     if (value) root.style.setProperty(key, value)
   }
+  root.removeAttribute('data-theme')
   root.style.setProperty('--font-title', ROUNDED_TITLE_FONT)
   root.style.setProperty('--font-body', BODY_FONT)
-  root.style.setProperty('--radius-lg', '20px')
-  root.style.setProperty('--radius-md', '13px')
-  root.style.setProperty('--shadow', '0 15px 45px rgba(123, 43, 91, 0.09)')
+  root.style.setProperty('--radius-lg', '22px')
+  root.style.setProperty('--radius-md', '14px')
+  root.style.setProperty(
+    '--shadow',
+    '0 15px 38px color-mix(in srgb, var(--pink) 14%, transparent)',
+  )
 }
 
 export function loadSiteTheme(): SiteThemeState {
@@ -148,10 +159,15 @@ export function loadSiteTheme(): SiteThemeState {
     const raw = localStorage.getItem(SITE_THEME_STORAGE_KEY)
     if (!raw) return { ...DEFAULT_THEME }
     const parsed = JSON.parse(raw) as Partial<SiteThemeState>
+    // 舊版實驗 encore 併回 cute
+    const rawAttr =
+      (parsed.attribute as string | undefined) === 'encore'
+        ? 'cute'
+        : parsed.attribute
     const attribute = (
       ['cute', 'cool', 'sexy', 'pop'] as ThemeAttribute[]
-    ).includes(parsed.attribute as ThemeAttribute)
-      ? (parsed.attribute as ThemeAttribute)
+    ).includes(rawAttr as ThemeAttribute)
+      ? (rawAttr as ThemeAttribute)
       : DEFAULT_THEME.attribute
     const palette = getPaletteForAttribute(attribute)
     return {
@@ -184,7 +200,10 @@ export function applySiteTheme(state: SiteThemeState) {
 export function applySavedSiteTheme() {
   const existing = localStorage.getItem(SITE_THEME_STORAGE_KEY)
   if (existing) {
-    applySiteTheme(loadSiteTheme())
+    const state = loadSiteTheme()
+    // 若曾選 encore，寫回 cute 以免下次再讀到舊值
+    saveSiteTheme(state)
+    applySiteTheme(state)
     return
   }
 
@@ -198,6 +217,7 @@ export function applySavedSiteTheme() {
         sky: 'cool',
         butter: 'pop',
         lemonade: 'pop',
+        encore: 'cute',
       }
       const attribute = parsed.paletteId ? map[parsed.paletteId] : undefined
       if (attribute) {

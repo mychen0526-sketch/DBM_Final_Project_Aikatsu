@@ -181,15 +181,32 @@
 .adm-button {
   padding: 11px 15px;
   border-radius: 11px;
-  border: none;
-  background: var(--pink);
+  border: 1.5px solid color-mix(in srgb, #fff 80%, var(--pink2));
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--pink2) 72%, white) 0%,
+    color-mix(in srgb, var(--pink) 82%, white) 48%,
+    var(--pink) 100%
+  );
   color: #fff;
   font-weight: 850;
+  box-shadow:
+    0 1px 0 color-mix(in srgb, var(--pink2) 40%, white),
+    0 6px 14px color-mix(in srgb, var(--pink) 16%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  text-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 12%, transparent);
 }
 
 .adm-button.alt {
-  background: var(--pale);
+  background: linear-gradient(
+    180deg,
+    #fff,
+    color-mix(in srgb, var(--pale) 85%, white)
+  );
   color: var(--pink);
+  border: 1.5px solid color-mix(in srgb, var(--pink) 18%, white);
+  box-shadow: 0 4px 10px color-mix(in srgb, var(--pink) 7%, transparent);
+  text-shadow: none;
 }
 
 .adm-note {
@@ -228,8 +245,12 @@
 }
 
 .admin-top-link {
-  border: 1px solid color-mix(in srgb, var(--pink) 28%, var(--border));
-  background: var(--pale);
+  border: 1.5px solid color-mix(in srgb, var(--pink) 18%, white);
+  background: linear-gradient(
+    180deg,
+    #fff,
+    color-mix(in srgb, var(--pale) 85%, white)
+  );
   color: var(--pink);
   border-radius: 11px;
   padding: 10px 12px;
@@ -237,6 +258,7 @@
   text-decoration: none;
   white-space: nowrap;
   font-size: 13px;
+  box-shadow: 0 4px 10px color-mix(in srgb, var(--pink) 7%, transparent);
 }
 
 .admin-progress {
