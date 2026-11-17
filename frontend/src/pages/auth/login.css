@@ -12,4 +12,6 @@
 .login-submit:disabled { opacity: .6; cursor: wait; }
 .login-error { color: #b42342; font-size: 14px; }
 .login-note { font-size: 12px; margin: 24px 0 0; }
+.login-link { color: var(--pink); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.login-card small { color: var(--muted); line-height: 1.5; }
 @media (max-width: 480px) { .login-card { padding: 28px 24px; } }

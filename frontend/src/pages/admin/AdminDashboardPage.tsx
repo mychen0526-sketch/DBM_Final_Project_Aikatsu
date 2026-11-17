@@ -1,24 +1,40 @@
+import { useCallback, useEffect, useState } from 'react'
+import type { MemberStatsResponse } from '@yuto-aikatsu/shared'
+import { getMemberStats } from '../../services/api/admin-members'
 import { Link } from 'react-router-dom'
 import {
   mockAdminApplications,
   mockAdminExchanges,
-  mockAdminMembers,
   mockAdminOrders,
   mockAdminShipments,
 } from '../../mocks/admin'
 import './admin.css'
 
 export function AdminDashboardPage() {
-  const pendingMembers = mockAdminMembers.filter(
-    (m) => m.approval === 'Pending',
-  ).length
+  const [stats, setStats] = useState<MemberStatsResponse | null>(null)
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(true)
+  const loadStats = useCallback(async () => {
+    setLoading(true)
+    setError('')
+    try { setStats(await getMemberStats()) }
+    catch (err) { setStats(null); setError(err instanceof Error ? err.message : '會員統計讀取失敗') }
+    finally { setLoading(false) }
+  }, [])
+  useEffect(() => {
+    void loadStats()
+    const refresh = () => { void loadStats() }
+    window.addEventListener('focus', refresh)
+    return () => window.removeEventListener('focus', refresh)
+  }, [loadStats])
+  const pendingMembers = stats?.pending_registrations
   const pendingApps = mockAdminApplications.filter((a) =>
     ['Pending', 'Revision_Required'].includes(a.status),
   ).length
   const pendingExchanges = mockAdminExchanges.filter(
     (r) => r.status === 'Pending_Admin',
   ).length
-  const pendingTotal = pendingMembers + pendingApps + pendingExchanges
+  const pendingTotal = pendingMembers == null ? null : pendingMembers + pendingApps + pendingExchanges
   const pendingShipments = mockAdminShipments.filter(
     (s) => s.status === 'Pending',
   ).length
@@ -35,11 +51,13 @@ export function AdminDashboardPage() {
         </div>
       </div>
 
+      {error && <p role="alert">{error}</p>}
+      <button type="button" onClick={loadStats} disabled={loading}>更新會員統計</button>
       <div className="admin-kpis">
         <div className="admin-kpi">
           <small>已註冊會員</small>
-          <strong>{mockAdminMembers.length}</strong>
-          <span>包含待審核</span>
+          <strong>{stats?.total_members ?? '—'}</strong>
+          <span>包含管理員與待審核</span>
         </div>
         <div className="admin-kpi">
           <small>正式訂單</small>
@@ -48,8 +66,8 @@ export function AdminDashboardPage() {
         </div>
         <div className="admin-kpi">
           <small>待辦審核</small>
-          <strong>{pendingTotal}</strong>
-          <span>會員／代抽／交換</span>
+          <strong>{pendingTotal ?? '—'}</strong>
+          <span>會員實際人數＋代抽／交換示範數</span>
         </div>
         <div className="admin-kpi">
           <small>待出貨單</small>
@@ -64,7 +82,7 @@ export function AdminDashboardPage() {
           <div className="admin-task">
             <div>
               <b>新會員審核</b>
-              <small>有 {pendingMembers} 位等待核准</small>
+              <small>{loading ? '載入中…' : pendingMembers == null ? '暫時無法取得人數' : `有 ${pendingMembers} 位等待核准`}</small>
             </div>
             <Link className="admin-top-link" to="/admin/approvals">
               處理 →
@@ -131,7 +149,7 @@ export function AdminDashboardPage() {
             )
           })}
           <div className="adm-note">
-            圖表、金額與記錄皆為模擬（
+            會員總數及新會員審核來自資料庫；訂單、出貨與交換數據仍為模擬（
             <code>mocks/admin.ts</code>
             ）。正式環境改接儀表板 API。
           </div>

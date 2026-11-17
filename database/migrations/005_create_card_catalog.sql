@@ -1,4 +1,4 @@
--- 卡面圖鑑；編號接續會員（002）與登入（003）。
+-- 卡面圖鑑；編號接續會員（002）、登入（003）與帳密註冊（004）。
 CREATE TABLE IF NOT EXISTS card_catalog (
   catalog_id BIGSERIAL PRIMARY KEY,
   series_id BIGINT NOT NULL

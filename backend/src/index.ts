@@ -1,6 +1,8 @@
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 import { authRoutes } from './routes/auth.js'
+import { adminRegistrationRoutes } from './routes/admin-registrations.js'
+import { adminMemberRoutes } from './routes/admin-members.js'
 import { adminDrawBatchRoutes } from './routes/admin-draw-batches.js'
 import { catalogRoutes } from './routes/catalog.js'
 import { drawBatchRoutes } from './routes/draw-batches.js'
@@ -39,6 +41,8 @@ app.use('/api/*', async (c, next) => {
   await next()
 })
 app.route('/api/auth', authRoutes)
+app.route('/api/admin/registrations', adminRegistrationRoutes)
+app.route('/api/admin/members', adminMemberRoutes)
 
 app.route('/api/health', healthRoutes)
 app.route('/api/me', meRoutes)

@@ -1,0 +1,51 @@
+import { useCallback, useEffect, useState } from 'react'
+import type { RegistrationItem } from '@yuto-aikatsu/shared'
+import { getPendingRegistrations, reviewRegistration } from '../../services/api/registration'
+
+export function MemberRegistrationReview() {
+  const [members, setMembers] = useState<RegistrationItem[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState<string | null>(null)
+  const [message, setMessage] = useState('')
+  const load = useCallback(async () => {
+    setLoading(true)
+    setError('')
+    try { setMembers((await getPendingRegistrations()).members) }
+    catch (err) { setError(err instanceof Error ? err.message : '讀取失敗') }
+    finally { setLoading(false) }
+  }, [])
+  useEffect(() => { void load() }, [load])
+  async function review(member: RegistrationItem, action: 'approve' | 'reject') {
+    if (!window.confirm(`確定${action === 'approve' ? '核准' : '拒絕'} ${member.nickname} 的註冊？`)) return
+    setBusy(member.id)
+    setError('')
+    setMessage('')
+    try {
+      await reviewRegistration(member.id, action)
+      setMembers((prev) => prev.filter((item) => item.id !== member.id))
+      setMessage(`${member.nickname} 已${action === 'approve' ? '通過審核，可以登入' : '被拒絕註冊'}`)
+    } catch (err) { setError(err instanceof Error ? err.message : '審核失敗') }
+    finally { setBusy(null) }
+  }
+  return <section className="admin-panel" aria-labelledby="member-review-title">
+    <h3 id="member-review-title">👥 會員加入審核</h3>
+    <p>新會員須通過審核後才能登入。</p>
+    {message && <p role="status">{message}</p>}
+    {error && <p role="alert">{error}</p>}
+    <button type="button" onClick={load} disabled={loading || busy !== null}>重新整理</button>
+    {loading ? <p role="status">載入中…</p> : <>
+      {!error && members.length === 0 && <p>目前沒有待審核的註冊。</p>}
+      <div className="admin-table-scroll">
+        <table className="admin-table">
+          <thead><tr><th>帳號</th><th>本名</th><th>暱稱</th><th>電話</th><th>操作</th></tr></thead>
+          <tbody>{members.map((member) => <tr key={member.id}>
+            <td>{member.username}</td><td>{member.name}</td><td>{member.nickname}</td><td>{member.phone}</td>
+            <td><div className="adm-actions"><button type="button" disabled={busy !== null} onClick={() => review(member, 'approve')}>核准</button>{' '}
+              <button type="button" className="secondary" disabled={busy !== null} onClick={() => review(member, 'reject')}>拒絕</button></div></td>
+          </tr>)}</tbody>
+        </table>
+      </div>
+    </>}
+  </section>
+}

@@ -45,6 +45,57 @@ JSON body：`{ "username": "sakura", "password": "..." }`。
 角色不接受前端指定，從資料庫取得。錯誤密碼／鎖定回傳 401，停用帳號回傳 403。
 帳號連續五次密碼錯誤後鎖定 15 分鐘。
 
+### `POST /api/auth/register`
+
+不需登入，JSON body：
+
+```json
+{
+  "username": "new_member",
+  "password": "a-long-password-2026",
+  "name": "王小明",
+  "nickname": "星光收藏家",
+  "phone": "0912345678"
+}
+```
+
+帳號正規化為小寫，限 3–32 個英文、數字或底線；密碼限 12–128 字元。
+本名／暱稱 trim 後限 1–100 字元；電話限 8–15 碼數字，可加前置 +。
+成功回傳 201：`data: { "approval_status": "Pending" }`，不建立 session。
+會員固定為 User / Pending / Active；LINE 識別碼暫為 NULL。
+重複帳號、暱稱或電話回傳 409；格式不符回傳 400。
+會員與密碼資料在同一個 Transaction 建立，失敗不留下半筆會員。
+
+### `GET /api/admin/registrations`
+
+需有效管理員 session。回傳 `data.members`，包含待審核一般會員的
+`id`、`username`、`name`、`nickname`、`phone`，不回傳密碼雜湊。
+
+### `GET /api/admin/members/stats`
+
+需管理員登入。回傳 `data.total_members`（包含管理員與所有審核狀態）與
+`data.pending_registrations`（有帳密、角色 User、審核 Pending）。
+待審人數條件與會員加入審核列表相同。營運總覽使用此資料，不使用 Mock。
+
+### `GET /api/admin/members`
+
+需管理員登入。回傳 `data.members`，包含會員摘要、`name`、`phone`、
+`username`（未設定時為 null）、`approval_status`、`account_status`。
+不回傳密碼雜湊或 LINE 識別碼。
+
+### `PATCH /api/admin/members/:id/account-status`
+
+需管理員登入。JSON body：`{ "account_status": "Suspended" }` 或 `Active`。
+僅允許操作一般會員，且現有狀態為 Active 或 Suspended。
+停權與刪除該會員全部 session 在同一個 Transaction 完成。
+恢復後必須重新登入，不復活舊 session。不可透過此端點變更角色或審核結果。
+
+### `POST /api/admin/registrations/:id/approve`
+### `POST /api/admin/registrations/:id/reject`
+
+需有效管理員 session。僅可將 Pending 的 User 改為 Approved 或 Rejected。
+成功回傳 `data: { "reviewed": true }`；不存在或已審核回傳 409。
+
 ### `POST /api/auth/logout`
 
 撤銷目前 session 並清除 cookie，成功回傳 `data: { "logged_out": true }`。
@@ -104,7 +155,7 @@ JSON body：`{ "username": "sakura", "password": "..." }`。
 
 取得卡面圖鑑列表，依 `catalog_id` 由小到大排序。資料來自 PostgreSQL 的
 `card_catalog` JOIN `card_series`；須先設定 `DATABASE_URL` 並執行
-`database/migrations/004_create_card_catalog.sql`。
+`database/migrations/005_create_card_catalog.sql`。
 
 共用型別：`CatalogCard`、`CatalogListResponse`（`shared/src/catalog.ts`）。
 `catalog_id` 由資料庫的數字編號轉成 `C001` 這類字串；`series_number` 為系列的彈數，

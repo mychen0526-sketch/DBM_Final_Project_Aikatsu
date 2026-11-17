@@ -100,14 +100,16 @@ MEMBERS ←SHIP_TO─ SHIPMENTS ──CONTAINS──> SHIPMENT_ITEMS → CARD_IN
 | member_id | 會員編號 | bigint | PK |
 | name | 本名 | varchar(100) | NOT NULL |
 | nickname | 暱稱 | varchar(100) | NOT NULL, **Unique** |
-| line_user_id | LINE 識別 | varchar(100) | NOT NULL, **Unique** |
+| line_user_id | LINE 識別 | varchar(100) | **Unique**；帳密註冊未綁定時為 NULL |
 | phone | 電話 | varchar(20) | NOT NULL, **Unique** |
 | contact_url | 其他聯絡連結 | varchar(500) | |
 | approval_status | 註冊審核 | varchar(20) | 審核中／通過／拒絕 |
 | account_status | 帳號狀態 | varchar(20) | 正常／違規停權／黑名單 |
 | role | 身分 | varchar(10) | User / Admin |
 
-一般會員與管理員共用此表。
+一般會員與管理員共用此表。帳密註冊先建立 Pending / Active / User，經管理員核准後才可登入。
+帳號與密碼雜湊另存 `member_credentials`，登入 session 雜湊存 `member_sessions`（migration 003）。
+未綁定 LINE 的會員允許 `line_user_id` 為 NULL（migration 004）。
 
 ### 5. DRAW_BATCHES
 

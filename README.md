@@ -33,9 +33,10 @@ npm run dev:frontend
 - API：http://127.0.0.1:8787/api/health
 
 網站現在會先進入登入頁。首次使用請完成
-[會員與登入初始化](docs/development-guide.md#會員登入與權限)（migration 002、003 與本機測試帳號）。
+[會員與登入初始化](docs/development-guide.md#會員登入與權限)（migration 002–004 與本機測試帳號）。
 本機會員：`sakura / Sakura2026!`、`aoi / Aoi2026!`；管理員：`admin / Admin2026!`。
 這些帳號僅供本機測試，勿用於公開部署。
+也可從 `/register` 註冊一般會員；管理員在 `/admin/approvals` 核准後即可登入。
 
 登入後進入首頁或「代抽下單」可看到由 API 回傳的批次資料。
 

@@ -17,3 +17,11 @@ export interface MemberProfile extends MemberSummary {
 export interface MeResponse {
   member: MemberProfile
 }
+
+export interface AdminMember extends MemberProfile {
+  name: string
+  phone: string
+  username: string | null
+}
+export interface AdminMemberListResponse { members: AdminMember[] }
+export interface MemberStatsResponse { total_members: number; pending_registrations: number }

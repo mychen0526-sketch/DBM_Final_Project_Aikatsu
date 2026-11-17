@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Navigate, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../app/AuthContext'
 import './login.css'
 
@@ -41,7 +41,8 @@ export function LoginPage() {
         {connectionError && <p role="alert" className="login-error">{connectionError} <button type="button" onClick={retry}>重新連線</button></p>}
         <button className="login-submit" type="submit" disabled={busy}>{busy ? '登入中…' : '登入'}</button>
       </form>
-      <p className="login-note">會員與管理員請使用各自帳號登入。<br />如需帳號或忘記密碼，請聯絡管理員。</p>
+      <p className="login-note">還沒有帳號？ <Link className="login-link" to="/register">註冊會員</Link></p>
+      <p className="login-note">會員與管理員請使用各自帳號登入。<br />忘記密碼請聯絡管理員。</p>
     </section>
   </main>
 }

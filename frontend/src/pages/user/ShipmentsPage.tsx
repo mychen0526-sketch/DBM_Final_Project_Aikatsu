@@ -1,9 +1,9 @@
+import { useMemberRecords } from '../../app/useMemberRecords'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { StatusBadge } from '../../components/common/StatusBadge'
 import {
   SHIPMENT_STATUS_LABEL,
-  mockMyShipments,
   type ShipmentStatus,
 } from '../../mocks/shipments'
 import './shipments.css'
@@ -43,25 +43,26 @@ function statusTone(
 }
 
 export function ShipmentsPage() {
+  const { shipments } = useMemberRecords()
   const [tab, setTab] = useState<TabId>('all')
 
   const pending = useMemo(
-    () => mockMyShipments.filter((s) => s.status === 'Pending'),
-    [],
+    () => shipments.filter((s) => s.status === 'Pending'),
+    [shipments],
   )
   const shipped = useMemo(
-    () => mockMyShipments.filter((s) => s.status === 'Shipped'),
-    [],
+    () => shipments.filter((s) => s.status === 'Shipped'),
+    [shipments],
   )
   const cancelled = useMemo(
-    () => mockMyShipments.filter((s) => s.status === 'Cancelled'),
-    [],
+    () => shipments.filter((s) => s.status === 'Cancelled'),
+    [shipments],
   )
 
   const list = useMemo(() => {
-    if (tab === 'all') return mockMyShipments
-    return mockMyShipments.filter((s) => s.status === tab)
-  }, [tab])
+    if (tab === 'all') return shipments
+    return shipments.filter((s) => s.status === tab)
+  }, [tab, shipments])
 
   return (
     <section className="page-shell">
@@ -196,9 +197,7 @@ export function ShipmentsPage() {
         🃏 已列入有效出貨單的卡片，通常不可再參與交換。
         <br />
         <span className="note">
-          目前為前端 Mock（
-          <code>mocks/shipments.ts</code>
-          ）。正式資料需後端保證一卡同時只在一筆有效出貨單內。
+          出貨功能尚未開放，目前不會建立出貨單。
         </span>
       </div>
     </section>

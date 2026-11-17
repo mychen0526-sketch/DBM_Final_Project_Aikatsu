@@ -1,16 +1,13 @@
 import { useMemo, useState } from 'react'
+import { MemberRegistrationReview } from '../../components/admin/MemberRegistrationReview'
 import { Toast } from '../../components/common/Toast'
 import {
   ACCOUNT_LABEL,
   APPLICATION_LABEL,
-  APPROVAL_LABEL,
   cloneAdminApplications,
   cloneAdminExchanges,
-  cloneAdminMembers,
   cloneAdminOrders,
   type AdminApplicationStatus,
-  type AdminApprovalStatus,
-  type AdminMemberMock,
 } from '../../mocks/admin'
 import './admin.css'
 
@@ -29,16 +26,11 @@ function approvalTone(status: string): 'ok' | 'wait' | 'fail' {
 }
 
 export function AdminApprovalsPage() {
-  const [members, setMembers] = useState(cloneAdminMembers)
   const [applications, setApplications] = useState(cloneAdminApplications)
   const [orders, setOrders] = useState(cloneAdminOrders)
   const [exchanges, setExchanges] = useState(cloneAdminExchanges)
   const [toast, setToast] = useState<string | null>(null)
 
-  const pendingMembers = useMemo(
-    () => members.filter((m) => m.approval === 'Pending'),
-    [members],
-  )
   const pendingApps = useMemo(
     () =>
       applications.filter((a) =>
@@ -50,14 +42,6 @@ export function AdminApprovalsPage() {
     () => exchanges.filter((r) => r.status === 'Pending_Admin'),
     [exchanges],
   )
-
-  function reviewMember(id: string, status: AdminApprovalStatus) {
-    setMembers((prev) =>
-      prev.map((m) => (m.id === id ? { ...m, approval: status } : m)),
-    )
-    const m = members.find((x) => x.id === id)
-    setToast(`已更新 ${m?.nickname ?? id} 的註冊審核狀態`)
-  }
 
   function reviewApplication(id: string, status: AdminApplicationStatus) {
     const app = applications.find((x) => x.id === id)
@@ -125,17 +109,6 @@ export function AdminApprovalsPage() {
     setToast('已拒絕交換並解除模擬鎖定')
   }
 
-  function memberLabel(m: AdminMemberMock) {
-    return (
-      <>
-        <b>{m.nickname}</b>
-        <small className="small">
-          {m.name} · {m.id}
-        </small>
-      </>
-    )
-  }
-
   return (
     <section className="page-shell">
       <div className="admin-head">
@@ -145,57 +118,7 @@ export function AdminApprovalsPage() {
         </div>
       </div>
 
-      <div className="admin-panel">
-        <h3>👥 會員加入審核</h3>
-        <div className="admin-table-scroll">
-          <table className="admin-table">
-            <thead>
-              <tr>
-                <th>會員</th>
-                <th>聯絡資訊</th>
-                <th>目前狀態</th>
-                <th>操作</th>
-              </tr>
-            </thead>
-            <tbody>
-              {pendingMembers.length === 0 ? (
-                <tr>
-                  <td colSpan={4}>目前無待審核會員</td>
-                </tr>
-              ) : (
-                pendingMembers.map((m) => (
-                  <tr key={m.id}>
-                    <td>{memberLabel(m)}</td>
-                    <td>{m.phone}</td>
-                    <td>
-                      <span className={`adm-badge ${approvalTone(m.approval)}`}>
-                        {APPROVAL_LABEL[m.approval]}
-                      </span>
-                    </td>
-                    <td>
-                      <div className="adm-actions">
-                        <button
-                          type="button"
-                          onClick={() => reviewMember(m.id, 'Approved')}
-                        >
-                          核准
-                        </button>
-                        <button
-                          type="button"
-                          className="secondary"
-                          onClick={() => reviewMember(m.id, 'Rejected')}
-                        >
-                          拒絕
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <MemberRegistrationReview />
 
       <div className="admin-panel">
         <h3>💳 代抽／付款審核</h3>
@@ -307,7 +230,7 @@ export function AdminApprovalsPage() {
       <div className="adm-note">
         帳號狀態語意：{ACCOUNT_LABEL.Active}／{ACCOUNT_LABEL.Suspended}／
         {ACCOUNT_LABEL.Blacklisted}
-        。正式審核須後端 Transaction；此頁為前端示範操作。
+        。會員加入審核已連接資料庫；代抽／付款與交換審核目前仍為示範操作。
       </div>
 
       <Toast message={toast} onClear={() => setToast(null)} />
