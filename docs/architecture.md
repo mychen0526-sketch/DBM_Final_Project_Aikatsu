@@ -43,16 +43,17 @@ routes → services → repositories → (Mock | PostgreSQL)
 - Phase 1：`repositories` 讀 `src/data/mocks/`
 - 之後：改為 `postgres.js` + SQL／Transaction，routes／前端不必大改
 
-## 身分與權限（Phase 1）
+## 身分與權限
 
-開發期使用標頭 `X-Demo-Role: user | admin`。
+目前採用帳號密碼登入與資料庫 session，入口為 `/login`。
+密碼存於 `member_credentials`，session token 雜湊存於 `member_sessions`。
+瀏覽器只持有 HttpOnly cookie，不保存角色 token 到 localStorage。
 
-非正式驗證。正式環境：
-
-1. LINE Login
-2. 後端建立 session／token
-3. 管理員 API 一律驗證 `Admin`
-4. 不可只靠前端隱藏按鈕
+- `requireMember`：驗證 session、會員審核及停權狀態。
+- `requireAdmin`：再檢查資料庫中的 `Admin` 角色。
+- 前端路由守衛阻擋未登入及一般會員進入後台；後端獨立驗證權限。
+- `X-Demo-Role`、`X-Demo-Account` 已停用；進入後台不會改變登入身分。
+- LINE Login 可於之後整合，註冊及忘記密碼尚未實作。
 
 ## Mock → 本機 Postgres →（之後）Neon
 

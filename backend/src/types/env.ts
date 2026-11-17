@@ -1,4 +1,4 @@
-import type { AppVariables } from '../middleware/demo-auth.js'
+import type { AppVariables } from '../middleware/auth.js'
 
 /** Workers Bindings（wrangler.toml vars + .dev.vars / secrets） */
 export type Bindings = {

@@ -1,4 +1,4 @@
-import type { ApiResponse, DemoRole } from '@yuto-aikatsu/shared'
+import type { ApiResponse } from '@yuto-aikatsu/shared'
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? ''
 
@@ -14,16 +14,6 @@ export class ApiError extends Error {
   }
 }
 
-let currentDemoRole: DemoRole = 'user'
-
-export type DemoAccount = 'sakura' | 'aoi' | 'admin'
-let currentDemoAccount: DemoAccount = 'sakura'
-
-export function setApiDemoAccount(account: DemoAccount) {
-  currentDemoAccount = account
-  currentDemoRole = account === 'admin' ? 'admin' : 'user'
-}
-
 export async function apiRequest<T>(
   path: string,
   init: RequestInit = {},
@@ -33,11 +23,11 @@ export async function apiRequest<T>(
   if (init.body && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json')
   }
-  headers.set('X-Demo-Role', currentDemoRole)
-  if (!headers.has('X-Demo-Account')) headers.set('X-Demo-Account', currentDemoAccount)
+  headers.set('X-Requested-With', 'YutoApp')
 
   const response = await fetch(`${API_BASE}${path}`, {
     ...init,
+    credentials: 'include',
     headers,
   })
 
@@ -49,6 +39,7 @@ export async function apiRequest<T>(
   }
 
   if (!payload.success) {
+    if (response.status === 401) window.dispatchEvent(new Event('auth:expired'))
     throw new ApiError(
       response.status,
       payload.error.code,

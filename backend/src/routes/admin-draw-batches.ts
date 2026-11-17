@@ -4,7 +4,7 @@ import type {
   DrawBatchUpdateRequest,
 } from '@yuto-aikatsu/shared'
 import { Hono } from 'hono'
-import { requireAdmin } from '../middleware/demo-auth.js'
+import { requireAdmin } from '../middleware/auth.js'
 import {
   NotFoundError,
   ValidationError,

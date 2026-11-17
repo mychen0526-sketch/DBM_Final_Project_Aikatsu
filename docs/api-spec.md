@@ -23,7 +23,8 @@
 }
 ```
 
-開發期可帶標頭：`X-Demo-Role: user` 或 `admin`。
+以 HttpOnly session cookie 驗證身分；舊 `X-Demo-*` 標頭不再生效。
+所有 POST／PATCH／PUT／DELETE 需帶 `X-Requested-With: YutoApp`。
 
 ---
 
@@ -35,19 +36,22 @@
 `role`、`avatar_emoji`、`approval_status`、`account_status`。
 不回傳電話、本名或 LINE 識別碼。
 
-目前僅支援 `APP_ENV=development` 的示範會員：
+需登入；未登入／過期回傳 401，未核准或停用會員回傳 403。
 
-| `X-Demo-Account` | 帳號 |
-|---|---|
-| `sakura` | 會員甲 |
-| `aoi` | 會員乙 |
-| `admin` | 管理員 |
+### `POST /api/auth/login`
 
-未指定時依既有 `X-Demo-Role` 選擇 sakura 或 admin。
-會員資料、角色與帳號狀態均從資料庫讀取；非開發環境回傳 401。
-不存在的示範帳號／會員回傳 401，未核准或停用會員回傳 403。
-這是可切換測試身分的開發工具，尚非正式登入。
-初始化步驟見 `docs/development-guide.md` 的「交換開發：會員基礎」。
+JSON body：`{ "username": "sakura", "password": "..." }`。
+成功回傳 `data: { "logged_in": true }` 並設定 HttpOnly session cookie，有效期 8 小時。
+角色不接受前端指定，從資料庫取得。錯誤密碼／鎖定回傳 401，停用帳號回傳 403。
+帳號連續五次密碼錯誤後鎖定 15 分鐘。
+
+### `POST /api/auth/logout`
+
+撤銷目前 session 並清除 cookie，成功回傳 `data: { "logged_out": true }`。
+
+### `GET /api/auth/session`
+
+與 `/api/me` 相同，取得目前有效 session 的會員資料。
 
 ### `GET /api/health`
 
@@ -98,11 +102,11 @@
 
 ### `GET /api/admin/draw-batches`
 
-管理員取得全部批次。需 `X-Demo-Role: admin`。
+管理員取得全部批次。需已登入且資料庫角色為 `Admin`。
 
 ### `POST /api/admin/draw-batches`
 
-新增批次。需 `X-Demo-Role: admin`。
+新增批次。需已登入且資料庫角色為 `Admin`。
 
 **Request body**
 

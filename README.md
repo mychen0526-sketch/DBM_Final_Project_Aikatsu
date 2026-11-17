@@ -32,7 +32,12 @@ npm run dev:frontend
 - 前端：http://127.0.0.1:5173
 - API：http://127.0.0.1:8787/api/health
 
-進入首頁或「代抽下單」可看到由 API 回傳的批次資料。
+網站現在會先進入登入頁。首次使用請完成
+[會員與登入初始化](docs/development-guide.md#會員登入與權限)（migration 002、003 與本機測試帳號）。
+本機會員：`sakura / Sakura2026!`、`aoi / Aoi2026!`；管理員：`admin / Admin2026!`。
+這些帳號僅供本機測試，勿用於公開部署。
+
+登入後進入首頁或「代抽下單」可看到由 API 回傳的批次資料。
 
 ## 本機資料庫操作（給組員）
 
@@ -161,7 +166,7 @@ docker-compose.yml   本機 Postgres
 | 本機 API | wrangler dev |
 | 暫時 DB | Docker PostgreSQL（先不用 Neon） |
 | DB 存取（規劃） | postgres.js |
-| 開發期身分 | `X-Demo-Role` 標頭 |
+| 登入身分 | 帳號密碼＋HttpOnly session cookie |
 | 前後台 | 同一 React app、不同 Layout |
 | 交換開放時間 | 放在 `DRAW_BATCHES` |
 
@@ -232,6 +237,6 @@ Mock 參考：`mocks/shipments.ts`、`mocks/admin.ts`
 ### 協作提醒
 
 1. 新增／修改端點：先更新 `docs/api-spec.md`，型別放 `shared/`，前端只走 `services/api/`。  
-2. 開發期身分：`X-Demo-Role: user | admin`（非正式驗證）。  
+2. 登入：帳號密碼＋session，角色由資料庫判斷；舊示範標頭已停用。
 3. 目錄邊界：盡量只改自己模組的 `pages/` 與對應 `backend` routes／services／repositories。  
 4. 更細的架構邊界見 [架構說明](docs/architecture.md)。

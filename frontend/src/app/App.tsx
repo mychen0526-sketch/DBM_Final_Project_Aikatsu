@@ -20,10 +20,14 @@ import { OrderApplyPage } from '../pages/user/OrderApplyPage'
 import { ShipmentsPage } from '../pages/user/ShipmentsPage'
 import { SettingsPage } from '../pages/user/SettingsPage'
 import '../styles/layouts.css'
+import { RequireAuth } from './RequireAuth'
+import { LoginPage } from '../pages/auth/LoginPage'
 
 export function App() {
   return (
     <Routes>
+      <Route path="login" element={<LoginPage />} />
+      <Route element={<RequireAuth />}>
       <Route element={<UserLayout />}>
         <Route index element={<HomePage />} />
         <Route path="order" element={<OrderApplyPage />} />
@@ -38,7 +42,9 @@ export function App() {
         <Route path="settings" element={<SettingsPage />} />
         <Route path="design-lab" element={<Navigate to="/settings" replace />} />
       </Route>
+      </Route>
 
+      <Route element={<RequireAuth admin />}>
       <Route path="admin" element={<AdminLayout />}>
         <Route index element={<AdminDashboardPage />} />
         <Route path="approvals" element={<AdminApprovalsPage />} />
@@ -48,6 +54,7 @@ export function App() {
         <Route path="draw-results" element={<AdminDrawResultsPage />} />
         <Route path="shipping" element={<AdminShippingPage />} />
         <Route path="settings" element={<AdminSettingsPage />} />
+      </Route>
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />

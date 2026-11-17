@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
-import { useDemoAuth } from '../app/DemoAuthContext'
+import { useAuth } from '../app/AuthContext'
 import { AccountBar } from '../components/common/AccountBar'
 import { PageHeader } from '../components/common/PageHeader'
 
@@ -60,7 +60,7 @@ const TITLE_MAP: Record<string, { title: string; subtitle: string }> = {
 }
 
 export function UserLayout() {
-  const { member, loading, error, retry, account } = useDemoAuth()
+  const { member, loading, error, retry } = useAuth()
   const location = useLocation()
   const meta = TITLE_MAP[location.pathname] ?? {
     title: 'ゆうとアイカツ',
@@ -103,7 +103,7 @@ export function UserLayout() {
         />
         {loading ? <p role="status">正在載入會員資料…</p> : error ? (
           <div role="alert">{error} <button type="button" onClick={retry}>重試</button></div>
-        ) : member ? <Outlet key={account} /> : null}
+        ) : member ? <Outlet key={member.id} /> : null}
       </main>
 
       <nav className="mobile-nav">

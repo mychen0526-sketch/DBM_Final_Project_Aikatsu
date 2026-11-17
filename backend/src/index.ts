@@ -1,6 +1,6 @@
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
-import { demoAuth } from './middleware/demo-auth.js'
+import { authRoutes } from './routes/auth.js'
 import { adminDrawBatchRoutes } from './routes/admin-draw-batches.js'
 import { drawBatchRoutes } from './routes/draw-batches.js'
 import { healthRoutes } from './routes/health.js'
@@ -14,12 +14,30 @@ app.use(
   '*',
   cors({
     origin: ['http://localhost:5173', 'http://127.0.0.1:5173'],
-    allowHeaders: ['Content-Type', 'X-Demo-Role', 'X-Demo-Account'],
+    allowHeaders: ['Content-Type', 'X-Requested-With'],
+    credentials: true,
     allowMethods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
   }),
 )
 
-app.use('*', demoAuth)
+// JSON mutation requests require a custom header, which cross-origin forms cannot send.
+app.use('/api/*', async (c, next) => {
+  c.header('Cache-Control', 'no-store')
+  if (!['GET', 'HEAD', 'OPTIONS'].includes(c.req.method)) {
+    if (c.req.header('X-Requested-With') !== 'YutoApp') {
+      return fail(c, 403, 'INVALID_REQUEST', '請從網站操作')
+    }
+    const origin = c.req.header('Origin')
+    const ownOrigin = new URL(c.req.url).origin
+    const localOrigins = ['http://127.0.0.1:5173', 'http://localhost:5173']
+    if (origin && origin !== ownOrigin &&
+      !(c.env.APP_ENV === 'development' && localOrigins.includes(origin))) {
+      return fail(c, 403, 'INVALID_ORIGIN', '不允許的請求來源')
+    }
+  }
+  await next()
+})
+app.route('/api/auth', authRoutes)
 
 app.route('/api/health', healthRoutes)
 app.route('/api/me', meRoutes)
