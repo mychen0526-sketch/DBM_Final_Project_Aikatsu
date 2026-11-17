@@ -4,6 +4,7 @@ import { demoAuth } from './middleware/demo-auth.js'
 import { adminDrawBatchRoutes } from './routes/admin-draw-batches.js'
 import { drawBatchRoutes } from './routes/draw-batches.js'
 import { healthRoutes } from './routes/health.js'
+import { meRoutes } from './routes/me.js'
 import type { AppEnv } from './types/env.js'
 import { fail } from './utils/response.js'
 
@@ -13,7 +14,7 @@ app.use(
   '*',
   cors({
     origin: ['http://localhost:5173', 'http://127.0.0.1:5173'],
-    allowHeaders: ['Content-Type', 'X-Demo-Role'],
+    allowHeaders: ['Content-Type', 'X-Demo-Role', 'X-Demo-Account'],
     allowMethods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
   }),
 )
@@ -21,6 +22,7 @@ app.use(
 app.use('*', demoAuth)
 
 app.route('/api/health', healthRoutes)
+app.route('/api/me', meRoutes)
 app.route('/api/draw-batches', drawBatchRoutes)
 app.route('/api/admin/draw-batches', adminDrawBatchRoutes)
 

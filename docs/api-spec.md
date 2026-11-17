@@ -29,6 +29,26 @@
 
 ## 已實作
 
+### `GET /api/me`
+
+取得目前會員，回應 `data.member` 含 `id`（bigint 字串）、`nickname`、
+`role`、`avatar_emoji`、`approval_status`、`account_status`。
+不回傳電話、本名或 LINE 識別碼。
+
+目前僅支援 `APP_ENV=development` 的示範會員：
+
+| `X-Demo-Account` | 帳號 |
+|---|---|
+| `sakura` | 會員甲 |
+| `aoi` | 會員乙 |
+| `admin` | 管理員 |
+
+未指定時依既有 `X-Demo-Role` 選擇 sakura 或 admin。
+會員資料、角色與帳號狀態均從資料庫讀取；非開發環境回傳 401。
+不存在的示範帳號／會員回傳 401，未核准或停用會員回傳 403。
+這是可切換測試身分的開發工具，尚非正式登入。
+初始化步驟見 `docs/development-guide.md` 的「交換開發：會員基礎」。
+
 ### `GET /api/health`
 
 健康檢查。
@@ -120,7 +140,6 @@
 ## 規劃中（草案，尚未實作）
 
 ```text
-GET    /api/me
 POST   /api/order-applications
 GET    /api/me/order-applications
 GET    /api/admin/order-applications

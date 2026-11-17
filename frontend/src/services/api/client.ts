@@ -16,8 +16,12 @@ export class ApiError extends Error {
 
 let currentDemoRole: DemoRole = 'user'
 
-export function setApiDemoRole(role: DemoRole) {
-  currentDemoRole = role
+export type DemoAccount = 'sakura' | 'aoi' | 'admin'
+let currentDemoAccount: DemoAccount = 'sakura'
+
+export function setApiDemoAccount(account: DemoAccount) {
+  currentDemoAccount = account
+  currentDemoRole = account === 'admin' ? 'admin' : 'user'
 }
 
 export async function apiRequest<T>(
@@ -30,6 +34,7 @@ export async function apiRequest<T>(
     headers.set('Content-Type', 'application/json')
   }
   headers.set('X-Demo-Role', currentDemoRole)
+  if (!headers.has('X-Demo-Account')) headers.set('X-Demo-Account', currentDemoAccount)
 
   const response = await fetch(`${API_BASE}${path}`, {
     ...init,

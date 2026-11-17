@@ -1,48 +1,56 @@
-import {
-  createContext,
-  useContext,
-  useMemo,
-  useState,
-  type ReactNode,
-} from 'react'
-import type { DemoRole, MemberSummary } from '@yuto-aikatsu/shared'
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
+import { useLocation } from 'react-router-dom'
+import type { MemberProfile } from '@yuto-aikatsu/shared'
+import { setApiDemoAccount, type DemoAccount } from '../services/api/client'
+import { getMe } from '../services/api/me'
 
 interface DemoAuthValue {
-  role: DemoRole
-  setRole: (role: DemoRole) => void
-  member: MemberSummary
+  account: DemoAccount
+  setAccount: (account: DemoAccount) => void
+  member: MemberProfile | null
+  loading: boolean
+  error: string | null
+  retry: () => void
 }
-
 const DemoAuthContext = createContext<DemoAuthValue | null>(null)
 
-const DEMO_MEMBERS: Record<DemoRole, MemberSummary> = {
-  user: {
-    id: 'M001',
-    nickname: '小櫻（示範帳號）',
-    role: 'User',
-    avatar_emoji: '🌸',
-  },
-  admin: {
-    id: 'M001',
-    nickname: '小櫻（管理員示範）',
-    role: 'Admin',
-    avatar_emoji: '🛠️',
-  },
-}
-
 export function DemoAuthProvider({ children }: { children: ReactNode }) {
-  const [role, setRole] = useState<DemoRole>('user')
-  const value = useMemo(
-    () => ({
-      role,
-      setRole,
-      member: DEMO_MEMBERS[role],
-    }),
-    [role],
-  )
+  const { pathname } = useLocation()
+  const [selectedAccount, setSelectedAccount] = useState<DemoAccount>('sakura')
+  const account = pathname === '/admin' || pathname.startsWith('/admin/') ? 'admin' : selectedAccount
+  const [result, setResult] = useState<{
+    account: DemoAccount; member: MemberProfile | null; error: string | null
+  } | null>(null)
+  const [attempt, setAttempt] = useState(0)
+  const retry = useCallback(() => {
+    setResult(null)
+    setAttempt((value) => value + 1)
+  }, [])
+  const setAccount = useCallback((next: DemoAccount) => setSelectedAccount(next), [])
 
+  useEffect(() => {
+    let cancelled = false
+    setApiDemoAccount(account)
+    setResult(null)
+    getMe(account).then(
+      ({ member }) => {
+        if (!cancelled) setResult({ account, member, error: null })
+      },
+      (error: unknown) => {
+        if (!cancelled) setResult({ account, member: null,
+          error: error instanceof Error ? error.message : '無法取得會員資料' })
+      },
+    )
+    return () => { cancelled = true }
+  }, [account, attempt])
+
+  const current = result?.account === account ? result : null
   return (
-    <DemoAuthContext.Provider value={value}>{children}</DemoAuthContext.Provider>
+    <DemoAuthContext.Provider value={{ account, setAccount,
+      member: current?.member ?? null, loading: current === null,
+      error: current?.error ?? null, retry }}>
+      {children}
+    </DemoAuthContext.Provider>
   )
 }
 

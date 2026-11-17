@@ -74,6 +74,33 @@ API 預設仍可走 Mock；之後 repositories 改查 SQL 時，只換資料來�
 
 ## 示範身分
 
+### 交換開發：會員基礎
+
+資料庫啟動後，在根目錄執行（不會清空既有資料）：
+
+```bash
+docker compose exec -T db psql -v ON_ERROR_STOP=1 -U yuto -d yuto_aikatsu -f /database/migrations/002_members.sql
+docker compose exec -T db psql -v ON_ERROR_STOP=1 -U yuto -d yuto_aikatsu -f /database/seeds/members.sql
+```
+
+這兩個檔案需明確執行；目前 `db:migrate` 只跑 001，Docker 首次初始化也只跑 001 與原有 seed。
+示範會員 seed 可重跑，且不覆寫會員狀態。
+
+```bash
+curl http://127.0.0.1:8787/api/me
+curl -H 'X-Demo-Account: aoi' http://127.0.0.1:8787/api/me
+```
+
+兩次應回傳不同會員 ID。前端可呼叫 `services/api/me.ts` 的 `getMe('aoi')`。
+前台右上角可切換小櫻、小葵或管理員；DemoAuthContext 會呼叫 `/api/me`，
+顯示資料庫中的暱稱與會員 ID，後續 API 自動帶上所選的 `X-Demo-Account`。
+切換期間暫停頁面內容，失敗可重試；重新整理預設回小櫻。
+進入 `/admin` 時使用管理員示範帳號，返回前台則恢復原先選擇。
+其他交換／訂單等 Mock 頁面的資料尚未依會員區分，切換只建立 API 身分基礎。
+新的交換路由可套用 `requireMember`，並以 `c.get('member').id` 作為操作會員，
+不要使用請求 body 的會員 ID 作為身分。此 middleware 會檢查審核／停權狀態，
+且只允許開發環境使用；正式登入仍待實作。
+
 前端 Layout 可切換示範角色；API Client 會帶：
 
 ```http

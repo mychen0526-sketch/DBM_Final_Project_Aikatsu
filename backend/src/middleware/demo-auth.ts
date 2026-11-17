@@ -1,8 +1,9 @@
-import type { DemoRole } from '@yuto-aikatsu/shared'
+import type { DemoRole, MemberProfile } from '@yuto-aikatsu/shared'
 import { createMiddleware } from 'hono/factory'
 
 export type AppVariables = {
   demoRole: DemoRole
+  member: MemberProfile
 }
 
 /**
