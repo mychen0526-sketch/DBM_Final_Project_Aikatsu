@@ -129,6 +129,7 @@ Docker 第一次初始化也只跑 001 與原有 seed，後續 migration 需明�
 ```bash
 node backend/scripts/smoke-auth.mjs
 node backend/scripts/smoke-registration.mjs
+node backend/scripts/smoke-admin-members.mjs
 ```
 
 實作參考：[OWASP Session Management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)。

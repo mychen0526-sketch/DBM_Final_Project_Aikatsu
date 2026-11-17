@@ -1,7 +1,8 @@
 import { Hono } from 'hono'
-import type { AdminMember, AdminMemberListResponse, MemberStatsResponse } from '@yuto-aikatsu/shared'
+import type { AdminMemberListResponse, MemberStatsResponse } from '@yuto-aikatsu/shared'
 import { withDb } from '../db/client.js'
 import { requireAdmin } from '../middleware/auth.js'
+import { getAdminMembers } from '../services/admin-member-service.js'
 import type { AppEnv } from '../types/env.js'
 import { fail, ok } from '../utils/response.js'
 
@@ -20,22 +21,8 @@ adminMemberRoutes.get('/stats', async (c) => {
   return ok<MemberStatsResponse>(c, stats)
 })
 adminMemberRoutes.get('/', async (c) => {
-  const members = await withDb(c.env, async (sql) => {
-    const rows = await sql`
-      SELECT m.member_id::text AS id, m.name, m.nickname, m.phone,
-        m.role, m.approval_status, m.account_status, cr.username
-      FROM members m LEFT JOIN member_credentials cr ON cr.member_id = m.member_id
-      ORDER BY m.member_id
-    `
-    return rows.map((row): AdminMember => ({
-      id: String(row.id), name: String(row.name), nickname: String(row.nickname), phone: String(row.phone),
-      username: row.username == null ? null : String(row.username),
-      role: row.role as AdminMember['role'], approval_status: row.approval_status as AdminMember['approval_status'],
-      account_status: row.account_status as AdminMember['account_status'],
-      avatar_emoji: row.role === 'Admin' ? '🛠️' : '🌸',
-    }))
-  })
-  return ok<AdminMemberListResponse>(c, { members })
+  const data = await getAdminMembers(c.env)
+  return ok<AdminMemberListResponse>(c, data)
 })
 adminMemberRoutes.patch('/:id/account-status', async (c) => {
   const id = c.req.param('id')
