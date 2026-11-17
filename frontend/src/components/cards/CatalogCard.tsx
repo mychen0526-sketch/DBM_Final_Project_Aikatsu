@@ -1,11 +1,10 @@
-import type { CardArtColor } from '../../mocks/cards'
+import { useState } from 'react'
 
 interface CatalogCardProps {
   catalogId: string
   name: string
-  emoji: string
   rarity: string
-  color?: CardArtColor
+  imageUrl?: string | null
   seriesNumber: number
   characterName?: string
   part?: string
@@ -15,17 +14,32 @@ interface CatalogCardProps {
 export function CatalogCard({
   catalogId,
   name,
-  emoji,
   rarity,
-  color = '',
+  imageUrl,
   seriesNumber,
   characterName,
   part,
 }: CatalogCardProps) {
+  const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null)
+  const showImage = !!imageUrl && imageUrl !== failedImageUrl
+
   return (
     <article className="collection-card">
-      <div className={`cardart ${color}`.trim()}>
-        <span aria-hidden>{emoji}</span>
+      <div className={`cardart catalog-card-art${showImage ? ' has-image' : ''}`}>
+        {imageUrl && showImage ? (
+          <img
+            className="catalog-card-image"
+            src={imageUrl}
+            alt={name}
+            loading="lazy"
+            onError={() => setFailedImageUrl(imageUrl)}
+          />
+        ) : (
+          <div className="catalog-image-placeholder">
+            <span aria-hidden>🃏</span>
+            <small>暫無圖片</small>
+          </div>
+        )}
         <em>{rarity}</em>
       </div>
       <strong>{name}</strong>

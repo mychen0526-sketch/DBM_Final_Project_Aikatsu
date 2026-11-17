@@ -36,5 +36,24 @@ DATABASE_URL=postgresql://yuto:yuto_dev@127.0.0.1:5433/yuto_aikatsu
 
 - `card_series`
 - `draw_batches`
+- `card_catalog`（執行 `002_create_card_catalog.sql` 後建立）
 
-其餘表（會員、訂單、交換、出貨…）之後用 `002_*.sql` 陸續加。
+其餘表（會員、訂單、交換、出貨…）之後用新的 migration 陸續加。
+
+## 卡面圖鑑初始化
+
+目前 Docker 自動初始化及 `npm run db:migrate` 只執行 `001_init_core.sql`。
+啟動資料庫後，另外執行卡面 migration：
+
+```powershell
+docker compose exec -T db psql -U yuto -d yuto_aikatsu -v ON_ERROR_STOP=1 -f /database/migrations/002_create_card_catalog.sql
+```
+
+首次練習可匯入 4 筆測試卡面：
+
+```powershell
+docker compose exec -T db psql -U yuto -d yuto_aikatsu -v ON_ERROR_STOP=1 -f /database/seed_catalog.sql
+```
+
+`seed_catalog.sql` 每次執行都會新增資料，首次匯入執行一次即可。
+設定後端 `DATABASE_URL` 後，可透過 `GET /api/catalog` 查詢卡面列表。

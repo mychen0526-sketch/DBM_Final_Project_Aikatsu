@@ -2,6 +2,7 @@ import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 import { demoAuth } from './middleware/demo-auth.js'
 import { adminDrawBatchRoutes } from './routes/admin-draw-batches.js'
+import { catalogRoutes } from './routes/catalog.js'
 import { drawBatchRoutes } from './routes/draw-batches.js'
 import { healthRoutes } from './routes/health.js'
 import type { AppEnv } from './types/env.js'
@@ -22,6 +23,7 @@ app.use('*', demoAuth)
 
 app.route('/api/health', healthRoutes)
 app.route('/api/draw-batches', drawBatchRoutes)
+app.route('/api/catalog', catalogRoutes)
 app.route('/api/admin/draw-batches', adminDrawBatchRoutes)
 
 app.notFound((c) =>

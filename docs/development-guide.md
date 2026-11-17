@@ -87,6 +87,19 @@ X-Demo-Role: admin
 
 `reference/系統前端示意v4.html` 是互動與風格參考，不是正式架構。實作時優先沿用其粉紅風格與操作邏輯，但以元件化方式重寫。
 
+## 卡面圖鑑（組員 A）
+
+- 頁面：`frontend/src/pages/user/CatalogPage.tsx`（`/catalog`）。
+- API 呼叫：`frontend/src/services/api/catalog.ts`，統一使用 `apiRequest` 呼叫 `GET /api/catalog`。
+- 共用型別：`shared/src/catalog.ts`；卡面與系列由後端 JOIN 後回傳。
+- 前端依回傳資料產生彈數選項，並顯示載入、失敗重試及空列表狀態。
+- 卡片使用 `image_url` 顯示圖片；未設定網址或圖片載入失敗時顯示預留圖示。
+- 本機建表及測試資料匯入方式見 `database/README.md`，API 契約見 `docs/api-spec.md`。
+
+後續整理正式資料時可參考[官方圖鑑](https://dcd.aikatsu.com/encore/cardlist/?search=true&series=629001&display=1&sort=1)，
+將系列、角色、稀有度、服裝、部位對應至資料表欄位；後續可增加角色、稀有度與部位篩選。
+圖片依 R2 規劃儲存，資料庫保留圖片網址。
+
 ## 常見問題
 
 ### 前端顯示無法連線後端
