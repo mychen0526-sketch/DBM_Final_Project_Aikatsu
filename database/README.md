@@ -63,7 +63,7 @@ docker compose exec -T db psql -U yuto -d yuto_aikatsu -v ON_ERROR_STOP=1 -f /da
 `seed_catalog.sql` 每次執行都會新增資料，首次匯入執行一次即可。
 設定後端 `DATABASE_URL` 後，可透過 `GET /api/catalog` 查詢卡面列表。
 
-## 正式卡面與圖片（首批 16 張）
+## 正式卡面與圖片（第 1 彈通常卡 85 張）
 
 完成上述 migration 後，可在根目錄檢查及匯入已核對的官方第 1 彈資料：
 

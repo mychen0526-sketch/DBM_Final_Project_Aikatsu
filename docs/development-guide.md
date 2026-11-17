@@ -150,7 +150,7 @@ node backend/scripts/smoke-registration.mjs
 - 有官方卡號時顯示 `card_code`，並提供 `source_url` 查核原始資料。
 - 本機建表及測試資料匯入方式見 `database/README.md`，API 契約見 `docs/api-spec.md`。
 
-正式資料首批收錄第 1 彈 16 張，資料檔為 `database/catalog/encore-1-starter.json`。
+正式資料收錄第 1 彈全部 85 張通常卡（不含平行卡及促銷卡），資料檔為 `database/catalog/encore-1-starter.json`。
 執行 `npm run catalog:check` 可預覽並確認圖片連線，`npm run catalog:import` 可重複匯入。
 匯入會備份及替換已知無圖示範款式，其他資料保留；中文服裝名為專案譯名，資料檔保留日文原名。
 目前使用官方圖片網址，R2 尚未串接。來源、收錄範圍與擴充方式見 `database/catalog/README.md`。

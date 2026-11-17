@@ -28,7 +28,7 @@ export async function listCatalog(env: DbEnv): Promise<CatalogCard[]> {
         c.source_url
       FROM card_catalog c
       JOIN card_series s ON s.series_id = c.series_id
-      ORDER BY c.catalog_id ASC
+      ORDER BY c.series_id ASC, c.card_code ASC NULLS LAST, c.catalog_id ASC
     `
 
     return rows.map((row) => ({
