@@ -1,11 +1,10 @@
+import { useMemberRecords } from '../../app/useMemberRecords'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { StatusBadge } from '../../components/common/StatusBadge'
 import {
   APPLICATION_STATUS_LABEL,
   ORDER_STATUS_LABEL,
-  mockMyApplications,
-  mockMyOrders,
   type ApplicationStatus,
   type OrderStatus,
 } from '../../mocks/orders'
@@ -50,33 +49,34 @@ function orderTone(status: OrderStatus): 'ok' | 'wait' | 'fail' | 'default' {
 }
 
 export function MyOrdersPage() {
+  const { applications, orders } = useMemberRecords()
   const [tab, setTab] = useState<TabId>('all')
 
   const pendingApps = useMemo(
     () =>
-      mockMyApplications.filter((a) =>
+      applications.filter((a) =>
         ['Pending', 'Revision_Required'].includes(a.status),
       ),
-    [],
+    [applications],
   )
 
   const applicationList = useMemo(() => {
     if (tab === 'applications') return pendingApps
     // 全部：顯示尚未／沒有對應成「只看申請狀態」的非 Approved 申請
-    return mockMyApplications.filter((a) => a.status !== 'Approved')
-  }, [tab, pendingApps])
+    return applications.filter((a) => a.status !== 'Approved')
+  }, [tab, pendingApps, applications])
 
   const activeOrders = useMemo(
     () =>
-      mockMyOrders.filter((o) =>
+      orders.filter((o) =>
         ['Pending_Draw', 'Drawing'].includes(o.status),
       ),
-    [],
+    [orders],
   )
 
   const historyOrders = useMemo(
-    () => mockMyOrders.filter((o) => o.status === 'Completed'),
-    [],
+    () => orders.filter((o) => o.status === 'Completed'),
+    [orders],
   )
 
   const showApplications = tab === 'all' || tab === 'applications'
@@ -337,9 +337,7 @@ export function MyOrdersPage() {
       ) : null}
 
       <div className="info" style={{ marginTop: 22 }}>
-        目前為前端 Mock（集中於 <code>mocks/orders.ts</code>
-        ）。之後改接 <code>GET /api/me/order-applications</code> 與{' '}
-        <code>GET /api/me/orders</code>。
+        訂單查詢與下單功能尚未開放，目前不會建立訂單。
       </div>
     </section>
   )

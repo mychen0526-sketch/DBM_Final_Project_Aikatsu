@@ -1,9 +1,9 @@
+import { useMemberRecords } from '../../app/useMemberRecords'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CollectionCard } from '../../components/cards/CollectionCard'
 import {
   countByCatalog,
-  mockMyCards,
   type CardExchangeStatus,
 } from '../../mocks/cards'
 import './my-cards.css'
@@ -26,11 +26,12 @@ const STATUS_OPTIONS: { value: StatusFilter; label: string }[] = [
 ]
 
 export function MyCardsPage() {
+  const { cards } = useMemberRecords()
   const [seriesFilter, setSeriesFilter] = useState<SeriesFilter>('all')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
 
   const filtered = useMemo(() => {
-    return mockMyCards.filter((card) => {
+    return cards.filter((card) => {
       const seriesOk =
         seriesFilter === 'all' ||
         String(card.series_number) === seriesFilter
@@ -38,25 +39,25 @@ export function MyCardsPage() {
         statusFilter === 'all' || card.exchange_status === statusFilter
       return seriesOk && statusOk
     })
-  }, [seriesFilter, statusFilter])
+  }, [seriesFilter, statusFilter, cards])
 
   const stats = useMemo(() => {
-    const available = mockMyCards.filter(
+    const available = cards.filter(
       (c) => c.exchange_status === 'Available',
     ).length
-    const locked = mockMyCards.filter(
+    const locked = cards.filter(
       (c) => c.exchange_status === 'Locked',
     ).length
-    const exchanged = mockMyCards.filter(
+    const exchanged = cards.filter(
       (c) => c.exchange_status === 'Exchanged',
     ).length
     return {
-      total: mockMyCards.length,
+      total: cards.length,
       available,
       locked,
       exchanged,
     }
-  }, [])
+  }, [cards])
 
   const duplicates = useMemo(() => countByCatalog(filtered), [filtered])
 
@@ -168,8 +169,7 @@ export function MyCardsPage() {
         🟣 <b>已交換：</b>透過交換取得的卡片不可再次交換。
         <br />
         <span className="note">
-          出貨可用性需另外查詢出貨單與卡片歸屬；此頁目前使用 Mock 資料（
-          <code>mocks/cards.ts</code>）。
+          卡片收藏功能尚未開放，取得卡片後才能參與交換。
         </span>
       </div>
     </section>

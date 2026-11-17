@@ -118,7 +118,7 @@ export function HomePage() {
       <div className="sectiontop">
         <div>
           <h2>目前開放的代抽批次</h2>
-          <p>資料由後端 Mock 提供，格式與正式 API 一致</p>
+          <p>顯示目前可申請的批次，不代表你已建立訂單。</p>
         </div>
         <Link className="btn primary" to="/order">
           去下單 →
