@@ -11,6 +11,9 @@ type SeriesFilter = 'all' | number
 export function CatalogPage() {
   const [cards, setCards] = useState<CatalogCardData[]>([])
   const [seriesFilter, setSeriesFilter] = useState<SeriesFilter>('all')
+  const [characterFilter, setCharacterFilter] = useState('')
+  const [rarityFilter, setRarityFilter] = useState('')
+  const [partFilter, setPartFilter] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [reloadCount, setReloadCount] = useState(0)
@@ -26,6 +29,9 @@ export function CatalogPage() {
         if (controller.signal.aborted) return
         setCards(data.cards)
         setSeriesFilter('all')
+        setCharacterFilter('')
+        setRarityFilter('')
+        setPartFilter('')
       } catch (err) {
         if (controller.signal.aborted) return
         setError(
@@ -47,17 +53,37 @@ export function CatalogPage() {
     [cards],
   )
 
-  const filtered = useMemo(() => {
-    if (seriesFilter === 'all') return cards
-    return cards.filter((card) => card.series_number === seriesFilter)
-  }, [cards, seriesFilter])
+  const filterOptions = useMemo(() => ({
+    characters: [...new Set(cards.map((card) => card.character_name))]
+      .sort((a, b) => a.localeCompare(b, 'zh-Hant')),
+    rarities: [...new Set(cards.map((card) => card.rarity))].sort(),
+    parts: [...new Set(cards.map((card) => card.part))]
+      .sort((a, b) => a.localeCompare(b, 'zh-Hant')),
+  }), [cards])
+
+  const filtered = useMemo(() => cards.filter((card) => (
+    (seriesFilter === 'all' || card.series_number === seriesFilter) &&
+    (!characterFilter || card.character_name === characterFilter) &&
+    (!rarityFilter || card.rarity === rarityFilter) &&
+    (!partFilter || card.part === partFilter)
+  )), [cards, seriesFilter, characterFilter, rarityFilter, partFilter])
+
+  const hasFilters = seriesFilter !== 'all' || characterFilter !== '' ||
+    rarityFilter !== '' || partFilter !== ''
+
+  function clearFilters() {
+    setSeriesFilter('all')
+    setCharacterFilter('')
+    setRarityFilter('')
+    setPartFilter('')
+  }
 
   return (
     <section className="page-shell">
       <div className="sectiontop">
         <div>
           <h2>📚 卡面圖鑑</h2>
-          <p>按照彈數瀏覽卡面種類，與「我的卡片」中的實體卡不同。</p>
+          <p>依彈數、角色、稀有度與部位查詢卡面種類。</p>
         </div>
         <span className="tag">
           {loading ? '載入中…' : error ? '載入失敗' : `共 ${cards.length} 種卡面`}
@@ -89,10 +115,67 @@ export function CatalogPage() {
             </button>
           ))}
         </div>
+        <div className="catalog-filter-grid">
+          <label className="catalog-filter" htmlFor="catalog-character">
+            <span>角色</span>
+            <select
+              id="catalog-character"
+              className="field"
+              value={characterFilter}
+              disabled={loading || !!error}
+              onChange={(event) => setCharacterFilter(event.target.value)}
+            >
+              <option value="">全部角色</option>
+              {filterOptions.characters.map((character) => (
+                <option key={character} value={character}>{character}</option>
+              ))}
+            </select>
+          </label>
+          <label className="catalog-filter" htmlFor="catalog-rarity">
+            <span>稀有度</span>
+            <select
+              id="catalog-rarity"
+              className="field"
+              value={rarityFilter}
+              disabled={loading || !!error}
+              onChange={(event) => setRarityFilter(event.target.value)}
+            >
+              <option value="">全部稀有度</option>
+              {filterOptions.rarities.map((rarity) => (
+                <option key={rarity} value={rarity}>{rarity}</option>
+              ))}
+            </select>
+          </label>
+          <label className="catalog-filter" htmlFor="catalog-part">
+            <span>部位</span>
+            <select
+              id="catalog-part"
+              className="field"
+              value={partFilter}
+              disabled={loading || !!error}
+              onChange={(event) => setPartFilter(event.target.value)}
+            >
+              <option value="">全部部位</option>
+              {filterOptions.parts.map((part) => (
+                <option key={part} value={part}>{part}</option>
+              ))}
+            </select>
+          </label>
+        </div>
         {!loading && !error ? (
-          <p className="micro-note">
-            顯示 {filtered.length} / {cards.length} 種卡面
-          </p>
+          <div className="catalog-filter-footer">
+            <p className="micro-note" role="status" aria-live="polite" aria-atomic="true">
+              顯示 {filtered.length} / {cards.length} 種卡面
+            </p>
+            <button
+              type="button"
+              className="btn soft catalog-clear-filters"
+              disabled={!hasFilters}
+              onClick={clearFilters}
+            >
+              清除篩選
+            </button>
+          </div>
         ) : null}
       </div>
 
@@ -113,7 +196,9 @@ export function CatalogPage() {
         <div className="collection">
           {filtered.length === 0 ? (
             <div className="empty" style={{ gridColumn: '1 / -1' }}>
-              {cards.length === 0 ? '圖鑑尚無卡面資料' : '這個系列目前沒有卡面 ♡'}
+              {cards.length === 0
+                ? '圖鑑尚無卡面資料'
+                : '沒有符合目前篩選條件的卡面，請調整條件。'}
             </div>
           ) : (
             filtered.map((card) => (

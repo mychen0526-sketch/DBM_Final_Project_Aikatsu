@@ -4,6 +4,56 @@
   margin: 11px 0 0;
 }
 
+.catalog-filter-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.catalog-filter {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.catalog-filter select {
+  width: 100%;
+  min-width: 0;
+}
+
+.catalog-filter select:focus-visible {
+  outline: 2px solid var(--pink);
+  outline-offset: 2px;
+}
+
+.catalog-filter-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.catalog-filter-footer .micro-note {
+  margin: 0;
+}
+
+.catalog-clear-filters:disabled {
+  cursor: default;
+  opacity: 0.55;
+  transform: none;
+}
+
+@media (max-width: 760px) {
+  .catalog-filter-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .chip.catalogchip {
   background: #eff4ff;
   color: #6172ac;
