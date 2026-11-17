@@ -1,5 +1,5 @@
 import { Hono } from 'hono'
-import type { LoginResponse, LogoutResponse, MeResponse } from '@yuto-aikatsu/shared'
+import type { LoginResponse, LogoutResponse, MeResponse, RegisterResponse } from '@yuto-aikatsu/shared'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 import { bodyLimit } from 'hono/body-limit'
 import { createToken, hashToken, verifyPassword } from '../auth/password.js'
@@ -8,11 +8,33 @@ import { withDb } from '../db/client.js'
 import { requireMember } from '../middleware/require-member.js'
 import type { AppEnv } from '../types/env.js'
 import { fail, ok } from '../utils/response.js'
+import { parseRegistration, registerMember } from '../services/registration-service.js'
 
 export const authRoutes = new Hono<AppEnv>()
 authRoutes.use('/login', bodyLimit({ maxSize: 4096,
   onError: (c) => fail(c, 400, 'VALIDATION_ERROR', '登入資料過長'),
 }))
+authRoutes.use('/register', bodyLimit({ maxSize: 4096,
+  onError: (c) => fail(c, 400, 'VALIDATION_ERROR', '註冊資料過長'),
+}))
+
+authRoutes.post('/register', async (c) => {
+  let body: unknown
+  try { body = await c.req.json() } catch {
+    return fail(c, 400, 'VALIDATION_ERROR', '註冊資料格式不正確')
+  }
+  const input = parseRegistration(body)
+  if (!input) return fail(c, 400, 'VALIDATION_ERROR', '請檢查註冊欄位：帳號 3–32 個英文、數字或底線，密碼 12–128 字元，電話 8–15 碼數字（可加國碼 +）')
+  try {
+    await registerMember(c.env, input)
+  } catch (error) {
+    if ((error as { code?: string }).code === '23505') {
+      return fail(c, 409, 'REGISTRATION_CONFLICT', '帳號、暱稱或電話已被使用，請修改後再試')
+    }
+    throw error
+  }
+  return ok<RegisterResponse>(c, { approval_status: 'Pending' }, 201)
+})
 // Same work is performed for unknown usernames to avoid an obvious timing distinction.
 const dummyHash = `pbkdf2-sha256$600000$${'0'.repeat(32)}$${'0'.repeat(64)}`
 

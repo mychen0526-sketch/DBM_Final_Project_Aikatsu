@@ -22,11 +22,13 @@ import { SettingsPage } from '../pages/user/SettingsPage'
 import '../styles/layouts.css'
 import { RequireAuth } from './RequireAuth'
 import { LoginPage } from '../pages/auth/LoginPage'
+import { RegisterPage } from '../pages/auth/RegisterPage'
 
 export function App() {
   return (
     <Routes>
       <Route path="login" element={<LoginPage />} />
+      <Route path="register" element={<RegisterPage />} />
       <Route element={<RequireAuth />}>
       <Route element={<UserLayout />}>
         <Route index element={<HomePage />} />
@@ -46,6 +48,7 @@ export function App() {
 
       <Route element={<RequireAuth admin />}>
       <Route path="admin" element={<AdminLayout />}>
+        <Route path="registrations" element={<Navigate to="/admin/approvals" replace />} />
         <Route index element={<AdminDashboardPage />} />
         <Route path="approvals" element={<AdminApprovalsPage />} />
         <Route path="members" element={<AdminMembersPage />} />

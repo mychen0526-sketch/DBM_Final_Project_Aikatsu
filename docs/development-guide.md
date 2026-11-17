@@ -81,6 +81,7 @@ docker compose exec -T db psql -v ON_ERROR_STOP=1 -U yuto -d yuto_aikatsu -f /da
 docker compose exec -T db psql -v ON_ERROR_STOP=1 -U yuto -d yuto_aikatsu -f /database/seeds/members.sql
 docker compose exec -T db psql -v ON_ERROR_STOP=1 -U yuto -d yuto_aikatsu -f /database/migrations/003_auth.sql
 node backend/scripts/setup-local-auth.mjs
+docker compose exec -T db psql -v ON_ERROR_STOP=1 -U yuto -d yuto_aikatsu -f /database/migrations/004_password_registration.sql
 ```
 
 不會清空既有資料，也不會重設已存在的密碼。`db:migrate` 目前只跑 001，
@@ -108,12 +109,21 @@ Docker 第一次初始化也只跑 001 與原有 seed，後續 migration 需明�
 新的交換路由使用 `requireMember`，以 `c.get('member').id` 取得操作會員，
 不要從請求 body 取得登入身分。前端 `useAuth()` 取得登入會員。
 其他交換／訂單等 Mock 頁面尚未依會員篩選；建立正式 API 時需補上所有權檢查。
-註冊、重設密碼與 LINE Login 尚未實作，帳號先由管理者透過本機腳本配置。
+一般會員可從 `/register` 註冊；帳號為 3–32 個英文、數字或底線（不區分大小寫），
+密碼 12–128 字元，並填寫本名、唯一暱稱與唯一電話（8–15 碼數字，可加 + 國碼）。
+註冊一律建立 User / Pending / Active，不會自動登入，也不接受前端指定角色或審核狀態。
+管理員登入後，在 `/admin/approvals` 的「會員加入審核」核准或拒絕；核准後新會員才可登入。
+營運總覽的會員總數、待審數，及「會員資料」列表均從資料庫讀取。
+會員資料頁支援搜尋、檢視、停權與恢復；註冊核准／拒絕統一在待辦審核處理。
+停權會撤銷該會員所有 session，恢復後需重新登入。
+總覽的訂單、交換、出貨資料仍為 Mock，畫面已標示；待辦總數含這些示範數字。
+帳密會員的 `line_user_id` 為 NULL；重設密碼與 LINE Login 尚未實作。
 
 後端啟動後可以驗證登入與權限（自動建立並清除臨時會員）：
 
 ```bash
 node backend/scripts/smoke-auth.mjs
+node backend/scripts/smoke-registration.mjs
 ```
 
 實作參考：[OWASP Session Management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)。

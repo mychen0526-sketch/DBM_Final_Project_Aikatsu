@@ -21,4 +21,6 @@ export {
 } from './draw-batch.js'
 
 export type { DemoRole, MemberSummary, MemberProfile, MeResponse } from './member.js'
+export type { AdminMember, AdminMemberListResponse, MemberStatsResponse } from './member.js'
 export type { LoginRequest, LoginResponse, LogoutResponse } from './auth.js'
+export type { RegisterRequest, RegisterResponse, RegistrationItem, RegistrationListResponse } from './auth.js'
