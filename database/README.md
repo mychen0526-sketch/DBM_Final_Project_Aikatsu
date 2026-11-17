@@ -36,9 +36,12 @@ DATABASE_URL=postgresql://yuto:yuto_dev@127.0.0.1:5433/yuto_aikatsu
 
 - `card_series`
 - `draw_batches`
-- `card_catalog`（執行 `002_create_card_catalog.sql` 後建立）
+- `members`（執行 `002_members.sql` 後建立）
+- `member_credentials`、`member_sessions`（執行 `003_auth.sql` 後建立）
+- `card_catalog`（執行 `004_create_card_catalog.sql` 後建立）
 
-其餘表（會員、訂單、交換、出貨…）之後用新的 migration 陸續加。
+其餘表（訂單、交換、出貨…）之後用新的 migration 陸續加。
+會員登入初始化方式見 [開發指南](../docs/development-guide.md#會員登入與權限)。
 
 ## 卡面圖鑑初始化
 
@@ -46,7 +49,7 @@ DATABASE_URL=postgresql://yuto:yuto_dev@127.0.0.1:5433/yuto_aikatsu
 啟動資料庫後，另外執行卡面 migration：
 
 ```powershell
-docker compose exec -T db psql -U yuto -d yuto_aikatsu -v ON_ERROR_STOP=1 -f /database/migrations/002_create_card_catalog.sql
+docker compose exec -T db psql -U yuto -d yuto_aikatsu -v ON_ERROR_STOP=1 -f /database/migrations/004_create_card_catalog.sql
 ```
 
 首次練習可匯入 4 筆測試卡面：

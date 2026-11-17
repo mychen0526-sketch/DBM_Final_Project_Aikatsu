@@ -20,6 +20,7 @@ export {
   drawBatchOrderAvailabilityLabel,
 } from './draw-batch.js'
 
-export type { DemoRole, MemberSummary } from './member.js'
+export type { DemoRole, MemberSummary, MemberProfile, MeResponse } from './member.js'
+export type { LoginRequest, LoginResponse, LogoutResponse } from './auth.js'
 
 export type { CatalogCard, CatalogListResponse } from './catalog.js'

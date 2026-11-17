@@ -1,7 +1,6 @@
-import { useEffect } from 'react'
 import { Link, NavLink, Outlet } from 'react-router-dom'
-import { useDemoAuth } from '../app/DemoAuthContext'
-import { setApiDemoRole } from '../services/api/client'
+import { AccountBar } from '../components/common/AccountBar'
+import { useAuth } from '../app/AuthContext'
 
 const ADMIN_NAV = [
   { to: '/admin', label: '📊 營運總覽', end: true },
@@ -15,12 +14,7 @@ const ADMIN_NAV = [
 ] as const
 
 export function AdminLayout() {
-  const { setRole, member } = useDemoAuth()
-
-  useEffect(() => {
-    setRole('admin')
-    setApiDemoRole('admin')
-  }, [setRole])
+  const { member, loading, error, retry } = useAuth()
 
   return (
     <div className="app-shell">
@@ -34,10 +28,7 @@ export function AdminLayout() {
             </div>
           </div>
           <div className="account-bar">
-            <div className="account">
-              <div className="avatar">{member.avatar_emoji}</div>
-              <span className="text">{member.nickname}</span>
-            </div>
+            <AccountBar />
             <Link to="/" className="admin-switch-btn admin-switch-btn--back">
               ← 回到會員前台
             </Link>
@@ -45,8 +36,7 @@ export function AdminLayout() {
         </header>
 
         <div className="demo-banner">
-          🔐 管理員展示模式：後台頁面已導入 Mock
-          操作。正式環境須後端驗證 Admin；一般會員看不到進入後台的按鈕。
+          管理員專區 · 部分業務頁面仍使用示範資料。
         </div>
 
         <div className="admin-shell">
@@ -63,7 +53,9 @@ export function AdminLayout() {
             ))}
           </nav>
           <div className="admin-content">
-            <Outlet />
+            {loading ? <p role="status">正在載入會員資料…</p> : error ? (
+              <div role="alert">{error} <button type="button" onClick={retry}>重試</button></div>
+            ) : member?.role === 'Admin' ? <Outlet /> : <p role="alert">需要管理員權限</p>}
           </div>
         </div>
       </main>

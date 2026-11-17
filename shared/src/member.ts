@@ -7,3 +7,13 @@ export interface MemberSummary {
   role: 'User' | 'Admin'
   avatar_emoji: string
 }
+
+/** 對外會員資料；id 為資料庫 bigint 的字串表示。 */
+export interface MemberProfile extends MemberSummary {
+  approval_status: 'Pending' | 'Approved' | 'Rejected'
+  account_status: 'Active' | 'Suspended' | 'Blacklisted'
+}
+
+export interface MeResponse {
+  member: MemberProfile
+}

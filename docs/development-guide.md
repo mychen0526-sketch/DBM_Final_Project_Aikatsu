@@ -72,16 +72,51 @@ API 預設仍可走 Mock；之後 repositories 改查 SQL 時，只換資料來�
 3. 前端：在 `services/api/` 加函式，再於對應 `pages/` 使用
 4. **不要**在 React 元件裡寫 SQL 或散落硬編碼假資料
 
-## 示範身分
+## 會員登入與權限
 
-前端 Layout 可切換示範角色；API Client 會帶：
+先啟動資料庫，再在根目錄執行一次：
 
-```http
-X-Demo-Role: user
-X-Demo-Role: admin
+```bash
+docker compose exec -T db psql -v ON_ERROR_STOP=1 -U yuto -d yuto_aikatsu -f /database/migrations/002_members.sql
+docker compose exec -T db psql -v ON_ERROR_STOP=1 -U yuto -d yuto_aikatsu -f /database/seeds/members.sql
+docker compose exec -T db psql -v ON_ERROR_STOP=1 -U yuto -d yuto_aikatsu -f /database/migrations/003_auth.sql
+node backend/scripts/setup-local-auth.mjs
 ```
 
-僅供開發。正式環境改 LINE Login。
+不會清空既有資料，也不會重設已存在的密碼。`db:migrate` 目前只跑 001，
+Docker 第一次初始化也只跑 001 與原有 seed，後續 migration 需明確執行。
+
+本機測試帳號（僅供開發，勿用於公開部署）：
+
+| 帳號 | 密碼 | 角色 |
+|---|---|---|
+| sakura | Sakura2026! | 會員甲 |
+| aoi | Aoi2026! | 會員乙 |
+| admin | Admin2026! | 管理員 |
+
+開啟 `/login` 輸入帳號密碼，角色由資料庫決定，沒有角色切換選單。
+會員直接輸入 `/admin` 會返回前台；管理員 API 也會在後端再次驗證。
+舊的 `X-Demo-Role` 與 `X-Demo-Account` 不再提供任何身分或權限。
+
+密碼使用隨機 salt + PBKDF2-SHA256（600,000 次）儲存。
+登入後使用 HttpOnly、SameSite=Strict cookie；HTTPS／非開發環境加 Secure。
+資料庫只保存 session token 的 SHA-256 雜湊，有效期 8 小時，登出立即撤銷。
+每次受保護請求重新查詢會員角色、審核與停權狀態。
+同一帳號連續五次密碼錯誤會鎖定 15 分鐘。
+變更資料的 API 要帶 `X-Requested-With: YutoApp`，前端 client 自動加入。
+
+新的交換路由使用 `requireMember`，以 `c.get('member').id` 取得操作會員，
+不要從請求 body 取得登入身分。前端 `useAuth()` 取得登入會員。
+其他交換／訂單等 Mock 頁面尚未依會員篩選；建立正式 API 時需補上所有權檢查。
+註冊、重設密碼與 LINE Login 尚未實作，帳號先由管理者透過本機腳本配置。
+
+後端啟動後可以驗證登入與權限（自動建立並清除臨時會員）：
+
+```bash
+node backend/scripts/smoke-auth.mjs
+```
+
+實作參考：[OWASP Session Management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)。
 
 ## HTML 原型
 

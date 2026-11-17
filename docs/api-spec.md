@@ -23,11 +23,35 @@
 }
 ```
 
-開發期可帶標頭：`X-Demo-Role: user` 或 `admin`。
+以 HttpOnly session cookie 驗證身分；舊 `X-Demo-*` 標頭不再生效。
+所有 POST／PATCH／PUT／DELETE 需帶 `X-Requested-With: YutoApp`。
 
 ---
 
 ## 已實作
+
+### `GET /api/me`
+
+取得目前會員，回應 `data.member` 含 `id`（bigint 字串）、`nickname`、
+`role`、`avatar_emoji`、`approval_status`、`account_status`。
+不回傳電話、本名或 LINE 識別碼。
+
+需登入；未登入／過期回傳 401，未核准或停用會員回傳 403。
+
+### `POST /api/auth/login`
+
+JSON body：`{ "username": "sakura", "password": "..." }`。
+成功回傳 `data: { "logged_in": true }` 並設定 HttpOnly session cookie，有效期 8 小時。
+角色不接受前端指定，從資料庫取得。錯誤密碼／鎖定回傳 401，停用帳號回傳 403。
+帳號連續五次密碼錯誤後鎖定 15 分鐘。
+
+### `POST /api/auth/logout`
+
+撤銷目前 session 並清除 cookie，成功回傳 `data: { "logged_out": true }`。
+
+### `GET /api/auth/session`
+
+與 `/api/me` 相同，取得目前有效 session 的會員資料。
 
 ### `GET /api/health`
 
@@ -80,7 +104,7 @@
 
 取得卡面圖鑑列表，依 `catalog_id` 由小到大排序。資料來自 PostgreSQL 的
 `card_catalog` JOIN `card_series`；須先設定 `DATABASE_URL` 並執行
-`database/migrations/002_create_card_catalog.sql`。
+`database/migrations/004_create_card_catalog.sql`。
 
 共用型別：`CatalogCard`、`CatalogListResponse`（`shared/src/catalog.ts`）。
 `catalog_id` 由資料庫的數字編號轉成 `C001` 這類字串；`series_number` 為系列的彈數，
@@ -113,11 +137,11 @@
 
 ### `GET /api/admin/draw-batches`
 
-管理員取得全部批次。需 `X-Demo-Role: admin`。
+管理員取得全部批次。需已登入且資料庫角色為 `Admin`。
 
 ### `POST /api/admin/draw-batches`
 
-新增批次。需 `X-Demo-Role: admin`。
+新增批次。需已登入且資料庫角色為 `Admin`。
 
 **Request body**
 
@@ -155,7 +179,6 @@
 ## 規劃中（草案，尚未實作）
 
 ```text
-GET    /api/me
 POST   /api/order-applications
 GET    /api/me/order-applications
 GET    /api/admin/order-applications
