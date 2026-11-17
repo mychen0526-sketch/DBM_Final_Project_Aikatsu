@@ -79,3 +79,29 @@
 .catalog-error p {
   margin: 0 0 12px;
 }
+
+.catalog-card-code {
+  color: var(--pink);
+  font-size: 12px;
+  font-weight: 800;
+  margin-bottom: 5px;
+}
+
+.catalog-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.catalog-card-footer .chip {
+  margin-top: 0;
+}
+
+.catalog-source-link {
+  color: var(--muted);
+  font-size: 11px;
+  text-decoration: underline;
+}

@@ -1,12 +1,15 @@
 /** 一種卡面款式 */
 export interface CatalogCard {
   catalog_id: string
+  /** 官方卡號；手動建立且尚未對照來源的卡面可為 null。 */
+  card_code: string | null
   series_number: number
   character_name: string
   rarity: string
   outfit_name: string
   part: string
   image_url: string | null
+  source_url: string | null
 }
 
 /** 圖鑑列表的回傳資料 */

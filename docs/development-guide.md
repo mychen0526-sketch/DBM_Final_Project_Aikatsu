@@ -147,7 +147,13 @@ node backend/scripts/smoke-registration.mjs
 - 「清除篩選」可一次重設四種條件，並即時顯示符合條件的卡面數量／總數。
 - 頁面顯示載入、失敗重試、空列表及查無符合條件卡面的狀態。
 - 卡片使用 `image_url` 顯示圖片；未設定網址或圖片載入失敗時顯示預留圖示。
+- 有官方卡號時顯示 `card_code`，並提供 `source_url` 查核原始資料。
 - 本機建表及測試資料匯入方式見 `database/README.md`，API 契約見 `docs/api-spec.md`。
+
+正式資料首批收錄第 1 彈 16 張，資料檔為 `database/catalog/encore-1-starter.json`。
+執行 `npm run catalog:check` 可預覽並確認圖片連線，`npm run catalog:import` 可重複匯入。
+匯入會備份及替換已知無圖示範款式，其他資料保留；中文服裝名為專案譯名，資料檔保留日文原名。
+目前使用官方圖片網址，R2 尚未串接。來源、收錄範圍與擴充方式見 `database/catalog/README.md`。
 
 後續整理正式資料時可參考[官方圖鑑](https://dcd.aikatsu.com/encore/cardlist/?search=true&series=629001&display=1&sort=1)，
 將系列、角色、稀有度、服裝、部位對應至資料表欄位；匯入後即可出現在相應的篩選選項中。

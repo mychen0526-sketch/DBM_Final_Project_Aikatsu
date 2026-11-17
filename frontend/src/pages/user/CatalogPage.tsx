@@ -205,9 +205,11 @@ export function CatalogPage() {
               <CatalogCard
                 key={card.catalog_id}
                 catalogId={card.catalog_id}
+                cardCode={card.card_code}
                 name={`${card.character_name}・${card.outfit_name}${card.part}`}
                 rarity={card.rarity}
                 imageUrl={card.image_url}
+                sourceUrl={card.source_url}
                 seriesNumber={card.series_number}
                 characterName={card.character_name}
                 part={card.part}
@@ -216,6 +218,12 @@ export function CatalogPage() {
           )}
         </div>
       )}
+
+      {!loading && !error && cards.some((card) => card.source_url) ? (
+        <p className="micro-note">
+          卡圖與日文原始資料來自官方圖鑑；中文服裝名稱為本專案譯名，可由各卡面的官方來源查核。
+        </p>
+      ) : null}
 
       <div className="info" style={{ marginTop: 20 }}>
         📖 <b>卡面 vs. 實體卡片：</b>

@@ -1,0 +1,35 @@
+{
+  "source": {
+    "name": "アイカツ！アンコール 官方圖鑑",
+    "url": "https://dcd.aikatsu.com/encore/cardlist/?search=true&series=629001&display=1&sort=1",
+    "verified_at": "2026-11-17",
+    "total_cards_in_source": 85,
+    "included_cards": 16,
+    "translation_note": "角色、部位使用繁體中文；中文服裝名稱為專案譯名，日文原名保留在 outfit_name_original。此檔為首批已核對卡面，並非完整第 1 彈。"
+  },
+  "series": {
+    "series_no": "1",
+    "description": "アイカツ！アンコール 第 1 彈",
+    "demo_description": "第 1 彈｜星光收藏"
+  },
+  "image_base_url": "https://dcd.aikatsu.com/encore/images/cardlist/card/",
+  "source_image_base_url": "https://dcd.aikatsu.com/encore/images/cardlist/card/",
+  "cards": [
+    { "card_code": "E1-01_PR", "character_name": "星宮莓", "rarity": "PR", "outfit_name": "極光之吻", "outfit_name_original": "オーロラキスキャミソール", "part": "上衣" },
+    { "card_code": "E1-02_PR", "character_name": "星宮莓", "rarity": "PR", "outfit_name": "極光之吻", "outfit_name_original": "オーロラキスドレープスカート", "part": "裙子" },
+    { "card_code": "E1-03_PR", "character_name": "星宮莓", "rarity": "PR", "outfit_name": "極光之吻", "outfit_name_original": "オーロラキスバレエシューズ", "part": "鞋子" },
+    { "card_code": "E1-04_PR", "character_name": "星宮莓", "rarity": "PR", "outfit_name": "極光之吻緞帶", "outfit_name_original": "オーロラキスリボン", "part": "飾品" },
+    { "card_code": "E1-05_R", "character_name": "星宮莓", "rarity": "R", "outfit_name": "冰藍荷葉邊", "outfit_name_original": "アイスブルーフリルキャミソール", "part": "上衣" },
+    { "card_code": "E1-06_R", "character_name": "星宮莓", "rarity": "R", "outfit_name": "冰藍荷葉邊", "outfit_name_original": "アイスブルーフリルパニエ", "part": "裙子" },
+    { "card_code": "E1-07_R", "character_name": "星宮莓", "rarity": "R", "outfit_name": "冰藍", "outfit_name_original": "アイスブルーシューズ", "part": "鞋子" },
+    { "card_code": "E1-08_R", "character_name": "星宮莓", "rarity": "R", "outfit_name": "寶石紫緞帶", "outfit_name_original": "ジュエルつきパープルリボン", "part": "飾品" },
+    { "card_code": "E1-33_PR", "character_name": "霧矢葵", "rarity": "PR", "outfit_name": "天之川宇宙", "outfit_name_original": "天の川コズミックワンショルダー", "part": "上衣" },
+    { "card_code": "E1-34_PR", "character_name": "霧矢葵", "rarity": "PR", "outfit_name": "天之川宇宙", "outfit_name_original": "天の川コズミックスカート", "part": "裙子" },
+    { "card_code": "E1-35_PR", "character_name": "霧矢葵", "rarity": "PR", "outfit_name": "天之川宇宙長靴", "outfit_name_original": "天の川コズミックブーツ", "part": "鞋子" },
+    { "card_code": "E1-36_PR", "character_name": "霧矢葵", "rarity": "PR", "outfit_name": "天之川宇宙髮箍", "outfit_name_original": "天の川コズミックカチューシャ", "part": "飾品" },
+    { "card_code": "E1-79_PR", "character_name": "紫吹蘭", "rarity": "PR", "outfit_name": "夕陽星途", "outfit_name_original": "サンセットスターウェイトップス", "part": "上衣" },
+    { "card_code": "E1-80_PR", "character_name": "紫吹蘭", "rarity": "PR", "outfit_name": "夕陽星途", "outfit_name_original": "サンセットスターウェイスカート", "part": "裙子" },
+    { "card_code": "E1-81_PR", "character_name": "紫吹蘭", "rarity": "PR", "outfit_name": "夕陽星途長靴", "outfit_name_original": "サンセットスターウェイシューズ", "part": "鞋子" },
+    { "card_code": "E1-82_PR", "character_name": "紫吹蘭", "rarity": "PR", "outfit_name": "夕陽星途髮箍", "outfit_name_original": "サンセットスターウェイカチューシャ", "part": "飾品" }
+  ]
+}
