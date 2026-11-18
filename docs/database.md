@@ -76,6 +76,11 @@ MEMBERS ←SHIP_TO─ SHIPMENTS ──CONTAINS──> SHIPMENT_ITEMS → CARD_IN
 | outfit_name | 服裝名稱 | varchar(100) | NOT NULL |
 | part | 部位 | varchar(50) | NOT NULL |
 | image_url | 圖片連結 | varchar(500) | |
+| card_code | 官方卡號 | varchar(50) | 可 NULL；與 series_id 組合唯一（有卡號時） |
+| source_url | 原始資料查核來源 | varchar(500) | 可 NULL |
+
+`card_code`、`source_url` 由 `006_catalog_sources.sql` 加入，用於正式資料對照與可重複匯入。
+官方卡號與內部 `catalog_id` 分開保存；重跑匯入時更新同一卡號，保留既有內部編號。
 
 ### 3. CARD_INSTANCES
 

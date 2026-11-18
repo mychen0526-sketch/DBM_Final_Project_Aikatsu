@@ -151,6 +151,45 @@ JSON body：`{ "username": "sakura", "password": "..." }`。
 }
 ```
 
+### `GET /api/catalog`
+
+取得卡面圖鑑列表，依 `catalog_id` 由小到大排序。資料來自 PostgreSQL 的
+`card_catalog` JOIN `card_series`；須先設定 `DATABASE_URL` 並執行
+`database/migrations/005_create_card_catalog.sql` 與 `006_catalog_sources.sql`。
+
+共用型別：`CatalogCard`、`CatalogListResponse`（`shared/src/catalog.ts`）。
+`catalog_id` 由資料庫的數字編號轉成 `C001` 這類字串；`series_number` 為系列的彈數，
+對應 `card_series.series_no`。圖片網址尚未設定時為 `null`。
+`card_code` 為官方卡號，`source_url` 為查核來源；未設定時均為 `null`。
+匯入資料時以「系列 + 官方卡號」識別同一款式，`catalog_id` 仍為資料庫內部編號。
+
+**回應 `data` 範例**
+
+```json
+{
+  "cards": [
+    {
+      "catalog_id": "C005",
+      "card_code": "E1-01_PR",
+      "series_number": 1,
+      "character_name": "星宮莓",
+      "rarity": "PR",
+      "outfit_name": "極光之吻",
+      "part": "上衣",
+      "image_url": "https://dcd.aikatsu.com/encore/images/cardlist/card/E1-01_PR.webp",
+      "source_url": "https://dcd.aikatsu.com/encore/images/cardlist/card/E1-01_PR_b.webp"
+    }
+  ]
+}
+```
+
+尚無卡面資料時回傳 `{ "cards": [] }`。
+
+| HTTP | 錯誤碼 | 說明 |
+|---|---|---|
+| 500 | `DB_NOT_CONFIGURED` | 未設定 `DATABASE_URL` |
+| 500 | `DB_CONNECTION_ERROR` | 資料庫連線失敗 |
+
 ### `GET /api/admin/draw-batches`
 
 管理員取得全部批次。需已登入且資料庫角色為 `Admin`。
@@ -204,7 +243,6 @@ GET    /api/me/orders
 GET    /api/admin/orders
 POST   /api/admin/orders
 GET    /api/card-series
-GET    /api/catalog
 POST   /api/admin/catalog
 GET    /api/me/cards
 POST   /api/admin/draw-results

@@ -36,5 +36,45 @@ DATABASE_URL=postgresql://yuto:yuto_dev@127.0.0.1:5433/yuto_aikatsu
 
 - `card_series`
 - `draw_batches`
+- `members`（執行 `002_members.sql` 後建立）
+- `member_credentials`、`member_sessions`（執行 `003_auth.sql` 後建立）
+- `card_catalog`（005 建表；006 加入官方卡號及來源欄位）
 
-其餘表（會員、訂單、交換、出貨…）之後用 `002_*.sql` 陸續加。
+其餘表（訂單、交換、出貨…）之後用新的 migration 陸續加。
+會員登入初始化方式見 [開發指南](../docs/development-guide.md#會員登入與權限)。
+帳密註冊另需執行 `004_password_registration.sql`，允許未綁定 LINE 的會員註冊。
+
+## 卡面圖鑑初始化
+
+目前 Docker 自動初始化及 `npm run db:migrate` 只執行 `001_init_core.sql`。
+啟動資料庫後，另外執行卡面 migration：
+
+```powershell
+docker compose exec -T db psql -U yuto -d yuto_aikatsu -v ON_ERROR_STOP=1 -f /database/migrations/005_create_card_catalog.sql
+docker compose exec -T db psql -U yuto -d yuto_aikatsu -v ON_ERROR_STOP=1 -f /database/migrations/006_catalog_sources.sql
+```
+
+首次練習可匯入 4 筆測試卡面：
+
+```powershell
+docker compose exec -T db psql -U yuto -d yuto_aikatsu -v ON_ERROR_STOP=1 -f /database/seed_catalog.sql
+```
+
+`seed_catalog.sql` 每次執行都會新增資料，首次匯入執行一次即可。
+設定後端 `DATABASE_URL` 後，可透過 `GET /api/catalog` 查詢卡面列表。
+
+## 正式卡面與圖片（第 1 彈通常卡 85 張）
+
+完成上述 migration 後，可在根目錄檢查及匯入已核對的官方第 1 彈資料：
+
+```powershell
+npm.cmd run catalog:check
+npm.cmd run catalog:import
+```
+
+檢查指令不會修改資料庫。匯入依「系列 + 官方卡號」更新／新增，可重複執行；
+原四種無圖示範卡會先備份至 `.cache/catalog-backups/` 再替換，其他資料保留。
+圖片目前使用官方網址；收錄範圍、翻譯標示與 R2 移轉方式見 [正式卡面說明](catalog/README.md)。
+
+`npm run db:seed` 會清空系列與批次，並透過 CASCADE 清空卡面；
+更新正式圖鑑請使用 `catalog:import`，避免將圖鑑重設為初始示範狀態。
