@@ -39,10 +39,17 @@ DATABASE_URL=postgresql://yuto:yuto_dev@127.0.0.1:5433/yuto_aikatsu
 - `members`（執行 `002_members.sql` 後建立）
 - `member_credentials`、`member_sessions`（執行 `003_auth.sql` 後建立）
 - `card_catalog`（005 建表；006 加入官方卡號及來源欄位）
+- `orders`、`draw_results`、`card_instances`、`shipments`、`shipment_items`（007 出貨流程）
 
-其餘表（訂單、交換、出貨…）之後用新的 migration 陸續加。
+交換與代抽申請／付款等其餘表會用後續 migration 陸續加入。
 會員登入初始化方式見 [開發指南](../docs/development-guide.md#會員登入與權限)。
 帳密註冊另需執行 `004_password_registration.sql`，允許未綁定 LINE 的會員註冊。
+
+出貨功能需要先依序套用 005、006 與 007 migration。007 建立管理員手動訂單、抽卡結果、實體卡及出貨表；卡片須在抽卡結果發布後才會出現在可出貨清單。測試：`npm run smoke:shipping --workspace=backend`。
+
+```bash
+docker compose exec -T db psql -U yuto -d yuto_aikatsu -v ON_ERROR_STOP=1 -f /database/migrations/007_orders_cards_shipments.sql
+```
 
 ## 卡面圖鑑初始化
 

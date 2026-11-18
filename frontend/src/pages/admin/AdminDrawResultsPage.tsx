@@ -1,35 +1,27 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import type { AdminDrawResult, AdminOrder, CatalogCard, DrawBatch } from '@yuto-aikatsu/shared'
 import { Modal } from '../../components/common/Modal'
 import { Toast } from '../../components/common/Toast'
-import { mockCatalog, type CatalogCardMock } from '../../mocks/catalog'
+import { fetchAdminDrawBatches } from '../../services/api/admin-draw-batches'
+import { fetchCatalog } from '../../services/api/catalog'
 import {
-  cloneAdminBatches,
-  cloneAdminDrawResults,
-  cloneAdminOrders,
-  type AdminDrawItemMock,
-  type AdminDrawResultMock,
-  type AdminOrderMock,
-} from '../../mocks/admin'
+  getAdminDrawResults,
+  getAdminOrders,
+  publishAdminDrawResult,
+  recordAdminDrawResult,
+} from '../../services/api/admin-orders'
 import './admin.css'
 
 const CSV_EXAMPLE = `order_id,catalog_id,quantity
 O001,C001,2
 O001,C002,3`
 
-function pickDefaultOrderId(preset: string) {
-  const list = cloneAdminOrders()
-  if (preset && list.some((o) => o.id === preset)) return preset
-  return (
-    list.find((o) => o.drawn_count < o.draw_count)?.id ?? list[0]?.id ?? ''
-  )
-}
-
 function qtyMapTotal(qty: Record<string, number>) {
   return Object.values(qty).reduce((sum, n) => sum + n, 0)
 }
 
-function selectedItems(qty: Record<string, number>): AdminDrawItemMock[] {
+function selectedItems(qty: Record<string, number>) {
   return Object.entries(qty)
     .filter(([, n]) => n > 0)
     .map(([catalog_id, quantity]) => ({ catalog_id, quantity }))
@@ -39,14 +31,17 @@ export function AdminDrawResultsPage() {
   const [searchParams] = useSearchParams()
   const presetOrder = searchParams.get('order') ?? ''
 
-  const [orders, setOrders] = useState(cloneAdminOrders)
-  const [batches] = useState(cloneAdminBatches)
-  const [draws, setDraws] = useState(cloneAdminDrawResults)
+  const [orders, setOrders] = useState<AdminOrder[]>([])
+  const [batches, setBatches] = useState<DrawBatch[]>([])
+  const [catalog, setCatalog] = useState<CatalogCard[]>([])
+  const [draws, setDraws] = useState<AdminDrawResult[]>([])
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
   const [photoId, setPhotoId] = useState<string | null>(null)
 
-  const [orderId, setOrderId] = useState(() => pickDefaultOrderId(presetOrder))
-  const [drawnAt, setDrawnAt] = useState('2026-10-15')
+  const [orderId, setOrderId] = useState(presetOrder)
+  const [drawnAt, setDrawnAt] = useState(() => new Date().toISOString().slice(0, 10))
   const [csvText, setCsvText] = useState('')
 
   const [pickerOpen, setPickerOpen] = useState(false)
@@ -56,6 +51,28 @@ export function AdminDrawResultsPage() {
   useEffect(() => {
     if (presetOrder) setOrderId(presetOrder)
   }, [presetOrder])
+
+  const loadData = useCallback(async () => {
+    setLoading(true)
+    try {
+      const [orderData, batchData, catalogData, resultData] = await Promise.all([
+        getAdminOrders(),
+        fetchAdminDrawBatches(),
+        fetchCatalog(),
+        getAdminDrawResults(),
+      ])
+      setOrders(orderData.orders)
+      setBatches(batchData.batches)
+      setCatalog(catalogData.cards)
+      setDraws(resultData.results)
+      setOrderId((current) => current || orderData.orders.find((order) => order.drawn_count < order.draw_count)?.id || '')
+    } catch (err) {
+      setToast(err instanceof Error ? err.message : '無法載入抽卡資料')
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+  useEffect(() => { void loadData() }, [loadData])
 
   const selectedOrder = useMemo(
     () => orders.find((o) => o.id === orderId) ?? null,
@@ -68,11 +85,9 @@ export function AdminDrawResultsPage() {
   }, [batches, selectedOrder])
 
   const batchCatalog = useMemo(() => {
-    if (!selectedBatch) return [] as CatalogCardMock[]
-    return mockCatalog.filter(
-      (c) => c.series_number === selectedBatch.series_number,
-    )
-  }, [selectedBatch])
+    if (!selectedBatch) return []
+    return catalog.filter((card) => card.series_number === selectedBatch.series_number)
+  }, [catalog, selectedBatch])
 
   const remainingDraws = selectedOrder
     ? selectedOrder.draw_count - selectedOrder.drawn_count
@@ -85,7 +100,8 @@ export function AdminDrawResultsPage() {
   )
 
   function catalogName(id: string) {
-    return mockCatalog.find((c) => c.catalog_id === id)?.name ?? id
+    const card = catalog.find((item) => item.catalog_id === id)
+    return card ? `${card.character_name}・${card.outfit_name}` : id
   }
 
   function openPicker() {
@@ -149,36 +165,22 @@ export function AdminDrawResultsPage() {
     setConfirmOpen(true)
   }
 
-  function commitDrawEntry(order: AdminOrderMock, items: AdminDrawItemMock[]) {
-    const total = items.reduce((s, x) => s + x.quantity, 0)
-    const nextDrawn = order.drawn_count + total
-    setOrders((prev) =>
-      prev.map((x) =>
-        x.id === order.id
-          ? {
-              ...x,
-              drawn_count: nextDrawn,
-              status: nextDrawn === x.draw_count ? 'Completed' : 'Drawing',
-            }
-          : x,
-      ),
-    )
-
-    const result: AdminDrawResultMock = {
-      id: `DR${String(100 + draws.length)}`,
-      order_id: order.id,
-      drawn_at: drawnAt,
-      items,
-      published: false,
-    }
-    setDraws((prev) => [result, ...prev])
-    closePicker()
-    setToast(`已登錄 ${total} 張抽卡結果（模擬）`)
-  }
-
-  function confirmAndSave() {
+  async function confirmAndSave() {
     if (!selectedOrder || pickedItems.length === 0) return
-    commitDrawEntry(selectedOrder, pickedItems)
+    setSaving(true)
+    try {
+      const result = await recordAdminDrawResult(selectedOrder.id, {
+        drawn_at: new Date(`${drawnAt}T12:00:00`).toISOString(),
+        items: pickedItems,
+      })
+      closePicker()
+      await loadData()
+      setToast(`已登錄 ${result.card_instance_ids.length} 張實體卡，發布後可建立出貨單`)
+    } catch (err) {
+      setToast(err instanceof Error ? err.message : '登錄抽卡結果失敗')
+    } finally {
+      setSaving(false)
+    }
   }
 
   function fillCsvExample() {
@@ -195,87 +197,20 @@ export function AdminDrawResultsPage() {
   }
 
   function importDrawCsv() {
-    const raw = csvText.trim()
-    let rows = raw
-      .split(/\r?\n/)
-      .map((line) => line.split(',').map((cell) => cell.trim()))
-      .filter((cols) => cols.length === 3 && cols[0] && cols[1] && cols[2])
-
-    if (rows[0]?.[0]?.toLowerCase() === 'order_id') rows = rows.slice(1)
-    if (!rows.length) {
-      setToast('請輸入正確的三欄 CSV')
-      return
-    }
-
-    const updates: Record<string, number> = {}
-    const parsed: { oid: string; cid: string; n: number }[] = []
-
-    for (const [oid, cid, q] of rows) {
-      const o = orders.find((x) => x.id === oid)
-      const c = mockCatalog.find((x) => x.catalog_id === cid)
-      const n = Number(q)
-      if (!o || !c || !Number.isInteger(n) || n <= 0) {
-        setToast(`無效的訂單、卡面或數量：${oid} ${cid}`)
-        return
-      }
-      updates[oid] = (updates[oid] || 0) + n
-      if (o.drawn_count + updates[oid] > o.draw_count) {
-        setToast(`匯入超過訂單抽數：${oid}`)
-        return
-      }
-      parsed.push({ oid, cid, n })
-    }
-
-    const totalCards = parsed.reduce((s, x) => s + x.n, 0)
-    if (
-      !window.confirm(
-        `將新增 ${parsed.length} 筆卡面明細，共 ${totalCards} 張卡片的示範抽卡紀錄，確定？`,
-      )
-    ) {
-      return
-    }
-
-    setOrders((prev) =>
-      prev.map((o) => {
-        const add = updates[o.id]
-        if (!add) return o
-        const nextDrawn = o.drawn_count + add
-        return {
-          ...o,
-          drawn_count: nextDrawn,
-          status: nextDrawn === o.draw_count ? 'Completed' : 'Drawing',
-        }
-      }),
-    )
-
-    const grouped = new Map<string, { catalog_id: string; quantity: number }[]>()
-    for (const row of parsed) {
-      const list = grouped.get(row.oid) ?? []
-      list.push({ catalog_id: row.cid, quantity: row.n })
-      grouped.set(row.oid, list)
-    }
-
-    const newDraws: AdminDrawResultMock[] = []
-    let i = 0
-    for (const [oid, items] of grouped) {
-      newDraws.push({
-        id: `DR${String(100 + draws.length + i)}`,
-        order_id: oid,
-        drawn_at: '2026-10-15',
-        items,
-        published: false,
-      })
-      i += 1
-    }
-    setDraws((prev) => [...newDraws, ...prev])
-    setToast('CSV 已匯入示範結果')
+    setToast('CSV 匯入尚未接上資料庫，請使用手動登錄以確保訂單抽數交易正確')
   }
 
-  function publishDraw(id: string) {
-    setDraws((prev) =>
-      prev.map((d) => (d.id === id ? { ...d, published: true } : d)),
-    )
-    setToast('已發布抽卡結果（示範）')
+  async function publishDraw(id: string) {
+    setSaving(true)
+    try {
+      await publishAdminDrawResult(id)
+      await loadData()
+      setToast('抽卡結果已發布，卡片可供出貨')
+    } catch (err) {
+      setToast(err instanceof Error ? err.message : '發布抽卡結果失敗')
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
@@ -340,7 +275,7 @@ export function AdminDrawResultsPage() {
                 type="button"
                 className="adm-button"
                 onClick={openPicker}
-                disabled={!selectedOrder || remainingDraws <= 0}
+                disabled={!selectedOrder || remainingDraws <= 0 || saving}
               >
                 新增抽卡結果
               </button>
@@ -407,7 +342,9 @@ export function AdminDrawResultsPage() {
               </tr>
             </thead>
             <tbody>
-              {draws.length === 0 ? (
+              {loading ? (
+                <tr><td colSpan={6}>載入抽卡結果中…</td></tr>
+              ) : draws.length === 0 ? (
                 <tr>
                   <td colSpan={6}>尚無抽卡結果</td>
                 </tr>
@@ -433,7 +370,7 @@ export function AdminDrawResultsPage() {
                       <div className="adm-actions">
                         <button
                           type="button"
-                          disabled={d.published}
+                          disabled={d.published || saving}
                           onClick={() => publishDraw(d.id)}
                         >
                           {d.published ? '已發布' : '發布結果'}
@@ -483,10 +420,10 @@ export function AdminDrawResultsPage() {
                   <div key={card.catalog_id} className="draw-picker-row">
                     <div className="draw-picker-card">
                       <span className="draw-picker-emoji" aria-hidden>
-                        {card.emoji}
+                        {card.rarity}
                       </span>
                       <div>
-                        <strong>{card.name}</strong>
+                        <strong>{card.character_name}・{card.outfit_name}</strong>
                         <small>
                           {card.catalog_id} · {card.rarity} · {card.part}
                         </small>
@@ -496,7 +433,7 @@ export function AdminDrawResultsPage() {
                       <button
                         type="button"
                         className="draw-qty-btn"
-                        aria-label={`減少 ${card.name}`}
+                        aria-label={`減少 ${card.character_name} ${card.outfit_name}`}
                         disabled={qty <= 0}
                         onClick={() => changeQty(card.catalog_id, -1)}
                       >
@@ -506,7 +443,7 @@ export function AdminDrawResultsPage() {
                       <button
                         type="button"
                         className="draw-qty-btn"
-                        aria-label={`增加 ${card.name}`}
+                        aria-label={`增加 ${card.character_name} ${card.outfit_name}`}
                         disabled={pickedTotal >= remainingDraws}
                         onClick={() => changeQty(card.catalog_id, 1)}
                       >
@@ -592,7 +529,8 @@ export function AdminDrawResultsPage() {
             <button
               type="button"
               className="adm-button"
-              onClick={confirmAndSave}
+              disabled={saving}
+              onClick={() => void confirmAndSave()}
             >
               確定新增
             </button>

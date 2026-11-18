@@ -1,15 +1,15 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import type { AdminMember, AdminOrder, DrawBatch } from '@yuto-aikatsu/shared'
 import { Modal } from '../../components/common/Modal'
 import { Toast } from '../../components/common/Toast'
 import {
   ORDER_LABEL,
-  cloneAdminBatches,
-  cloneAdminMembers,
-  cloneAdminOrders,
-  type AdminOrderMock,
   type AdminOrderStatus,
 } from '../../mocks/admin'
+import { fetchAdminDrawBatches } from '../../services/api/admin-draw-batches'
+import { getAdminMembers } from '../../services/api/admin-members'
+import { createAdminOrder, getAdminOrders } from '../../services/api/admin-orders'
 import './admin.css'
 
 function money(value: number) {
@@ -22,14 +22,35 @@ function orderTone(status: AdminOrderStatus): 'ok' | 'wait' | 'fail' {
 }
 
 export function AdminOrdersPage() {
-  const [orders, setOrders] = useState(cloneAdminOrders)
-  const [batches] = useState(cloneAdminBatches)
-  const [members] = useState(cloneAdminMembers)
+  const [orders, setOrders] = useState<AdminOrder[]>([])
+  const [batches, setBatches] = useState<DrawBatch[]>([])
+  const [members, setMembers] = useState<AdminMember[]>([])
   const [toast, setToast] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
 
-  const approvedMembers = useMemo(
-    () => members.filter((m) => m.approval === 'Approved'),
+  const loadData = useCallback(async () => {
+    setLoading(true)
+    try {
+      const [orderData, batchData, memberData] = await Promise.all([
+        getAdminOrders(),
+        fetchAdminDrawBatches(),
+        getAdminMembers(),
+      ])
+      setOrders(orderData.orders)
+      setBatches(batchData.batches)
+      setMembers(memberData.members)
+    } catch (err) {
+      setToast(err instanceof Error ? err.message : '無法載入訂單資料')
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+  useEffect(() => { void loadData() }, [loadData])
+
+    const approvedMembers = useMemo(
+      () => members.filter((m) => m.approval_status === 'Approved' && m.account_status === 'Active' && m.role === 'User'),
     [members],
   )
 
@@ -66,27 +87,27 @@ export function AdminOrdersPage() {
     setTotal(Math.round((b.unit_price * nextCount) / b.unit_draw_count))
   }
 
-  function saveManualOrder() {
+  async function saveManualOrder() {
     if (!(drawCount > 0 && total >= 0) || !memberId || !batchId) {
       setToast('抽數與金額不正確')
       return
     }
-    const member = members.find((m) => m.id === memberId)
-    const id = `O${String(100 + orders.length)}`
-    const next: AdminOrderMock = {
-      id,
-      member_id: memberId,
-      member_nickname: member?.nickname ?? memberId,
-      batch_id: batchId,
-      draw_count: drawCount,
-      drawn_count: 0,
-      total_price: total,
-      status: 'Pending_Draw',
-      source: '管理員手動建立',
+    setSaving(true)
+    try {
+      const created = await createAdminOrder({
+        member_id: memberId,
+        batch_id: batchId,
+        draw_count: drawCount,
+        total_price: total,
+      })
+      await loadData()
+      setCreating(false)
+      setToast(`已建立正式訂單 ${created.id}`)
+    } catch (err) {
+      setToast(err instanceof Error ? err.message : '建立訂單失敗')
+    } finally {
+      setSaving(false)
     }
-    setOrders((prev) => [next, ...prev])
-    setCreating(false)
-    setToast(`已建立示範訂單 ${id}`)
   }
 
   return (
@@ -115,7 +136,9 @@ export function AdminOrdersPage() {
               </tr>
             </thead>
             <tbody>
-              {orders.length === 0 ? (
+              {loading ? (
+                <tr><td colSpan={6}>載入訂單中…</td></tr>
+              ) : orders.length === 0 ? (
                 <tr>
                   <td colSpan={6}>目前沒有正式訂單</td>
                 </tr>
@@ -129,7 +152,7 @@ export function AdminOrdersPage() {
                     <tr key={o.id}>
                       <td>
                         <b>{o.id}</b>
-                        <small className="small">{o.source}</small>
+                        <small className="small">資料庫訂單</small>
                       </td>
                       <td>
                         {o.member_nickname}
@@ -253,7 +276,7 @@ export function AdminOrdersPage() {
               className="adm-button"
               onClick={saveManualOrder}
             >
-              建立示範訂單
+              {saving ? '建立中…' : '建立訂單'}
             </button>
           </div>
         </div>

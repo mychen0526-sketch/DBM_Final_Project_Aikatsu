@@ -90,6 +90,30 @@ JSON body：`{ "username": "sakura", "password": "..." }`。
 停權與刪除該會員全部 session 在同一個 Transaction 完成。
 恢復後必須重新登入，不復活舊 session。不可透過此端點變更角色或審核結果。
 
+### `GET /api/admin/shipping/available-cards?member_id=:id`
+
+需管理員登入。只回傳指定會員已發布抽卡結果中的卡片，且目前持有、交換狀態為 `Available`、未加入有效出貨單。
+
+### `GET /api/admin/shipping/shipments`
+
+需管理員登入。回傳所有狀態的出貨單及保留的卡片明細歷史。
+
+### `POST /api/admin/shipping/shipments`
+
+需管理員登入。建立出貨單；`member_id`、`card_instance_ids`、`international_shipping_fee` 為必填。運費是管理員確認後輸入的非負整數新台幣，交易會重新驗證會員、卡片持有權、交換鎖定及有效出貨重複。
+
+### `POST /api/admin/shipping/shipments/:id/cancel`
+
+需管理員登入。Body 為 `{ "cancellation_reason": "..." }`。只允許取消 Pending 出貨單，保留原明細，取消後卡片可再次分配。
+
+### `PATCH /api/admin/shipping/shipments/:id/status`
+
+需管理員登入。只接受 `{ "status": "Shipped" }`，記錄實際出貨時間；已出貨單不可取消。
+
+### 管理員訂單與抽卡前置 API
+
+`GET/POST /api/admin/orders` 查詢／建立手動訂單；`POST /api/admin/orders/:id/draw-results` 登錄抽卡並建立實體卡；`GET /api/admin/draw-results` 查詢結果；`POST /api/admin/draw-results/:id/publish` 發布結果。只有已發布結果的實體卡可出貨。
+
 ### `POST /api/admin/registrations/:id/approve`
 ### `POST /api/admin/registrations/:id/reject`
 
