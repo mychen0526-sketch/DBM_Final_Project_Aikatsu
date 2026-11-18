@@ -8,6 +8,10 @@ import { catalogRoutes } from './routes/catalog.js'
 import { drawBatchRoutes } from './routes/draw-batches.js'
 import { healthRoutes } from './routes/health.js'
 import { meRoutes } from './routes/me.js'
+import { orderApplicationRoutes } from './routes/order-applications.js'
+import { adminOrderApplicationRoutes } from './routes/admin-order-applications.js'
+import { adminOrderRoutes } from './routes/orders.js'
+import { adminDrawResultRoutes } from './routes/admin-draw-results.js'
 import type { AppEnv } from './types/env.js'
 import { fail } from './utils/response.js'
 
@@ -46,6 +50,10 @@ app.route('/api/admin/members', adminMemberRoutes)
 
 app.route('/api/health', healthRoutes)
 app.route('/api/me', meRoutes)
+app.route('/api/order-applications', orderApplicationRoutes)
+app.route('/api/admin/order-applications', adminOrderApplicationRoutes)
+app.route('/api/admin/orders', adminOrderRoutes)
+app.route('/api/admin/draw-results', adminDrawResultRoutes)
 app.route('/api/draw-batches', drawBatchRoutes)
 app.route('/api/catalog', catalogRoutes)
 app.route('/api/admin/draw-batches', adminDrawBatchRoutes)

@@ -2,7 +2,7 @@
 
 來源：課程期末提案 `DB_proposal.pdf`（偶像卡片代購交換系統，Group 3）。
 
-> Phase 1：**尚未**建立 Neon 實例或 migration。本文件為目前共識的 Schema 說明；細部可再調整。  
+> 本機 PostgreSQL 已實作 migration 001～010，尚未建立 Neon 實例。本文件含已實作與後續規劃的 Schema。
 > 若實作時發現與業務規則衝突，會先提出建議再改，不擅自大量加表或改核心規則。
 
 ## 技術選擇
@@ -131,7 +131,7 @@ MEMBERS ←SHIP_TO─ SHIPMENTS ──CONTAINS──> SHIPMENT_ITEMS → CARD_IN
 | unit_price | 單位價格 | int | NOT NULL, ≥ 0 |
 | unit_draw_cnt | 單位抽數 | int | NOT NULL, > 0 |
 
-規則（提案）：批次**已有申請後不得改** `unit_draw_cnt`；改價不影響既有申請／訂單的 snapshot。
+規則：批次**已有申請或正式訂單後不得改** `unit_draw_cnt`；改價不影響既有申請／訂單的 snapshot。
 
 ### 6. ORDER_APPLICATIONS
 
@@ -141,6 +141,7 @@ MEMBERS ←SHIP_TO─ SHIPMENTS ──CONTAINS──> SHIPMENT_ITEMS → CARD_IN
 | member_id | 申請會員 | bigint | FK → MEMBERS, Restrict |
 | batch_id | 批次 | bigint | FK → DRAW_BATCHES, Restrict |
 | draw_cnt | 申請抽數 | int | NOT NULL, > 0 |
+| submission_key | 送出識別碼 | uuid | NOT NULL；與 member_id 組成 Unique，避免重試重複建單 |
 | status | 狀態 | varchar(20) | 申請中／通過／補正／拒絕 |
 | applied_at | 送出時間 | timestamp | NOT NULL |
 | approved_at | 核准時間 | timestamp | |
@@ -157,10 +158,11 @@ MEMBERS ←SHIP_TO─ SHIPMENTS ──CONTAINS──> SHIPMENT_ITEMS → CARD_IN
 | payment_id | 付款編號 | bigint | PK |
 | application_id | 申請 | bigint | FK → ORDER_APPLICATIONS, Restrict |
 | transfer_last_five | 匯款帳號後五碼 | varchar(5) | NOT NULL |
-| transfer_amount | 回報金額 | int | NOT NULL, > 0 |
+| transfer_amount | 回報金額 | int | NOT NULL, ≥ 0；支援零元批次 |
 | transfer_at | 匯款時間 | timestamp | NOT NULL |
 
 同一申請可有多筆付款（補正／重報）。
+申請與第一筆付款回報在同一 Transaction 建立（migration 007）；回報不代表已確認收款。
 
 ### 8. ORDERS
 
@@ -175,8 +177,17 @@ MEMBERS ←SHIP_TO─ SHIPMENTS ──CONTAINS──> SHIPMENT_ITEMS → CARD_IN
 | unit_price_snapshot | 成立時單位價 | int | NOT NULL, ≥ 0 |
 | created_at | 成立時間 | timestamp | NOT NULL |
 | total_price | 應付總額 | int | NOT NULL, ≥ 0 |
+| manual_submission_key | 手動建單送出識別碼 | uuid | 可 NULL；與 created_by_admin_id 組合唯一 |
+| created_by_admin_id | 手動建單管理員 | bigint | FK → MEMBERS, Set Null；可 NULL |
 
 `application_id` 為 NULL：管理員直接建單。Unique 避免同一申請重複建單。
+目前由 migration 008 建表；核准 Pending 申請時，以申請的會員、批次、抽數與單價快照建立 Pending_Draw 訂單。
+回報金額須符合應付金額；核准、建單、記錄審核管理員及時間在同一 Transaction 完成。
+以申請列鎖序列化並行核准／拒絕；審核需帶當時看到的付款編號，避免審核過期的匯款資料。
+拒絕會保留原因與審核紀錄，不建立訂單。
+手動建單由 migration 010 加入重試識別碼與管理員欄位；來源 application_id 固定 NULL，不建立申請或付款回報。
+手動建單不受會員下單期間限制，但拒絕已取消批次及未核准／停用會員。
+總額由後端按當時批次單價 × 抽數 ÷ 每單位抽數計算，四捨五入至元；單價與總額保存後不隨改價回寫。
 
 ### 9. DRAW_RESULTS
 
@@ -187,8 +198,20 @@ MEMBERS ←SHIP_TO─ SHIPMENTS ──CONTAINS──> SHIPMENT_ITEMS → CARD_IN
 | drawn_at | 實際抽卡時間 | timestamp | NOT NULL |
 | published_at | 發布時間 | timestamp | |
 | status | 發布狀態 | varchar(20) | 待發布／已發布 |
+| card_count | 此次登錄張數 | int | 1～1,000；用於占用訂單抽數 |
+| draft_items | 未發布卡面與數量 | jsonb | 僅 Draft 保留；Published 時清空 |
+| submission_key | 儲存識別碼 | uuid | 與 created_by_admin_id 組合唯一，防止重試重複登錄 |
+| request_hash | 原始登錄內容雜湊 | varchar(64) | 同識別碼重試須為相同內容 |
+| created_by_admin_id | 登錄管理員 | bigint | FK → MEMBERS, Set Null |
+| created_at | 登錄時間 | timestamptz | NOT NULL |
 
 同一訂單可有多筆結果；累計實體卡數量不得超過 `ORDERS.draw_cnt`；相等時訂單改為抽取完成。卡面須與訂單批次同系列。
+實作採「草稿 → 發布」兩階段：草稿暫存 JSONB，不建立 `DRAW_RESULT_ITEMS`，也不提前建立實體卡。
+所有草稿與已發布紀錄的 `card_count` 合計占用訂單抽數，刪除草稿後釋出額度。
+發布時鎖定訂單與結果、再次驗證系列，建立 N 筆 `CARD_INSTANCES`、清空草稿內容並更新訂單狀態；同一交易失敗一起回滾。
+已發布的卡面數量由實體卡依 result_id、catalog_id 聚合，會員進度也只統計已發布結果。
+重複發布直接回傳已發布，不重建實體卡；只允許刪除未發布草稿。
+為維持歷史訂單的系列一致性，已有正式訂單的批次不能再改系列。
 
 ### 10. DRAW_RESULT_PHOTOS
 
@@ -309,7 +332,7 @@ MEMBERS ←SHIP_TO─ SHIPMENTS ──CONTAINS──> SHIPMENT_ITEMS → CARD_IN
 | **Q-DB1** `locked_by_request_id` | **不加**。鎖定用 `exchange_status`；鎖定來源用 `EXCHANGE_REQUEST_ITEMS` + 有效申請推導（與提案一致）。 |
 | **Q-DB2** 誰提供的卡 | **暫不加** `provided_by`／`side`。目前傾向用 `original_owner_id` 對應 initiator／recipient（因只能換原始抽得、且只能換一次）。**仍觀望**：實作交換／歷史查詢時若發現不足再補欄位。 |
 | **Q-DB3** 狀態碼 | **DB 存英文碼**，UI 顯示繁中（見上表）。 |
-| **Q-DB4** `unit_draw_cnt_snapshot` | **不加**；有申請後應用層禁止改批次 `unit_draw_cnt`。 |
+| **Q-DB4** `unit_draw_cnt_snapshot` | **不加**；有申請或正式訂單後，應用層禁止改批次 `unit_draw_cnt`。 |
 | **Q-DB5** 交換取消 | **跟提案**：對方尚未回覆前，發起人可取消並解鎖；對方已回覆或進入管理審核後，須管理員協助。 |
 
 ### Q-DB2 觀望備註

@@ -10,6 +10,12 @@ import {
 } from '@yuto-aikatsu/shared'
 import { hasDatabaseUrl, withDb, type DbEnv, type Sql } from '../db/client.js'
 import { mockDrawBatches } from '../data/mocks/draw-batches.js'
+import type postgres from 'postgres'
+
+type BatchQuery = Sql | postgres.TransactionSql
+
+export class BatchHasApplicationsError extends Error {}
+export class BatchHasOrdersError extends Error {}
 
 type BatchRow = {
   batch_id: number | string
@@ -74,7 +80,7 @@ function mapRow(row: BatchRow): DrawBatch {
   }
 }
 
-async function fetchAll(sql: Sql): Promise<DrawBatch[]> {
+async function fetchAll(sql: BatchQuery): Promise<DrawBatch[]> {
   const rows = await sql`
     SELECT
       b.batch_id,
@@ -95,7 +101,7 @@ async function fetchAll(sql: Sql): Promise<DrawBatch[]> {
   return (rows as unknown as BatchRow[]).map(mapRow)
 }
 
-async function fetchById(sql: Sql, batchId: number): Promise<DrawBatch | null> {
+async function fetchById(sql: BatchQuery, batchId: number): Promise<DrawBatch | null> {
   const rows = await sql`
     SELECT
       b.batch_id,
@@ -119,7 +125,7 @@ async function fetchById(sql: Sql, batchId: number): Promise<DrawBatch | null> {
 }
 
 async function resolveSeriesId(
-  sql: Sql,
+  sql: BatchQuery,
   seriesNumber: number,
   description: string | null | undefined,
 ): Promise<number> {
@@ -257,11 +263,23 @@ export async function updateDrawBatch(
     throw new Error('DATABASE_URL 未設定，無法寫入資料庫')
   }
 
-  return withDb(env, async (sql) => {
+  return withDb(env, async (connection) => connection.begin(async (sql) => {
+    // 與送出申請使用同一批次列鎖，避免檢查後才插入申請的競爭。
+    await sql`SELECT batch_id FROM draw_batches WHERE batch_id = ${batchId} FOR UPDATE`
     const current = await fetchById(sql, batchId)
     if (!current) return null
 
+    if (input.unit_draw_count !== undefined && input.unit_draw_count !== current.unit_draw_count) {
+      const [record] = await sql`SELECT 1 FROM order_applications WHERE batch_id = ${batchId}
+        UNION ALL SELECT 1 FROM orders WHERE batch_id = ${batchId} LIMIT 1`
+      if (record) throw new BatchHasApplicationsError('這個批次已有申請或正式訂單，不能修改每單位抽數')
+    }
+
     const name = input.name ?? current.name
+    if (input.series_number !== undefined && input.series_number !== current.series_number) {
+      const [order] = await sql`SELECT order_id FROM orders WHERE batch_id = ${batchId} LIMIT 1`
+      if (order) throw new BatchHasOrdersError('這個批次已有正式訂單，不能修改卡片系列')
+    }
     const unitDraw = input.unit_draw_count ?? current.unit_draw_count
     const unitPrice = input.unit_price ?? current.unit_price
     const openAt = input.order_open_at ?? current.order_open_at
@@ -322,7 +340,7 @@ export async function updateDrawBatch(
     }
 
     return fetchById(sql, batchId)
-  })
+  }))
 }
 
 export async function updateDrawBatchStatus(

@@ -1,13 +1,11 @@
-import { useMemberRecords } from '../../app/useMemberRecords'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { ORDER_APPLICATION_STATUS_LABEL, ORDER_STATUS_LABEL, type FormalOrder, type OrderStatus, type OrderApplication, type OrderApplicationStatus } from '@yuto-aikatsu/shared'
+import { fetchMyOrderApplications } from '../../services/api/order-applications'
+import { fetchMyOrders } from '../../services/api/orders'
+import { ApiError } from '../../services/api/client'
+import { useAuth } from '../../app/AuthContext'
 import { StatusBadge } from '../../components/common/StatusBadge'
-import {
-  APPLICATION_STATUS_LABEL,
-  ORDER_STATUS_LABEL,
-  type ApplicationStatus,
-  type OrderStatus,
-} from '../../mocks/orders'
 import './my-orders.css'
 
 type TabId = 'all' | 'applications' | 'orders' | 'history'
@@ -36,7 +34,7 @@ function formatDate(iso: string) {
 }
 
 function applicationTone(
-  status: ApplicationStatus,
+  status: OrderApplicationStatus,
 ): 'ok' | 'wait' | 'fail' | 'default' {
   if (status === 'Approved') return 'ok'
   if (status === 'Rejected') return 'fail'
@@ -49,8 +47,27 @@ function orderTone(status: OrderStatus): 'ok' | 'wait' | 'fail' | 'default' {
 }
 
 export function MyOrdersPage() {
-  const { applications, orders } = useMemberRecords()
+  const [orders, setOrders] = useState<FormalOrder[]>([])
+  const { member } = useAuth()
+  const [applications, setApplications] = useState<OrderApplication[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [attempt, setAttempt] = useState(0)
   const [tab, setTab] = useState<TabId>('all')
+
+  useEffect(() => {
+    const controller = new AbortController()
+    setLoading(true)
+    setError(null)
+    setApplications([])
+    setOrders([])
+    Promise.all([fetchMyOrderApplications(controller.signal), fetchMyOrders(controller.signal)]).then(([data, orderData]) => {
+      if (!controller.signal.aborted) { setApplications(data.applications); setOrders(orderData.orders) }
+    }).catch((err: unknown) => {
+      if (!controller.signal.aborted) setError(err instanceof ApiError ? err.message : '無法載入申請或訂單，請稍後重試。')
+    }).finally(() => { if (!controller.signal.aborted) setLoading(false) })
+    return () => controller.abort()
+  }, [member?.id, attempt])
 
   const pendingApps = useMemo(
     () =>
@@ -62,8 +79,7 @@ export function MyOrdersPage() {
 
   const applicationList = useMemo(() => {
     if (tab === 'applications') return pendingApps
-    // 全部：顯示尚未／沒有對應成「只看申請狀態」的非 Approved 申請
-    return applications.filter((a) => a.status !== 'Approved')
+    return applications
   }, [tab, pendingApps, applications])
 
   const activeOrders = useMemo(
@@ -95,6 +111,12 @@ export function MyOrdersPage() {
         </Link>
       </div>
 
+      {loading ? <div className="empty" role="status">載入申請與訂單中…</div> : error ? (
+        <div className="info" role="alert">
+          <p>{error}</p>
+          <button type="button" className="btn soft" onClick={() => setAttempt(n => n + 1)}>重新載入</button>
+        </div>
+      ) : <>
       <div className="orders-stats">
         <div className="orders-stat">
           <small>待處理申請</small>
@@ -154,7 +176,7 @@ export function MyOrdersPage() {
                     </div>
                     <StatusBadge
                       status={app.status}
-                      label={APPLICATION_STATUS_LABEL[app.status]}
+                      label={ORDER_APPLICATION_STATUS_LABEL[app.status]}
                       tone={applicationTone(app.status)}
                     />
                   </div>
@@ -337,8 +359,9 @@ export function MyOrdersPage() {
       ) : null}
 
       <div className="info" style={{ marginTop: 22 }}>
-        訂單查詢與下單功能尚未開放，目前不會建立訂單。
+        申請須經管理員核對匯款後才成立正式訂單。抽卡結果發布後，可在「我的卡片」查看每張實體卡片。
       </div>
+      </>}
     </section>
   )
 }
