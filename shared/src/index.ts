@@ -24,3 +24,5 @@ export type { DemoRole, MemberSummary, MemberProfile, MeResponse } from './membe
 export type { AdminMember, AdminMemberListResponse, MemberStatsResponse } from './member.js'
 export type { LoginRequest, LoginResponse, LogoutResponse } from './auth.js'
 export type { RegisterRequest, RegisterResponse, RegistrationItem, RegistrationListResponse } from './auth.js'
+
+export type { CatalogCard, CatalogListResponse } from './catalog.js'
