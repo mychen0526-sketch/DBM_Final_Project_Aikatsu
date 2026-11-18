@@ -4,6 +4,7 @@ import { authRoutes } from './routes/auth.js'
 import { adminRegistrationRoutes } from './routes/admin-registrations.js'
 import { adminMemberRoutes } from './routes/admin-members.js'
 import { adminDrawBatchRoutes } from './routes/admin-draw-batches.js'
+import { catalogRoutes } from './routes/catalog.js'
 import { drawBatchRoutes } from './routes/draw-batches.js'
 import { healthRoutes } from './routes/health.js'
 import { meRoutes } from './routes/me.js'
@@ -46,6 +47,7 @@ app.route('/api/admin/members', adminMemberRoutes)
 app.route('/api/health', healthRoutes)
 app.route('/api/me', meRoutes)
 app.route('/api/draw-batches', drawBatchRoutes)
+app.route('/api/catalog', catalogRoutes)
 app.route('/api/admin/draw-batches', adminDrawBatchRoutes)
 
 app.notFound((c) =>
