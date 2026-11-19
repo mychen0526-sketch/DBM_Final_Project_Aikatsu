@@ -42,9 +42,10 @@ export function AdminShippingPage() {
 
   const [memberId, setMemberId] = useState('')
   const [selection, setSelection] = useState<string[]>([])
-  const [fee, setFee] = useState(0)
+  const [manualFee, setManualFee] = useState<number | null>(null)
 
   const settings = useMemo(() => loadAdminSettings(), [])
+  const fee = manualFee ?? selection.length * settings.fee_per_card
 
   const availableCards = useMemo(() => cards.filter((card) => card.member_id === memberId), [cards, memberId])
 
@@ -96,11 +97,12 @@ export function AdminShippingPage() {
   function changeMember(next: string) {
     setMemberId(next)
     setSelection([])
-    setFee(0)
+    setManualFee(null)
   }
 
   function setSelected(ids: string[]) {
     setSelection(ids)
+    if (ids.length === 0) setManualFee(null)
   }
 
   function toggleCard(id: string, checked: boolean) {
@@ -127,8 +129,8 @@ export function AdminShippingPage() {
       setToast('請重新確認可出貨的卡片')
       return
     }
-    if (!Number.isFinite(fee) || fee < 0) {
-      setToast('請填寫正確國際運費')
+    if (!Number.isSafeInteger(fee) || fee < 0) {
+      setToast('國際運費須為非負整數')
       return
     }
     setBusy(true)
@@ -282,7 +284,7 @@ export function AdminShippingPage() {
                 type="number"
                 min={0}
                 value={fee}
-                onChange={(e) => setFee(Number(e.target.value))}
+                onChange={(e) => setManualFee(Number(e.target.value))}
               />
             </label>
             <div className="wide">
@@ -297,8 +299,8 @@ export function AdminShippingPage() {
             </div>
           </div>
           <p className="micro-note">
-            運費由管理員確認後輸入，系統設定中的每公斤運費僅供參考（卡片尚無重量資料）：
-            NT$ {settings.weight_rate.toLocaleString('zh-TW')}。
+            預設依系統設定每張 NT${settings.fee_per_card.toLocaleString('zh-TW')}{' '}
+            試算，可手動改運費。
           </p>
         </div>
 

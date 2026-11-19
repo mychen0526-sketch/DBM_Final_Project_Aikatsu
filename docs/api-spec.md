@@ -100,7 +100,7 @@ JSON body：`{ "username": "sakura", "password": "..." }`。
 
 ### `POST /api/admin/shipping/shipments`
 
-需管理員登入。建立出貨單；`member_id`、`card_instance_ids`、`international_shipping_fee` 為必填。運費是管理員確認後輸入的非負整數新台幣，交易會重新驗證會員、卡片持有權、交換鎖定及有效出貨重複。
+需管理員登入。建立出貨單；`member_id`、`card_instance_ids`、`international_shipping_fee` 為必填。後台依每張費率及所選張數試算，管理員可調整後送出非負整數新台幣金額。交易會重新驗證會員、卡片持有權、交換鎖定及有效出貨重複。
 
 ### `POST /api/admin/shipping/shipments/:id/cancel`
 
