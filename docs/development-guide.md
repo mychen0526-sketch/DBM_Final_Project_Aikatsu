@@ -95,6 +95,19 @@ Docker 第一次初始化也只跑 001 與原有 seed，後續 migration 需明�
 | aoi | Aoi2026! | 會員乙 |
 | admin | Admin2026! | 管理員 |
 
+### 第一彈喊單測試集（組員共用）
+
+載入截圖整理的 32 位會員＋匯款／訂單／部分實體卡（`member_id=1` 為 Admin，其餘 +1）。  
+需已執行正式 migration **007～011** 與第 1 彈圖鑑：
+
+```powershell
+npm run seed:yuto-batch1
+```
+
+詳見 `yuto_seed_members_orders/yuto_seed_readme.md`。  
+腳本會清空並重建 `members` 與訂單相關表；匯入後用 `admin`／`m02`…`m33`（密碼見該 README）。  
+此 seed **取代**上方 sakura／aoi 示範帳，但 `admin`／`Admin2026!` 仍可用。
+
 開啟 `/login` 輸入帳號密碼，角色由資料庫決定，沒有角色切換選單。
 會員直接輸入 `/admin` 會返回前台；管理員 API 也會在後端再次驗證。
 舊的 `X-Demo-Role` 與 `X-Demo-Account` 不再提供任何身分或權限。

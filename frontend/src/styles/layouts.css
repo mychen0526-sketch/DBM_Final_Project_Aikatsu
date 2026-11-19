@@ -7,6 +7,11 @@
   position: sticky;
   top: 0;
   height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  box-sizing: border-box;
 }
 
 .brand {
@@ -16,7 +21,8 @@
   font-size: 21px;
   font-weight: 900;
   letter-spacing: 0.3px;
-  margin: 5px 6px 34px;
+  margin: 5px 6px 20px;
+  flex: none;
 }
 
 .logo {
@@ -39,6 +45,13 @@
 .nav {
   display: grid;
   gap: 7px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 4px;
+  padding-bottom: 12px;
+  -webkit-overflow-scrolling: touch;
 }
 
 .nav a,
@@ -68,18 +81,6 @@
 .nav .ico {
   width: 21px;
   font-size: 19px;
-}
-
-.sidebar-foot {
-  position: absolute;
-  bottom: 22px;
-  left: 18px;
-  right: 18px;
-  padding: 15px;
-  background: var(--pale);
-  border-radius: 15px;
-  font-size: 13px;
-  color: var(--muted);
 }
 
 .mobile-nav {
