@@ -1,17 +1,17 @@
 {
   "source": {
-    "name": "これまでのアイカツ！ 第1弾（非公式整理／卡圖來自公式リスト縮小圖）",
+    "name": "これまでのアイカツ！ 第1彈（非公式整理／卡圖來自公式リスト縮小圖）",
     "url": "https://card-search.com/aikatsu/seasons/215001",
     "verified_at": "2026-11-19",
     "total_cards_in_source": 52,
     "included_cards": 52,
     "product_id": "215001",
-    "note": "初代機台卡面佔位資料；角色依品牌常見偶像近似標示，無品牌者為「－」。屬性來自列表タイプ，飾品缺タイプ時為推斷。"
+    "note": "初代機台卡面佔位資料；角色依品牌常見偶像近似標示，無品牌者為「未標示」。屬性來自列表タイプ，飾品缺タイプ時為推斷。沒有官方品牌的卡 brand 為「無品牌」。"
   },
   "series": {
     "series_no": "2",
-    "description": "初代アイカツ！｜2012 第1弾",
-    "demo_description": "初代アイカツ！｜2012 第1弾"
+    "description": "初代アイカツ！｜2012 第1彈",
+    "demo_description": "初代アイカツ！｜2012 第1彈"
   },
   "image_base_url": "https://card-search.com/card-img/aikatsu/aikatsu/l/",
   "source_image_base_url": "https://card-search.com/card-img/aikatsu/aikatsu/l/",
@@ -42,7 +42,7 @@
     },
     {
       "card_code": "01-03_N",
-      "character_name": "－",
+      "character_name": "未標示",
       "rarity": "N",
       "outfit_name": "パフスリーブレモンカラーボレロ",
       "outfit_name_original": "パフスリーブレモンカラーボレロ",
@@ -50,11 +50,11 @@
       "attribute": "cute",
       "_image_file": "01-03.webp",
       "_source_path": "01-03",
-      "brand": null
+      "brand": "無品牌"
     },
     {
       "card_code": "01-04_N",
-      "character_name": "－",
+      "character_name": "未標示",
       "rarity": "N",
       "outfit_name": "ピンクリボンつきフリルシャツ",
       "outfit_name_original": "ピンクリボンつきフリルシャツ",
@@ -62,11 +62,11 @@
       "attribute": "cute",
       "_image_file": "01-04.webp",
       "_source_path": "01-04",
-      "brand": null
+      "brand": "無品牌"
     },
     {
       "card_code": "01-05_N",
-      "character_name": "－",
+      "character_name": "未標示",
       "rarity": "N",
       "outfit_name": "ミントシフォントップス",
       "outfit_name_original": "ミントシフォントップス",
@@ -74,11 +74,11 @@
       "attribute": "cute",
       "_image_file": "01-05.webp",
       "_source_path": "01-05",
-      "brand": null
+      "brand": "無品牌"
     },
     {
       "card_code": "01-06_N",
-      "character_name": "－",
+      "character_name": "未標示",
       "rarity": "N",
       "outfit_name": "ピンクステージベスト",
       "outfit_name_original": "ピンクステージベスト",
@@ -86,7 +86,7 @@
       "attribute": "cute",
       "_image_file": "01-06.webp",
       "_source_path": "01-06",
-      "brand": null
+      "brand": "無品牌"
     },
     {
       "card_code": "01-07_PR",
@@ -114,7 +114,7 @@
     },
     {
       "card_code": "01-09_N",
-      "character_name": "－",
+      "character_name": "未標示",
       "rarity": "N",
       "outfit_name": "ラベンダーフリルスカート",
       "outfit_name_original": "ラベンダーフリルスカート",
@@ -122,11 +122,11 @@
       "attribute": "cute",
       "_image_file": "01-09.webp",
       "_source_path": "01-09",
-      "brand": null
+      "brand": "無品牌"
     },
     {
       "card_code": "01-10_N",
-      "character_name": "－",
+      "character_name": "未標示",
       "rarity": "N",
       "outfit_name": "ピンクギャザーフレアスカート",
       "outfit_name_original": "ピンクギャザーフレアスカート",
@@ -134,11 +134,11 @@
       "attribute": "cute",
       "_image_file": "01-10.webp",
       "_source_path": "01-10",
-      "brand": null
+      "brand": "無品牌"
     },
     {
       "card_code": "01-11_N",
-      "character_name": "－",
+      "character_name": "未標示",
       "rarity": "N",
       "outfit_name": "花柄ショートパンツ",
       "outfit_name_original": "花柄ショートパンツ",
@@ -146,11 +146,11 @@
       "attribute": "cute",
       "_image_file": "01-11.webp",
       "_source_path": "01-11",
-      "brand": null
+      "brand": "無品牌"
     },
     {
       "card_code": "01-12_N",
-      "character_name": "－",
+      "character_name": "未標示",
       "rarity": "N",
       "outfit_name": "ピンクステージスカート",
       "outfit_name_original": "ピンクステージスカート",
@@ -158,7 +158,7 @@
       "attribute": "cute",
       "_image_file": "01-12.webp",
       "_source_path": "01-12",
-      "brand": null
+      "brand": "無品牌"
     },
     {
       "card_code": "01-13_R",
@@ -198,7 +198,7 @@
     },
     {
       "card_code": "01-16_N",
-      "character_name": "－",
+      "character_name": "未標示",
       "rarity": "N",
       "outfit_name": "イエロー編み上げブーツ",
       "outfit_name_original": "イエロー編み上げブーツ",
@@ -206,11 +206,11 @@
       "attribute": "cute",
       "_image_file": "01-16.webp",
       "_source_path": "01-16",
-      "brand": null
+      "brand": "無品牌"
     },
     {
       "card_code": "01-17_N",
-      "character_name": "－",
+      "character_name": "未標示",
       "rarity": "N",
       "outfit_name": "折り返しピンクショートブーツ",
       "outfit_name_original": "折り返しピンクショートブーツ",
@@ -218,11 +218,11 @@
       "attribute": "cute",
       "_image_file": "01-17.webp",
       "_source_path": "01-17",
-      "brand": null
+      "brand": "無品牌"
     },
     {
       "card_code": "01-18_N",
-      "character_name": "－",
+      "character_name": "未標示",
       "rarity": "N",
       "outfit_name": "ピンクステージシューズ",
       "outfit_name_original": "ピンクステージシューズ",
@@ -230,7 +230,7 @@
       "attribute": "cute",
       "_image_file": "01-18.webp",
       "_source_path": "01-18",
-      "brand": null
+      "brand": "無品牌"
     },
     {
       "card_code": "01-19_PR",
@@ -258,7 +258,7 @@
     },
     {
       "card_code": "01-21_N",
-      "character_name": "－",
+      "character_name": "未標示",
       "rarity": "N",
       "outfit_name": "ブラックストライプジャケット",
       "outfit_name_original": "ブラックストライプジャケット",
@@ -266,11 +266,11 @@
       "attribute": "cool",
       "_image_file": "01-21.webp",
       "_source_path": "01-21",
-      "brand": null
+      "brand": "無品牌"
     },
     {
       "card_code": "01-22_N",
-      "character_name": "－",
+      "character_name": "未標示",
       "rarity": "N",
       "outfit_name": "レインボープリントシャツ",
       "outfit_name_original": "レインボープリントシャツ",
@@ -278,11 +278,11 @@
       "attribute": "cool",
       "_image_file": "01-22.webp",
       "_source_path": "01-22",
-      "brand": null
+      "brand": "無品牌"
     },
     {
       "card_code": "01-23_N",
-      "character_name": "－",
+      "character_name": "未標示",
       "rarity": "N",
       "outfit_name": "ブルーステージブラウス",
       "outfit_name_original": "ブルーステージブラウス",
@@ -290,7 +290,7 @@
       "attribute": "cool",
       "_image_file": "01-23.webp",
       "_source_path": "01-23",
-      "brand": null
+      "brand": "無品牌"
     },
     {
       "card_code": "01-24_PR",
@@ -318,7 +318,7 @@
     },
     {
       "card_code": "01-26_N",
-      "character_name": "－",
+      "character_name": "未標示",
       "rarity": "N",
       "outfit_name": "ダイヤモンドチェックスカート",
       "outfit_name_original": "ダイヤモンドチェックスカート",
@@ -326,11 +326,11 @@
       "attribute": "cool",
       "_image_file": "01-26.webp",
       "_source_path": "01-26",
-      "brand": null
+      "brand": "無品牌"
     },
     {
       "card_code": "01-27_N",
-      "character_name": "－",
+      "character_name": "未標示",
       "rarity": "N",
       "outfit_name": "ブラックスキニーパンツ",
       "outfit_name_original": "ブラックスキニーパンツ",
@@ -338,11 +338,11 @@
       "attribute": "cool",
       "_image_file": "01-27.webp",
       "_source_path": "01-27",
-      "brand": null
+      "brand": "無品牌"
     },
     {
       "card_code": "01-28_N",
-      "character_name": "－",
+      "character_name": "未標示",
       "rarity": "N",
       "outfit_name": "ブルーステージスカート",
       "outfit_name_original": "ブルーステージスカート",
@@ -350,7 +350,7 @@
       "attribute": "cool",
       "_image_file": "01-28.webp",
       "_source_path": "01-28",
-      "brand": null
+      "brand": "無品牌"
     },
     {
       "card_code": "01-29_R",
@@ -390,7 +390,7 @@
     },
     {
       "card_code": "01-32_N",
-      "character_name": "－",
+      "character_name": "未標示",
       "rarity": "N",
       "outfit_name": "ブルーニーハイブーツ",
       "outfit_name_original": "ブルーニーハイブーツ",
@@ -398,11 +398,11 @@
       "attribute": "cool",
       "_image_file": "01-32.webp",
       "_source_path": "01-32",
-      "brand": null
+      "brand": "無品牌"
     },
     {
       "card_code": "01-33_N",
-      "character_name": "－",
+      "character_name": "未標示",
       "rarity": "N",
       "outfit_name": "ブルーストラップシューズ",
       "outfit_name_original": "ブルーストラップシューズ",
@@ -410,11 +410,11 @@
       "attribute": "cool",
       "_image_file": "01-33.webp",
       "_source_path": "01-33",
-      "brand": null
+      "brand": "無品牌"
     },
     {
       "card_code": "01-34_N",
-      "character_name": "－",
+      "character_name": "未標示",
       "rarity": "N",
       "outfit_name": "ブルーステージブーツ",
       "outfit_name_original": "ブルーステージブーツ",
@@ -422,7 +422,7 @@
       "attribute": "cool",
       "_image_file": "01-34.webp",
       "_source_path": "01-34",
-      "brand": null
+      "brand": "無品牌"
     },
     {
       "card_code": "01-35_R",
@@ -438,7 +438,7 @@
     },
     {
       "card_code": "01-36_N",
-      "character_name": "－",
+      "character_name": "未標示",
       "rarity": "N",
       "outfit_name": "プッチがらシャイニングトップス",
       "outfit_name_original": "プッチがらシャイニングトップス",
@@ -446,11 +446,11 @@
       "attribute": "sexy",
       "_image_file": "01-36.webp",
       "_source_path": "01-36",
-      "brand": null
+      "brand": "無品牌"
     },
     {
       "card_code": "01-37_N",
-      "character_name": "－",
+      "character_name": "未標示",
       "rarity": "N",
       "outfit_name": "セクシーロゴチューブトップ",
       "outfit_name_original": "セクシーロゴチューブトップ",
@@ -458,11 +458,11 @@
       "attribute": "sexy",
       "_image_file": "01-37.webp",
       "_source_path": "01-37",
-      "brand": null
+      "brand": "無品牌"
     },
     {
       "card_code": "01-38_N",
-      "character_name": "－",
+      "character_name": "未標示",
       "rarity": "N",
       "outfit_name": "パープルステージトップス",
       "outfit_name_original": "パープルステージトップス",
@@ -470,7 +470,7 @@
       "attribute": "sexy",
       "_image_file": "01-38.webp",
       "_source_path": "01-38",
-      "brand": null
+      "brand": "無品牌"
     },
     {
       "card_code": "01-39_R",
@@ -486,7 +486,7 @@
     },
     {
       "card_code": "01-40_N",
-      "character_name": "－",
+      "character_name": "未標示",
       "rarity": "N",
       "outfit_name": "ブラックウォッシュデニムミニ",
       "outfit_name_original": "ブラックウォッシュデニムミニ",
@@ -494,11 +494,11 @@
       "attribute": "sexy",
       "_image_file": "01-40.webp",
       "_source_path": "01-40",
-      "brand": null
+      "brand": "無品牌"
     },
     {
       "card_code": "01-41_N",
-      "character_name": "－",
+      "character_name": "未標示",
       "rarity": "N",
       "outfit_name": "ベルトつきレザースカート",
       "outfit_name_original": "ベルトつきレザースカート",
@@ -506,11 +506,11 @@
       "attribute": "sexy",
       "_image_file": "01-41.webp",
       "_source_path": "01-41",
-      "brand": null
+      "brand": "無品牌"
     },
     {
       "card_code": "01-42_N",
-      "character_name": "－",
+      "character_name": "未標示",
       "rarity": "N",
       "outfit_name": "パープルステージスカート",
       "outfit_name_original": "パープルステージスカート",
@@ -518,7 +518,7 @@
       "attribute": "sexy",
       "_image_file": "01-42.webp",
       "_source_path": "01-42",
-      "brand": null
+      "brand": "無品牌"
     },
     {
       "card_code": "01-43_R",
@@ -558,7 +558,7 @@
     },
     {
       "card_code": "01-46_N",
-      "character_name": "－",
+      "character_name": "未標示",
       "rarity": "N",
       "outfit_name": "サイハイレザーブーツ",
       "outfit_name_original": "サイハイレザーブーツ",
@@ -566,7 +566,7 @@
       "attribute": "sexy",
       "_image_file": "01-46.webp",
       "_source_path": "01-46",
-      "brand": null
+      "brand": "無品牌"
     },
     {
       "card_code": "01-47_R",
@@ -582,7 +582,7 @@
     },
     {
       "card_code": "01-48_N",
-      "character_name": "－",
+      "character_name": "未標示",
       "rarity": "N",
       "outfit_name": "パープルステージニーハイパンプス",
       "outfit_name_original": "パープルステージニーハイパンプス",
@@ -590,11 +590,11 @@
       "attribute": "sexy",
       "_image_file": "01-48.webp",
       "_source_path": "01-48",
-      "brand": null
+      "brand": "無品牌"
     },
     {
       "card_code": "01-49_R",
-      "character_name": "－",
+      "character_name": "未標示",
       "rarity": "R",
       "outfit_name": "ブラックシフォンカチューシャ",
       "outfit_name_original": "ブラックシフォンカチューシャ",
@@ -602,11 +602,11 @@
       "attribute": "cool",
       "_image_file": "01-49.webp",
       "_source_path": "01-49",
-      "brand": null
+      "brand": "無品牌"
     },
     {
       "card_code": "01-50_R",
-      "character_name": "－",
+      "character_name": "未標示",
       "rarity": "R",
       "outfit_name": "天の川コズミックカチューシャ",
       "outfit_name_original": "天の川コズミックカチューシャ",
@@ -614,11 +614,11 @@
       "attribute": "cool",
       "_image_file": "01-50.webp",
       "_source_path": "01-50",
-      "brand": null
+      "brand": "無品牌"
     },
     {
       "card_code": "01-51_R",
-      "character_name": "－",
+      "character_name": "未標示",
       "rarity": "R",
       "outfit_name": "オーロラキスリボン",
       "outfit_name_original": "オーロラキスリボン",
@@ -626,11 +626,11 @@
       "attribute": "cute",
       "_image_file": "01-51.webp",
       "_source_path": "01-51",
-      "brand": null
+      "brand": "無品牌"
     },
     {
       "card_code": "01-52_R",
-      "character_name": "－",
+      "character_name": "未標示",
       "rarity": "R",
       "outfit_name": "ジュエルつきパープルリボン",
       "outfit_name_original": "ジュエルつきパープルリボン",
@@ -638,7 +638,7 @@
       "attribute": "cute",
       "_image_file": "01-52.webp",
       "_source_path": "01-52",
-      "brand": null
+      "brand": "無品牌"
     }
   ]
 }

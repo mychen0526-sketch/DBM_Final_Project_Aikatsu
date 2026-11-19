@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../../app/AuthContext'
-import type { CardInstance, CardExchangeStatus } from '@yuto-aikatsu/shared'
+import type { CardAttribute, CardInstance, CardExchangeStatus } from '@yuto-aikatsu/shared'
 import { fetchMyCards } from '../../services/api/draw-results'
 import { Link } from 'react-router-dom'
 import { CollectionCard } from '../../components/cards/CollectionCard'
+import { ATTRIBUTE_META, CORE_ATTRIBUTES } from '../../styles/siteTheme'
+import { ApiError } from '../../services/api/client'
 import './my-cards.css'
+import './catalog.css'
 
-type SeriesFilter = 'all' | string
+type SeriesFilter = 'all' | number
 type StatusFilter = 'all' | CardExchangeStatus
 
 const STATUS_OPTIONS: { value: StatusFilter; label: string }[] = [
@@ -24,46 +27,103 @@ export function MyCardsPage() {
   const [attempt, setAttempt] = useState(0)
   const [seriesFilter, setSeriesFilter] = useState<SeriesFilter>('all')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
+  const [characterFilter, setCharacterFilter] = useState('')
+  const [rarityFilter, setRarityFilter] = useState('')
+  const [partFilter, setPartFilter] = useState('')
+  const [attributeFilter, setAttributeFilter] = useState('')
+  const [brandFilter, setBrandFilter] = useState('')
 
   useEffect(() => {
     const controller = new AbortController()
-    setLoading(true); setError(''); setCards([]); setSeriesFilter('all'); setStatusFilter('all')
-    fetchMyCards(controller.signal).then(data => { if (!controller.signal.aborted) setCards(data.cards) })
-      .catch((err: unknown) => { if (!controller.signal.aborted) setError(err instanceof Error ? err.message : '無法載入卡片') })
-      .finally(() => { if (!controller.signal.aborted) setLoading(false) })
+    setLoading(true)
+    setError('')
+    setCards([])
+    setSeriesFilter('all')
+    setStatusFilter('all')
+    setCharacterFilter('')
+    setRarityFilter('')
+    setPartFilter('')
+    setAttributeFilter('')
+    setBrandFilter('')
+
+    fetchMyCards(controller.signal)
+      .then((data) => {
+        if (!controller.signal.aborted) setCards(data.cards)
+      })
+      .catch((err: unknown) => {
+        if (!controller.signal.aborted) {
+          setError(
+            err instanceof ApiError
+              ? err.message
+              : err instanceof Error
+                ? err.message
+                : '無法載入卡片',
+          )
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false)
+      })
+
     return () => controller.abort()
   }, [member?.id, attempt])
-  const seriesOptions = useMemo(() => [{ value: 'all', label: '全部卡片' },
-    ...[...new Set(cards.map(card => card.series_number))].sort((a, b) => a - b).map(value => ({ value: String(value), label: `第 ${value} 彈` })),
-  ], [cards])
 
-  const filtered = useMemo(() => {
-    return cards.filter((card) => {
-      const seriesOk =
-        seriesFilter === 'all' ||
-        String(card.series_number) === seriesFilter
-      const statusOk =
-        statusFilter === 'all' || card.exchange_status === statusFilter
-      return seriesOk && statusOk
-    })
-  }, [seriesFilter, statusFilter, cards])
+  const seriesNumbers = useMemo(
+    () => [...new Set(cards.map((card) => card.series_number))].sort((a, b) => a - b),
+    [cards],
+  )
+
+  function seriesLabel(seriesNumber: number) {
+    const match = cards.find((card) => card.series_number === seriesNumber)
+    return match?.series_description?.trim() || `第 ${seriesNumber} 彈`
+  }
+
+  function seriesCardCount(seriesNumber: number) {
+    return cards.filter((card) => card.series_number === seriesNumber).length
+  }
+
+  const filterOptions = useMemo(() => ({
+    characters: [...new Set(cards.map((card) => card.character_name))]
+      .sort((a, b) => a.localeCompare(b, 'zh-Hant')),
+    rarities: [...new Set(cards.map((card) => card.rarity))].sort(),
+    parts: [...new Set(cards.map((card) => card.part))]
+      .sort((a, b) => a.localeCompare(b, 'zh-Hant')),
+    attributes: CORE_ATTRIBUTES.filter((attr) =>
+      cards.some((card) => card.attribute === attr),
+    ),
+    brands: [...new Set(cards.map((card) => card.brand).filter(Boolean))]
+      .sort((a, b) => a.localeCompare(b, 'zh-Hant')),
+  }), [cards])
+
+  const filtered = useMemo(() => cards.filter((card) => (
+    (seriesFilter === 'all' || card.series_number === seriesFilter) &&
+    (statusFilter === 'all' || card.exchange_status === statusFilter) &&
+    (!characterFilter || card.character_name === characterFilter) &&
+    (!rarityFilter || card.rarity === rarityFilter) &&
+    (!partFilter || card.part === partFilter) &&
+    (!attributeFilter || card.attribute === attributeFilter) &&
+    (!brandFilter || card.brand === brandFilter)
+  )), [cards, seriesFilter, statusFilter, characterFilter, rarityFilter, partFilter, attributeFilter, brandFilter])
+
+  const hasFilters = seriesFilter !== 'all' || statusFilter !== 'all' ||
+    characterFilter !== '' || rarityFilter !== '' || partFilter !== '' ||
+    attributeFilter !== '' || brandFilter !== ''
+
+  function clearFilters() {
+    setSeriesFilter('all')
+    setStatusFilter('all')
+    setCharacterFilter('')
+    setRarityFilter('')
+    setPartFilter('')
+    setAttributeFilter('')
+    setBrandFilter('')
+  }
 
   const stats = useMemo(() => {
-    const available = cards.filter(
-      (c) => c.exchange_status === 'Available',
-    ).length
-    const locked = cards.filter(
-      (c) => c.exchange_status === 'Locked',
-    ).length
-    const exchanged = cards.filter(
-      (c) => c.exchange_status === 'Exchanged',
-    ).length
-    return {
-      total: cards.length,
-      available,
-      locked,
-      exchanged,
-    }
+    const available = cards.filter((c) => c.exchange_status === 'Available').length
+    const locked = cards.filter((c) => c.exchange_status === 'Locked').length
+    const exchanged = cards.filter((c) => c.exchange_status === 'Exchanged').length
+    return { total: cards.length, available, locked, exchanged }
   }, [cards])
 
   const duplicates = useMemo(() => {
@@ -81,116 +141,226 @@ export function MyCardsPage() {
       <div className="sectiontop">
         <div>
           <h2>我的卡片收藏</h2>
-          <p>每張實體卡皆有獨立 ID；已鎖定／已交換卡片不可再次交換。</p>
+          <p>依彈數、屬性、品牌、角色、稀有度、部位與交換狀態查詢持有卡片。</p>
         </div>
         <Link className="btn soft" to="/exchange">
           去交換廣場 ↗
         </Link>
       </div>
 
-      {loading ? <div className="empty" role="status">載入卡片中…</div> : error ? <div className="info" role="alert">
-        <p>{error}</p><button type="button" className="btn soft" onClick={() => setAttempt(n => n + 1)}>重新載入</button>
-      </div> : <>
-      <div className="cards-summary">
-        <div className="cards-summary-item">
-          <small>持有總數</small>
-          <strong>{stats.total}</strong>
+      {loading ? (
+        <div className="empty" role="status">載入卡片中…</div>
+      ) : error ? (
+        <div className="info" role="alert">
+          <p>{error}</p>
+          <button type="button" className="btn soft" onClick={() => setAttempt((n) => n + 1)}>
+            重新載入
+          </button>
         </div>
-        <div className="cards-summary-item">
-          <small>可交換</small>
-          <strong>{stats.available}</strong>
-        </div>
-        <div className="cards-summary-item">
-          <small>已鎖定</small>
-          <strong>{stats.locked}</strong>
-        </div>
-        <div className="cards-summary-item">
-          <small>已交換取得</small>
-          <strong>{stats.exchanged}</strong>
-        </div>
-      </div>
-
-      <div className="category-panel">
-        <div className="category-label">🌷 按彈數分類</div>
-        <div className="category-row">
-          {seriesOptions.map((opt) => (
-            <button
-              key={opt.value}
-              type="button"
-              className={`catbtn ${seriesFilter === opt.value ? 'selected' : ''}`}
-              onClick={() => setSeriesFilter(opt.value)}
-            >
-              {opt.label}
-            </button>
-          ))}
-        </div>
-        <div className="category-label" style={{ marginTop: 12 }}>
-          ✨ 按狀態分類
-        </div>
-        <div className="category-row">
-          {STATUS_OPTIONS.map((opt) => (
-            <button
-              key={opt.value}
-              type="button"
-              className={`catbtn ${statusFilter === opt.value ? 'selected' : ''}`}
-              onClick={() => setStatusFilter(opt.value)}
-            >
-              {opt.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {duplicates.length > 0 ? (
-        <div className="dup-panel">
-          <h3>同款式數量（依目前篩選）</h3>
-          <div className="dup-chips">
-            {duplicates.map((item) => (
-              <span key={item.catalog_id} className="dup-chip">
-                {item.name} × {item.count}
-              </span>
-            ))}
+      ) : (
+        <>
+          <div className="cards-summary">
+            <div className="cards-summary-item">
+              <small>持有總數</small>
+              <strong>{stats.total}</strong>
+            </div>
+            <div className="cards-summary-item">
+              <small>可交換</small>
+              <strong>{stats.available}</strong>
+            </div>
+            <div className="cards-summary-item">
+              <small>已鎖定</small>
+              <strong>{stats.locked}</strong>
+            </div>
+            <div className="cards-summary-item">
+              <small>已交換取得</small>
+              <strong>{stats.exchanged}</strong>
+            </div>
           </div>
-        </div>
-      ) : null}
 
-      <div className="collection">
-        {filtered.length === 0 ? (
-          <div className="empty" style={{ gridColumn: '1 / -1' }}>
-            這個分類目前沒有卡片 ♡
+          <div className="category-panel">
+            <div className="category-label">選擇卡片系列</div>
+            <div className="category-row">
+              <button
+                type="button"
+                className={`catbtn ${seriesFilter === 'all' ? 'selected' : ''}`}
+                aria-pressed={seriesFilter === 'all'}
+                onClick={() => setSeriesFilter('all')}
+              >
+                全部彈數
+              </button>
+              {seriesNumbers.map((seriesNumber) => (
+                <button
+                  key={seriesNumber}
+                  type="button"
+                  className={`catbtn ${seriesFilter === seriesNumber ? 'selected' : ''}`}
+                  aria-pressed={seriesFilter === seriesNumber}
+                  onClick={() => setSeriesFilter(seriesNumber)}
+                >
+                  {seriesLabel(seriesNumber)} · {seriesCardCount(seriesNumber)} 張
+                </button>
+              ))}
+            </div>
+
+            <div className="catalog-filter-grid my-cards-filter-grid">
+              <label className="catalog-filter" htmlFor="my-cards-attribute">
+                <span>屬性</span>
+                <select
+                  id="my-cards-attribute"
+                  className="field"
+                  value={attributeFilter}
+                  onChange={(event) => setAttributeFilter(event.target.value)}
+                >
+                  <option value="">全部屬性</option>
+                  {filterOptions.attributes.map((attribute) => (
+                    <option key={attribute} value={attribute}>
+                      {ATTRIBUTE_META[attribute as CardAttribute].label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="catalog-filter" htmlFor="my-cards-brand">
+                <span>品牌</span>
+                <select
+                  id="my-cards-brand"
+                  className="field"
+                  value={brandFilter}
+                  onChange={(event) => setBrandFilter(event.target.value)}
+                >
+                  <option value="">全部品牌</option>
+                  {filterOptions.brands.map((brand) => (
+                    <option key={brand} value={brand}>{brand}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="catalog-filter" htmlFor="my-cards-character">
+                <span>角色</span>
+                <select
+                  id="my-cards-character"
+                  className="field"
+                  value={characterFilter}
+                  onChange={(event) => setCharacterFilter(event.target.value)}
+                >
+                  <option value="">全部角色</option>
+                  {filterOptions.characters.map((character) => (
+                    <option key={character} value={character}>{character}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="catalog-filter" htmlFor="my-cards-rarity">
+                <span>稀有度</span>
+                <select
+                  id="my-cards-rarity"
+                  className="field"
+                  value={rarityFilter}
+                  onChange={(event) => setRarityFilter(event.target.value)}
+                >
+                  <option value="">全部稀有度</option>
+                  {filterOptions.rarities.map((rarity) => (
+                    <option key={rarity} value={rarity}>{rarity}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="catalog-filter" htmlFor="my-cards-part">
+                <span>部位</span>
+                <select
+                  id="my-cards-part"
+                  className="field"
+                  value={partFilter}
+                  onChange={(event) => setPartFilter(event.target.value)}
+                >
+                  <option value="">全部部位</option>
+                  {filterOptions.parts.map((part) => (
+                    <option key={part} value={part}>{part}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="catalog-filter" htmlFor="my-cards-status">
+                <span>狀態</span>
+                <select
+                  id="my-cards-status"
+                  className="field"
+                  value={statusFilter}
+                  onChange={(event) => setStatusFilter(event.target.value as StatusFilter)}
+                >
+                  {STATUS_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>{opt.label}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
+            <div className="catalog-filter-footer">
+              <p className="micro-note" role="status" aria-live="polite" aria-atomic="true">
+                顯示 {filtered.length} / {cards.length} 張卡片
+              </p>
+              <button
+                type="button"
+                className="btn soft catalog-clear-filters"
+                disabled={!hasFilters}
+                onClick={clearFilters}
+              >
+                清除篩選
+              </button>
+            </div>
           </div>
-        ) : (
-          filtered.map((card) => (
-            <CollectionCard
-              key={card.id}
-              id={card.id}
-              name={card.name}
-              imageUrl={card.image_url}
-              cardCode={card.card_code}
-              rarity={card.rarity}
-              seriesNumber={card.series_number}
-              exchangeStatus={card.exchange_status}
-              catalogId={card.catalog_id}
-            />
-          ))
-        )}
-      </div>
 
-      <div className="sectiontop">
-        <h2>卡片狀態說明</h2>
-      </div>
-      <div className="info">
-        🟢 <b>可交換：</b>原始抽得、未出貨、未鎖定的卡片。
-        <br />
-        🟠 <b>交換鎖定：</b>正在正式交換申請中，不能再用於另一筆交換。
-        <br />
-        🟣 <b>已交換：</b>透過交換取得的卡片不可再次交換。
-        <br />
-        <span className="note">
-          此處顯示已發布結果中的持有卡片；能否交換仍須符合交換期間、所有權與出貨規則。
-        </span>
-      </div>
-      </>}
+          {duplicates.length > 0 ? (
+            <div className="dup-panel">
+              <h3>同款式數量（依目前篩選）</h3>
+              <div className="dup-chips">
+                {duplicates.map((item) => (
+                  <span key={item.catalog_id} className="dup-chip">
+                    {item.name} × {item.count}
+                  </span>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
+          <div className="collection">
+            {filtered.length === 0 ? (
+              <div className="empty" style={{ gridColumn: '1 / -1' }}>
+                {cards.length === 0
+                  ? '尚未持有已發布的卡片'
+                  : '沒有符合目前篩選條件的卡片，請調整條件。'}
+              </div>
+            ) : (
+              filtered.map((card) => (
+                <CollectionCard
+                  key={card.id}
+                  id={card.id}
+                  name={card.name}
+                  imageUrl={card.image_url}
+                  cardCode={card.card_code}
+                  rarity={card.rarity}
+                  attribute={card.attribute}
+                  brand={card.brand}
+                  seriesNumber={card.series_number}
+                  seriesLabel={card.series_description}
+                  exchangeStatus={card.exchange_status}
+                  catalogId={card.catalog_id}
+                />
+              ))
+            )}
+          </div>
+
+          <div className="sectiontop">
+            <h2>卡片狀態說明</h2>
+          </div>
+          <div className="info">
+            🟢 <b>可交換：</b>原始抽得、未出貨、未鎖定的卡片。
+            <br />
+            🟠 <b>交換鎖定：</b>正在正式交換申請中，不能再用於另一筆交換。
+            <br />
+            🟣 <b>已交換：</b>透過交換取得的卡片不可再次交換。
+            <br />
+            <span className="note">
+              此處顯示已發布結果中的持有卡片；能否交換仍須符合交換期間、所有權與出貨規則。
+            </span>
+          </div>
+        </>
+      )}
     </section>
   )
 }

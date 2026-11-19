@@ -13,6 +13,8 @@ export interface CatalogCard {
   part: string
   /** 屬性；尚未回填的舊資料可為 null。 */
   attribute: CardAttribute | null
+  /** 品牌。沒有官方品牌時為「無品牌」，不可為空。 */
+  brand: string
   image_url: string | null
   source_url: string | null
 }

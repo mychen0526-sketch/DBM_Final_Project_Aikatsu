@@ -19,8 +19,8 @@ try {
     ids.push(row.series_id)
   }
   for (let n = 0; n < 2; n++) {
-    await sql`INSERT INTO card_catalog(series_id,character_name,rarity,outfit_name,part)
-      VALUES(${ids[1]},${`series_test_${tag}`},'N','測試服裝','上衣')`
+    await sql`INSERT INTO card_catalog(series_id,character_name,rarity,outfit_name,part,brand)
+      VALUES(${ids[1]},${`series_test_${tag}`},'N','測試服裝','上衣','無品牌')`
   }
   const response = await fetch(`${base}/api/card-series`)
   assert.equal(response.status, 200)

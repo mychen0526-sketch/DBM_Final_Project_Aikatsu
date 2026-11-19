@@ -8,6 +8,7 @@ interface CatalogCardProps {
   name: string
   rarity: string
   attribute?: CardAttribute | null
+  brand?: string
   imageUrl?: string | null
   sourceUrl?: string | null
   seriesNumber: number
@@ -23,6 +24,7 @@ export function CatalogCard({
   name,
   rarity,
   attribute,
+  brand,
   imageUrl,
   sourceUrl,
   seriesNumber,
@@ -59,11 +61,13 @@ export function CatalogCard({
       <small>
         卡面 {catalogId} · {seriesText}
         {attributeLabel ? ` · ${attributeLabel}` : ''}
+        {brand ? ` · ${brand}` : ''}
         {characterName ? ` · ${characterName}` : ''}
         {part ? ` · ${part}` : ''}
       </small>
       <div className="catalog-card-footer">
         <span className="chip catalogchip">📖 圖鑑款式</span>
+        {brand ? <span className="chip catalogchip">{brand}</span> : null}
         {attribute ? (
           <span className={`chip catalog-attr catalog-attr-${attribute}`}>
             {ATTRIBUTE_META[attribute].label}

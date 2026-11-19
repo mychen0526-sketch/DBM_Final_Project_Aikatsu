@@ -1,7 +1,8 @@
 import { useState } from 'react'
+import type { CardAttribute, CardExchangeStatus } from '@yuto-aikatsu/shared'
 import type { CardArtColor } from '../../mocks/cards'
-import type { CardExchangeStatus } from '@yuto-aikatsu/shared'
 import { EXCHANGE_STATUS_LABEL } from '../../mocks/cards'
+import { ATTRIBUTE_META } from '../../styles/siteTheme'
 
 interface CollectionCardProps {
   id: string
@@ -10,8 +11,11 @@ interface CollectionCardProps {
   imageUrl?: string | null
   cardCode?: string | null
   rarity: string
+  attribute?: CardAttribute | null
+  brand?: string
   color?: CardArtColor
   seriesNumber: number
+  seriesLabel?: string | null
   exchangeStatus: CardExchangeStatus
   catalogId?: string
 }
@@ -23,8 +27,11 @@ export function CollectionCard({
   imageUrl,
   cardCode,
   rarity,
+  attribute,
+  brand,
   color = '',
   seriesNumber,
+  seriesLabel,
   exchangeStatus,
   catalogId,
 }: CollectionCardProps) {
@@ -35,21 +42,41 @@ export function CollectionCard({
       : exchangeStatus === 'Exchanged'
         ? 'chip exchanged'
         : 'chip'
+  const seriesText = seriesLabel?.trim() || `第 ${seriesNumber} 彈`
 
   return (
     <article className="collection-card">
-      <div className={`cardart owned-card-art ${color}`.trim()}>
-        {imageUrl && failedImage !== imageUrl ? <img className="owned-card-image" src={imageUrl} alt={name} loading="lazy" onError={() => setFailedImage(imageUrl)} /> : <span aria-hidden>{emoji}</span>}
+      <div className={`cardart owned-card-art${imageUrl && failedImage !== imageUrl ? ' has-image' : ''} ${color}`.trim()}>
+        {imageUrl && failedImage !== imageUrl ? (
+          <img
+            className="owned-card-image"
+            src={imageUrl}
+            alt={name}
+            loading="lazy"
+            onError={() => setFailedImage(imageUrl)}
+          />
+        ) : (
+          <span aria-hidden>{emoji}</span>
+        )}
         <em>{rarity}</em>
       </div>
       <strong>{name}</strong>
-      {cardCode && <small>官方卡號 {cardCode}</small>}
+      {cardCode ? <small>官方卡號 {cardCode}</small> : null}
       <small>
         實體編號 {id}
-        {catalogId ? ` · 卡面 ${catalogId}` : ''} · 第 {seriesNumber} 彈
+        {catalogId ? ` · 卡面 ${catalogId}` : ''} · {seriesText}
+        {attribute ? ` · ${ATTRIBUTE_META[attribute].labelEn}` : ''}
+        {brand ? ` · ${brand}` : ''}
       </small>
-      <br />
-      <span className={chipClass}>{EXCHANGE_STATUS_LABEL[exchangeStatus]}</span>
+      <div className="catalog-card-footer">
+        <span className={chipClass}>{EXCHANGE_STATUS_LABEL[exchangeStatus]}</span>
+        {brand ? <span className="chip catalogchip">{brand}</span> : null}
+        {attribute ? (
+          <span className={`chip catalog-attr catalog-attr-${attribute}`}>
+            {ATTRIBUTE_META[attribute].label}
+          </span>
+        ) : null}
+      </div>
     </article>
   )
 }

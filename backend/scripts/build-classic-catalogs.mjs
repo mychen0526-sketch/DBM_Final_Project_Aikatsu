@@ -10,25 +10,25 @@ const SEASONS = [
   {
     productId: '215001',
     seriesNo: '2',
-    seriesLabelJa: '第1弾',
-    description: '初代アイカツ！｜2012 第1弾',
-    demoDescription: '初代アイカツ！｜2012 第1弾',
+    seriesLabelJa: '第1彈',
+    description: '初代アイカツ！｜2012 第1彈',
+    demoDescription: '初代アイカツ！｜2012 第1彈',
     expected: 52,
   },
   {
     productId: '215007',
     seriesNo: '3',
-    seriesLabelJa: '2014シリーズ第1弾',
-    description: '初代アイカツ！｜2014シリーズ第1弾',
-    demoDescription: '初代アイカツ！｜2014シリーズ第1弾',
+    seriesLabelJa: '2014シリーズ第1彈',
+    description: '初代アイカツ！｜2014シリーズ第1彈',
+    demoDescription: '初代アイカツ！｜2014シリーズ第1彈',
     expected: 64,
   },
   {
     productId: '215019',
     seriesNo: '4',
-    seriesLabelJa: '2016シリーズ第1弾',
-    description: '初代アイカツ！｜2016シリーズ第1弾',
-    demoDescription: '初代アイカツ！｜2016シリーズ第1弾',
+    seriesLabelJa: '2016シリーズ第1彈',
+    description: '初代アイカツ！｜2016シリーズ第1彈',
+    demoDescription: '初代アイカツ！｜2016シリーズ第1彈',
     expected: 76,
   },
 ]
@@ -116,7 +116,7 @@ function parseSeasonHtml(html) {
     const part = PART[partJa] ?? partJa
     // 褲子：名稱含パンツ且部位為裙子時改標
     const finalPart = part === '裙子' && /パンツ/.test(outfit) ? '褲子' : part
-    const character = BRAND_CHARACTER[brand] || '－'
+    const character = BRAND_CHARACTER[brand] || '未標示'
     const cardCode = `${rawCode}_${rarity}`
 
     cards.push({
@@ -127,7 +127,7 @@ function parseSeasonHtml(html) {
       outfit_name_original: outfit,
       part: finalPart,
       attribute: attribute ?? inferAccessoryAttribute(outfit, brand),
-      brand: brand || null,
+      brand: brand || '無品牌',
       source_card_id: rawCode,
     })
   }
@@ -191,7 +191,7 @@ async function buildOne(season) {
       total_cards_in_source: cards.length,
       included_cards: cards.length,
       product_id: season.productId,
-      note: '初代機台卡面佔位資料；角色依品牌常見偶像近似標示，無品牌者為「－」。屬性來自列表タイプ，飾品缺タイプ時為推斷。',
+      note: '初代機台卡面佔位資料；角色依品牌常見偶像近似標示，無品牌者為「未標示」。屬性來自列表タイプ，飾品缺タイプ時為推斷。',
     },
     series: {
       series_no: season.seriesNo,

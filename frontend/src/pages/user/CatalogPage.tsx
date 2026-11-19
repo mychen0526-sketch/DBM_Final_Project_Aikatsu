@@ -18,6 +18,7 @@ export function CatalogPage() {
   const [rarityFilter, setRarityFilter] = useState('')
   const [partFilter, setPartFilter] = useState('')
   const [attributeFilter, setAttributeFilter] = useState('')
+  const [brandFilter, setBrandFilter] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [reloadCount, setReloadCount] = useState(0)
@@ -40,6 +41,7 @@ export function CatalogPage() {
         setRarityFilter('')
         setPartFilter('')
         setAttributeFilter('')
+        setBrandFilter('')
       } catch (err) {
         if (controller.signal.aborted) return
         setError(
@@ -81,6 +83,8 @@ export function CatalogPage() {
     attributes: CORE_ATTRIBUTES.filter((attr) =>
       cards.some((card) => card.attribute === attr),
     ),
+    brands: [...new Set(cards.map((card) => card.brand).filter(Boolean))]
+      .sort((a, b) => a.localeCompare(b, 'zh-Hant')),
   }), [cards])
 
   const filtered = useMemo(() => cards.filter((card) => (
@@ -88,11 +92,12 @@ export function CatalogPage() {
     (!characterFilter || card.character_name === characterFilter) &&
     (!rarityFilter || card.rarity === rarityFilter) &&
     (!partFilter || card.part === partFilter) &&
-    (!attributeFilter || card.attribute === attributeFilter)
-  )), [cards, seriesFilter, characterFilter, rarityFilter, partFilter, attributeFilter])
+    (!attributeFilter || card.attribute === attributeFilter) &&
+    (!brandFilter || card.brand === brandFilter)
+  )), [cards, seriesFilter, characterFilter, rarityFilter, partFilter, attributeFilter, brandFilter])
 
   const hasFilters = seriesFilter !== 'all' || characterFilter !== '' ||
-    rarityFilter !== '' || partFilter !== '' || attributeFilter !== ''
+    rarityFilter !== '' || partFilter !== '' || attributeFilter !== '' || brandFilter !== ''
 
   function clearFilters() {
     setSeriesFilter('all')
@@ -100,6 +105,7 @@ export function CatalogPage() {
     setRarityFilter('')
     setPartFilter('')
     setAttributeFilter('')
+    setBrandFilter('')
   }
 
   return (
@@ -107,7 +113,7 @@ export function CatalogPage() {
       <div className="sectiontop">
         <div>
           <h2>📚 卡面圖鑑</h2>
-          <p>依彈數、屬性、角色、稀有度與部位查詢卡面種類。</p>
+          <p>依彈數、屬性、品牌、角色、稀有度與部位查詢卡面種類。</p>
         </div>
         <span className="tag">
           {loading ? '載入中…' : error ? '載入失敗' : `共 ${cards.length} 種卡面`}
@@ -154,6 +160,21 @@ export function CatalogPage() {
                 <option key={attribute} value={attribute}>
                   {ATTRIBUTE_META[attribute as CardAttribute].label}
                 </option>
+              ))}
+            </select>
+          </label>
+          <label className="catalog-filter" htmlFor="catalog-brand">
+            <span>品牌</span>
+            <select
+              id="catalog-brand"
+              className="field"
+              value={brandFilter}
+              disabled={loading || !!error}
+              onChange={(event) => setBrandFilter(event.target.value)}
+            >
+              <option value="">全部品牌</option>
+              {filterOptions.brands.map((brand) => (
+                <option key={brand} value={brand}>{brand}</option>
               ))}
             </select>
           </label>
@@ -252,6 +273,7 @@ export function CatalogPage() {
                 name={`${card.character_name}・${card.outfit_name}${card.part}`}
                 rarity={card.rarity}
                 attribute={card.attribute}
+                brand={card.brand}
                 imageUrl={card.image_url}
                 sourceUrl={card.source_url}
                 seriesNumber={card.series_number}

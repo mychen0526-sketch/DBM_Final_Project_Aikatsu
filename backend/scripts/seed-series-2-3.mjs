@@ -105,6 +105,7 @@ function fakeCards(def) {
       outfit,
       part,
       attribute: ATTRIBUTES[(i - 1) % ATTRIBUTES.length],
+      brand: '無品牌',
       // 可重現的假圖（非官方）；僅供本機 UI 預覽
       imageUrl: `https://picsum.photos/seed/${encodeURIComponent(cardCode)}/300/420`,
       sourceUrl: null,
@@ -188,10 +189,10 @@ try {
       for (const card of fakeCards(def)) {
         await tx`
           INSERT INTO card_catalog (
-            series_id, character_name, rarity, outfit_name, part, attribute,
+            series_id, character_name, rarity, outfit_name, part, attribute, brand,
             image_url, card_code, source_url
           ) VALUES (
-            ${def.seriesId}, ${card.character}, ${card.rarity}, ${card.outfit}, ${card.part}, ${card.attribute},
+            ${def.seriesId}, ${card.character}, ${card.rarity}, ${card.outfit}, ${card.part}, ${card.attribute}, ${card.brand},
             ${card.imageUrl}, ${card.cardCode}, ${card.sourceUrl}
           )
         `
