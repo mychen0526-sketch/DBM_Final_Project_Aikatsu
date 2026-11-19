@@ -3,6 +3,7 @@ import { AdminLayout } from '../layouts/AdminLayout'
 import { UserLayout } from '../layouts/UserLayout'
 import { AdminApprovalsPage } from '../pages/admin/AdminApprovalsPage'
 import { AdminBatchesPage } from '../pages/admin/AdminBatchesPage'
+import { CatalogEditorPage } from '../pages/admin/CatalogEditorPage'
 import { AdminDashboardPage } from '../pages/admin/AdminDashboardPage'
 import { AdminDrawResultsPage } from '../pages/admin/AdminDrawResultsPage'
 import { AdminMembersPage } from '../pages/admin/AdminMembersPage'
@@ -53,6 +54,7 @@ export function App() {
         <Route path="approvals" element={<AdminApprovalsPage />} />
         <Route path="members" element={<AdminMembersPage />} />
         <Route path="batches" element={<AdminBatchesPage />} />
+        <Route path="catalog-editor" element={<CatalogEditorPage />} />
         <Route path="orders" element={<AdminOrdersPage />} />
         <Route path="draw-results" element={<AdminDrawResultsPage />} />
         <Route path="shipping" element={<AdminShippingPage />} />

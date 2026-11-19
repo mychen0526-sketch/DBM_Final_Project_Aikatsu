@@ -253,6 +253,35 @@ JSON body：`{ "username": "sakura", "password": "..." }`。
 
 尚無卡面資料時回傳 `{ "cards": [] }`。
 
+### `PATCH /api/admin/catalog/:id`
+
+臨時卡面校正。需已登入且資料庫角色為 `Admin`。`:id` 為 `C001` 這類圖鑑編號。
+只更新顯示用欄位，不改官方卡號、圖片與來源網址。`attribute` 可為 `null`。
+`brand` 不可空白；沒有官方品牌時請寫「無品牌」。`series_number` 必須是已存在的彈數。
+
+**Request body**
+
+```json
+{
+  "series_number": 1,
+  "character_name": "星宮莓",
+  "rarity": "PR",
+  "outfit_name": "極光之吻",
+  "part": "上衣",
+  "attribute": "cute",
+  "brand": "Angely Sugar"
+}
+```
+
+成功時 `data.card` 為更新後的 `CatalogCard`。
+
+| HTTP | 錯誤碼 | 說明 |
+|---|---|---|
+| 400 | `VALIDATION_ERROR` | 欄位、彈數或屬性不正確 |
+| 401／403 | `LOGIN_REQUIRED`／`FORBIDDEN` | 未登入或非管理員 |
+| 404 | `NOT_FOUND` | 找不到卡面 |
+| 409 | `CATALOG_CONFLICT` | 目標彈數已有相同官方卡號 |
+
 | HTTP | 錯誤碼 | 說明 |
 |---|---|---|
 | 500 | `DB_NOT_CONFIGURED` | 未設定 `DATABASE_URL` |
