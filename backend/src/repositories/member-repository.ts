@@ -1,5 +1,14 @@
-import type { AdminMember, MemberProfile } from '@yuto-aikatsu/shared'
-import { withDb, type DbEnv } from '../db/client.js'
+import type { AdminMember, MemberProfile, MemberStatsResponse } from '@yuto-aikatsu/shared'
+import { withDb, type DbEnv, type Sql } from '../db/client.js'
+
+export function memberStatsQuery(sql: Sql) {
+  return sql<MemberStatsResponse[]>`
+    SELECT COUNT(*)::int AS total_members,
+      COUNT(*) FILTER (WHERE m.approval_status = 'Pending' AND m.role = 'User'
+        AND EXISTS (SELECT 1 FROM member_credentials cr WHERE cr.member_id = m.member_id))::int AS pending_registrations
+    FROM members m
+  `
+}
 
 type AdminMemberRow = {
   id: string

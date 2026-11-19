@@ -1,4 +1,4 @@
-// Requires a running local API and migrations 001-012. Creates disposable local records only.
+// Requires a running local API and migrations 001-013. Creates disposable local records only.
 import assert from 'node:assert/strict'
 import { pbkdf2Sync, randomBytes, randomUUID } from 'node:crypto'
 import postgres from 'postgres'
@@ -52,14 +52,22 @@ try {
     VALUES (${`ship-user-${suffix}`}, ${`ship-user-${suffix}`}, ${`ship-user-line-${suffix}`}, ${`su-${suffix}`}, 'Approved', 'User')
     RETURNING member_id
   `
-  insertedMemberIds.push(admin.member_id, member.member_id)
-  for (const [memberId, username] of [[admin.member_id, `ship-admin-${suffix}`], [member.member_id, `ship-user-${suffix}`]]) {
+  const [otherMember] = await sql`
+    INSERT INTO members (name, nickname, line_user_id, phone, approval_status, role)
+    VALUES (${`ship-other-${suffix}`}, ${`ship-other-${suffix}`}, ${`ship-other-line-${suffix}`}, ${`so-${suffix}`}, 'Approved', 'User')
+    RETURNING member_id
+  `
+  insertedMemberIds.push(admin.member_id, member.member_id, otherMember.member_id)
+  for (const [memberId, username] of [
+    [admin.member_id, `ship-admin-${suffix}`], [member.member_id, `ship-user-${suffix}`],
+    [otherMember.member_id, `ship-other-${suffix}`],
+  ]) {
     await sql`INSERT INTO member_credentials (member_id, username, password_hash) VALUES (${memberId}, ${username}, ${passwordHash})`
   }
 
   const [series] = await sql`
     INSERT INTO card_series (series_no, is_active, description)
-    VALUES (${`S${suffix}`}, TRUE, 'shipping smoke test')
+    VALUES (${BigInt(`0x${suffix}`).toString()}, TRUE, 'shipping smoke test')
     RETURNING series_id
   `
   seriesId = series.series_id
@@ -89,6 +97,61 @@ try {
     body: { username: `ship-user-${suffix}`, password },
   })
   assert.equal(memberLogin.status, 200)
+  const otherLogin = await request('/api/auth/login', {
+    body: { username: `ship-other-${suffix}`, password },
+  })
+  assert.equal(otherLogin.status, 200)
+
+  const dashboardPath = '/api/admin/dashboard'
+  const settingsPath = '/api/admin/shipping/settings'
+  const dashboard = async () => {
+    const result = await request(dashboardPath, { cookie: adminCookie })
+    assert.equal(result.status, 200)
+    return result.body.data
+  }
+  const historyFor = async (cookie, path = '/api/me/shipments') => {
+    const result = await request(path, { cookie })
+    assert.equal(result.status, 200)
+    return result.body.data.shipments
+  }
+  assert.equal((await request(dashboardPath)).status, 401)
+  assert.equal((await request(dashboardPath, { cookie: memberLogin.cookie })).status, 403)
+  assert.equal((await request('/api/me/shipments')).status, 401)
+  assert.equal((await request(settingsPath)).status, 401)
+  assert.equal((await request(settingsPath, { cookie: memberLogin.cookie })).status, 403)
+  assert.equal((await request(settingsPath, {
+    cookie: memberLogin.cookie, method: 'PATCH', body: { fee_per_card: 1 },
+  })).status, 403)
+  const settings = await request(settingsPath, { cookie: adminCookie })
+  assert.equal(settings.status, 200)
+  assert.ok(Number.isInteger(settings.body.data.fee_per_card))
+  for (const fee of [-1, 1.5, '5', 2147483648]) {
+    assert.equal((await request(settingsPath, {
+      cookie: adminCookie, method: 'PATCH', body: { fee_per_card: fee },
+    })).status, 400)
+  }
+  const unchangedSettings = await request(settingsPath, { cookie: adminCookie })
+  assert.deepEqual(unchangedSettings.body.data, settings.body.data)
+  const baseline = await dashboard()
+  const memberStats = await request('/api/admin/members/stats', { cookie: adminCookie })
+  assert.equal(memberStats.status, 200)
+  assert.equal(baseline.total_members, memberStats.body.data.total_members)
+  assert.equal(baseline.pending_registrations, memberStats.body.data.pending_registrations)
+  await sql`
+    WITH paid_applications AS (
+      INSERT INTO order_applications (member_id, batch_id, submission_key, draw_cnt, unit_price_snapshot, status)
+      VALUES (${member.member_id}, ${batchId}, ${randomUUID()}, 3, 300, 'Pending'),
+        (${member.member_id}, ${batchId}, ${randomUUID()}, 3, 300, 'Revision_Required')
+      RETURNING application_id
+    )
+    INSERT INTO payments (application_id, transfer_last_five, transfer_amount, transfer_at)
+    SELECT application_id, '00123', 300, NOW() FROM paid_applications
+  `
+  await sql`
+    INSERT INTO order_applications (member_id, batch_id, submission_key, draw_cnt, unit_price_snapshot, status)
+    VALUES (${member.member_id}, ${batchId}, ${randomUUID()}, 3, 300, 'Pending')
+  `
+  assert.equal((await dashboard()).pending_payment_review, baseline.pending_payment_review + 1)
 
   const createdOrder = await request('/api/admin/orders', {
     cookie: adminCookie,
@@ -117,6 +180,10 @@ try {
   assert.equal(recorded.body.data.result.card_count, 2)
   assert.equal(recorded.body.data.result.status, 'Draft')
   drawResultId = recorded.body.data.result.id
+  const draftStats = await dashboard()
+  assert.equal(draftStats.total_orders, baseline.total_orders + 1)
+  assert.equal(draftStats.incomplete_orders, baseline.incomplete_orders + 1)
+  assert.equal(draftStats.recent_orders.find((order) => order.id === orderId)?.drawn_count, 0)
 
   const availableBeforePublish = await request(
     `/api/admin/shipping/available-cards?member_id=${member.member_id}`,
@@ -131,6 +198,7 @@ try {
   })
   assert.equal(published.status, 200)
   assert.equal(published.body.data.created_cards, 2)
+  assert.equal((await dashboard()).recent_orders.find((order) => order.id === orderId)?.drawn_count, 2)
 
   const available = await request(
     `/api/admin/shipping/available-cards?member_id=${member.member_id}`,
@@ -150,6 +218,15 @@ try {
   const shipment = await createShipment(available.body.data.cards.map((card) => card.id), 125)
   assert.equal(shipment.status, 201)
   shipmentIds.push(shipment.body.data.id)
+  assert.equal((await dashboard()).pending_shipments, baseline.pending_shipments + 1)
+  const [pendingRecord] = await historyFor(memberLogin.cookie)
+  assert.equal(pendingRecord.id, shipment.body.data.id)
+  assert.equal(pendingRecord.status, 'Pending')
+  assert.equal(pendingRecord.international_shipping_fee, 125)
+  assert.equal(pendingRecord.items[0].name, 'Shipping Test・Test Outfittop')
+  assert.deepEqual(pendingRecord.items.map((item) => item.card_instance_id), available.body.data.cards.map((card) => card.id))
+  assert.ok(Number.isInteger(pendingRecord.items[0].series_number))
+  assert.deepEqual(await historyFor(otherLogin.cookie, `/api/me/shipments?member_id=${member.member_id}`), [])
 
   const noAvailableCards = await request(
     `/api/admin/shipping/available-cards?member_id=${member.member_id}`,
@@ -168,6 +245,7 @@ try {
   assert.equal(cancelledRecord.status, 'Cancelled')
   assert.equal(cancelledRecord.cancellation_reason, 'smoke test cancel')
   assert.equal(cancelledRecord.fee, 125)
+  assert.equal((await dashboard()).pending_shipments, baseline.pending_shipments)
 
   const availableAgain = await request(
     `/api/admin/shipping/available-cards?member_id=${member.member_id}`,
@@ -193,8 +271,18 @@ try {
   assert.equal(history.body.data.shipments.find((item) => item.id === secondShipment.body.data.id).status, 'Shipped')
   assert.equal((await request('/api/admin/shipping/shipments')).status, 401)
   assert.equal((await request('/api/admin/shipping/available-cards?member_id=1', { cookie: memberLogin.cookie })).status, 403)
+  const [latest, previous] = await historyFor(memberLogin.cookie)
+  assert.equal(latest.id, secondShipment.body.data.id)
+  assert.equal(latest.status, 'Shipped')
+  assert.ok(latest.shipped_at)
+  assert.equal(previous.id, shipment.body.data.id)
+  assert.equal(previous.status, 'Cancelled')
+  assert.equal(previous.cancellation_reason, 'smoke test cancel')
+  assert.ok(previous.cancelled_at)
+  assert.deepEqual(previous.items, pendingRecord.items)
+  assert.equal((await dashboard()).pending_shipments, baseline.pending_shipments)
 
-  console.log('PASS: published-card availability, order/draw persistence, shipment transaction, duplicate prevention, fee/history persistence, cancellation release, shipped lock, admin authorization')
+  console.log('PASS: dashboard counts, published draw progress, shipping settings validation, shipment lifecycle, private member history, admin authorization')
 } finally {
   await sql.begin(async (tx) => {
     for (const id of shipmentIds) {
@@ -210,7 +298,11 @@ try {
       await tx`DELETE FROM orders WHERE order_id = ${numericOrderId}`
     }
     if (catalogId) await tx`DELETE FROM card_catalog WHERE catalog_id = ${catalogId}`
-    if (batchId) await tx`DELETE FROM draw_batches WHERE batch_id = ${batchId}`
+    if (batchId) {
+      await tx`DELETE FROM payments WHERE application_id IN (SELECT application_id FROM order_applications WHERE batch_id = ${batchId})`
+      await tx`DELETE FROM order_applications WHERE batch_id = ${batchId}`
+      await tx`DELETE FROM draw_batches WHERE batch_id = ${batchId}`
+    }
     if (seriesId) await tx`DELETE FROM card_series WHERE series_id = ${seriesId}`
     for (const id of insertedMemberIds) await tx`DELETE FROM members WHERE member_id = ${id}`
   })

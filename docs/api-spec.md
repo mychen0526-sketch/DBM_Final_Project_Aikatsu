@@ -94,6 +94,20 @@ JSON body：`{ "username": "sakura", "password": "..." }`。
 
 需管理員登入。只回傳指定會員已發布抽卡結果中的卡片，且目前持有、交換狀態為 `Available`、未加入有效出貨單。
 
+### `GET /api/admin/dashboard`
+
+需管理員登入。回傳 `total_members`、`pending_registrations`、`total_orders`、`pending_payment_review`、`incomplete_orders`、`pending_shipments`，以及最近 10 筆訂單的 `recent_orders`。
+待審付款計入已有匯款回報的 `Pending` 申請。抽卡進度只計入已發布結果。待出貨單計入 `Pending` 出貨單。
+
+### `GET /api/admin/shipping/settings`、`PATCH /api/admin/shipping/settings`
+
+需管理員登入。查詢或儲存共用的 `fee_per_card`，以非負整數新台幣表示。修改費率後，出貨頁重新載入時會使用新費率試算，已建立的出貨單保留原運費。
+
+### `GET /api/me/shipments`
+
+需登入。依 session 中的會員編號回傳自己的 `data.shipments`，由新到舊排序。
+每筆含狀態、建立與出貨／取消時間、取消原因、實際國際運費及卡片明細。包含已取消紀錄，無資料時回傳空陣列。
+
 ### `GET /api/admin/shipping/shipments`
 
 需管理員登入。回傳所有狀態的出貨單及保留的卡片明細歷史。

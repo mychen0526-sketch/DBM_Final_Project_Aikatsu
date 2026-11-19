@@ -3,18 +3,31 @@ import type {
   AdminShipmentCancelRequest,
   AdminShipmentCreateRequest,
   AdminShipmentListResponse,
+  ShippingSettings,
 } from '@yuto-aikatsu/shared'
 import { apiRequest } from './client'
 
-export function getAvailableShipmentCards(memberId: string) {
+export function getAvailableShipmentCards(memberId: string, signal?: AbortSignal) {
   const query = new URLSearchParams({ member_id: memberId })
   return apiRequest<AdminAvailableCardsResponse>(
     `/api/admin/shipping/available-cards?${query}`,
+    { signal },
   )
 }
 
 export function getAdminShipments() {
   return apiRequest<AdminShipmentListResponse>('/api/admin/shipping/shipments')
+}
+
+export function getShippingSettings(signal?: AbortSignal) {
+  return apiRequest<ShippingSettings>('/api/admin/shipping/settings', { signal })
+}
+
+export function updateShippingSettings(feePerCard: number) {
+  return apiRequest<ShippingSettings>('/api/admin/shipping/settings', {
+    method: 'PATCH',
+    body: JSON.stringify({ fee_per_card: feePerCard }),
+  })
 }
 
 export function createAdminShipment(body: AdminShipmentCreateRequest) {

@@ -43,6 +43,7 @@ DATABASE_URL=postgresql://yuto:yuto_dev@127.0.0.1:5433/yuto_aikatsu
 - `orders`（008 建立正式訂單）
 - `draw_results`、`card_instances`、`draw_result_photos`（009 建立抽卡結果、實體卡及照片表）
 - `shipments`、`shipment_items`（012 建立出貨紀錄與明細）
+- `shipping_settings`（013 建立共用的每張運費）
 
 會員登入初始化方式見 [開發指南](../docs/development-guide.md#會員登入與權限)。
 帳密註冊另需執行 `004_password_registration.sql`，允許未綁定 LINE 的會員註冊。
@@ -154,16 +155,18 @@ docker compose exec -T db psql -U yuto -d yuto_aikatsu -v ON_ERROR_STOP=1 -f /da
 管理員在 `/admin/approvals` 請會員補正，會員再從 `/orders` 的原申請更新匯款資訊。
 補正新增回報並將申請改回待審核；原單價、抽數與應付金額不變，舊回報及補正說明保留。
 
-## 後台出貨初始化
+## 出貨與運費初始化
 
 依序完成 001 至 011 後，執行：
 
 ```bash
 docker compose exec -T db psql -U yuto -d yuto_aikatsu -v ON_ERROR_STOP=1 -f /database/migrations/012_shipments.sql
+docker compose exec -T db psql -U yuto -d yuto_aikatsu -v ON_ERROR_STOP=1 -f /database/migrations/013_shipping_settings.sql
 ```
 
-若本機曾執行舊版 `007_orders_cards_shipments.sql`，依序套用 `007_order_applications.sql` 至 `012_shipments.sql`。
+若本機曾執行舊版 `007_orders_cards_shipments.sql`，依序套用 `007_order_applications.sql` 至 `013_shipping_settings.sql`。
 008 和 009 會升級既有資料表，保留訂單、出貨紀錄及實體卡編號，並回填未發布草稿的卡面與張數。
 
-管理員在 `/admin/shipping` 可選取已發布且尚未分配出貨的卡片。
-啟動本機 API 後，可執行 `npm run smoke:shipping --workspace=backend` 驗證建單、發布與出貨。
+管理員在 `/admin/shipping` 可選取已發布且尚未分配出貨的卡片，會員可從 `/shipments` 查看自己的紀錄。
+013 初始費率為每張 NT$ 5。管理員可在「系統設定」儲存共用費率，既有出貨單繼續顯示建立時的實際運費。
+啟動本機 API 後，可執行 `npm run smoke:shipping --workspace=backend` 驗證統計、發布、出貨流程與會員紀錄權限。

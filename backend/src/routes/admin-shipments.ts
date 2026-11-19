@@ -3,8 +3,10 @@ import type {
   AdminShipmentCreateRequest,
   AdminShipmentStatusRequest,
 } from '@yuto-aikatsu/shared'
+import { MAX_SHIPPING_FEE } from '@yuto-aikatsu/shared'
 import { Hono } from 'hono'
 import { requireAdmin } from '../middleware/auth.js'
+import { readShippingSettings, writeShippingSettings } from '../repositories/shipment-repository.js'
 import {
   ShipmentConflictError,
   ShipmentNotFoundError,
@@ -19,6 +21,21 @@ import { fail, ok } from '../utils/response.js'
 
 export const adminShippingRoutes = new Hono<AppEnv>()
 adminShippingRoutes.use('*', requireAdmin())
+
+adminShippingRoutes.get('/settings', async (c) => ok(c, await readShippingSettings(c.env)))
+adminShippingRoutes.patch('/settings', async (c) => {
+  let body: unknown
+  try {
+    body = await c.req.json()
+  } catch {
+    return fail(c, 400, 'VALIDATION_ERROR', '請提供有效的 JSON 請求內容')
+  }
+  const fee = (body as { fee_per_card?: unknown } | null)?.fee_per_card
+  if (typeof fee !== 'number' || !Number.isInteger(fee) || fee < 0 || fee > MAX_SHIPPING_FEE) {
+    return fail(c, 400, 'VALIDATION_ERROR', '每張運費須為有效範圍內的非負整數')
+  }
+  return ok(c, await writeShippingSettings(c.env, fee))
+})
 
 function handleError(c: Parameters<typeof fail>[0], error: unknown) {
   if (error instanceof ShipmentValidationError) {

@@ -2,6 +2,7 @@ import { Hono } from 'hono'
 import type { AdminMemberListResponse, MemberStatsResponse } from '@yuto-aikatsu/shared'
 import { withDb } from '../db/client.js'
 import { requireAdmin } from '../middleware/auth.js'
+import { memberStatsQuery } from '../repositories/member-repository.js'
 import { getAdminMembers } from '../services/admin-member-service.js'
 import type { AppEnv } from '../types/env.js'
 import { fail, ok } from '../utils/response.js'
@@ -10,13 +11,8 @@ export const adminMemberRoutes = new Hono<AppEnv>()
 adminMemberRoutes.use('*', requireAdmin())
 adminMemberRoutes.get('/stats', async (c) => {
   const stats = await withDb(c.env, async (sql) => {
-    const [row] = await sql`
-      SELECT COUNT(*)::int AS total_members,
-        COUNT(*) FILTER (WHERE m.approval_status = 'Pending' AND m.role = 'User'
-          AND EXISTS (SELECT 1 FROM member_credentials cr WHERE cr.member_id = m.member_id))::int AS pending_registrations
-      FROM members m
-    `
-    return { total_members: Number(row.total_members), pending_registrations: Number(row.pending_registrations) }
+    const [row] = await memberStatsQuery(sql)
+    return row
   })
   return ok<MemberStatsResponse>(c, stats)
 })

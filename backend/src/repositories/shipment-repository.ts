@@ -1,6 +1,9 @@
 import type {
   AdminAvailableCard,
   AdminShipment,
+  MemberShipment,
+  MemberShipmentItem,
+  ShippingSettings,
   ShipmentStatus,
 } from '@yuto-aikatsu/shared'
 import { withDb, type DbEnv } from '../db/client.js'
@@ -129,6 +132,61 @@ export async function listAdminShipments(env: DbEnv): Promise<AdminShipment[]> {
       cancelled_at: iso(row.cancelled_at),
       cancellation_reason: row.cancellation_reason,
     }))
+  })
+}
+
+export async function listMemberShipments(env: DbEnv, memberId: string): Promise<MemberShipment[]> {
+  return withDb(env, async (sql) => {
+    const rows = await sql<(Omit<MemberShipment, 'id'> & { shipment_id: string })[]>`
+      SELECT sh.shipment_id::text, sh.status, sh.created_at, sh.shipped_at, sh.cancelled_at,
+        sh.cancellation_reason, sh.international_shipping_fee,
+        COALESCE(jsonb_agg(jsonb_build_object(
+          'card_instance_id', i.instance_id::text,
+          'name', c.character_name || '・' || c.outfit_name || c.part,
+          'rarity', c.rarity,
+          'series_number', s.series_no
+        ) ORDER BY i.instance_id) FILTER (WHERE i.instance_id IS NOT NULL), '[]'::jsonb) AS items
+      FROM shipments sh
+      LEFT JOIN shipment_items si ON si.shipment_id = sh.shipment_id
+      LEFT JOIN card_instances i ON i.instance_id = si.card_instance_id
+      LEFT JOIN card_catalog c ON c.catalog_id = i.catalog_id
+      LEFT JOIN card_series s ON s.series_id = c.series_id
+      WHERE sh.member_id = ${memberId}
+      GROUP BY sh.shipment_id
+      ORDER BY sh.created_at DESC, sh.shipment_id DESC
+    `
+    return rows.map(({ shipment_id, items, created_at, shipped_at, cancelled_at, ...record }) => ({
+      ...record,
+      id: formatId('S', shipment_id),
+      created_at: iso(created_at) ?? '',
+      shipped_at: iso(shipped_at),
+      cancelled_at: iso(cancelled_at),
+      items: items.map((item: MemberShipmentItem) => ({
+        ...item,
+        card_instance_id: formatId('I', item.card_instance_id),
+        series_number: Number(item.series_number),
+      })),
+    }))
+  })
+}
+
+export function readShippingSettings(env: DbEnv) {
+  return withDb(env, async (sql) => {
+    const [settings] = await sql<ShippingSettings[]>`
+      SELECT fee_per_card FROM shipping_settings WHERE singleton
+    `
+    return settings
+  })
+}
+
+export function writeShippingSettings(env: DbEnv, feePerCard: number) {
+  return withDb(env, async (sql) => {
+    const [settings] = await sql<ShippingSettings[]>`
+      INSERT INTO shipping_settings (singleton, fee_per_card) VALUES (TRUE, ${feePerCard})
+      ON CONFLICT (singleton) DO UPDATE SET fee_per_card = EXCLUDED.fee_per_card
+      RETURNING fee_per_card
+    `
+    return settings
   })
 }
 

@@ -281,6 +281,42 @@
   background: var(--pink);
 }
 
+.dashboard-order-panel {
+  display: flex;
+  flex-direction: column;
+}
+
+.dashboard-order-list {
+  /* Let the adjacent task panel determine the grid row height. */
+  contain: size;
+  flex: 1 1 auto;
+  min-block-size: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  padding-inline-end: 6px;
+}
+
+.dashboard-order-row + .dashboard-order-row {
+  margin-block-start: 16px;
+}
+
+.dashboard-order-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 13px;
+  margin-block-end: 7px;
+}
+
+.dashboard-order-summary b {
+  overflow-wrap: anywhere;
+}
+
+.dashboard-order-summary small {
+  white-space: nowrap;
+}
+
 .admin-empty {
   color: #9d8396;
   padding: 30px;
@@ -568,6 +604,34 @@
   font-weight: 800;
 }
 
+.shipping-member-picker {
+  min-width: 0;
+  padding: 0;
+  margin: 0 0 12px;
+  border: 0;
+}
+
+.shipping-member-picker .adm-input {
+  max-width: none;
+}
+
+.shipping-member-results {
+  display: grid;
+  gap: 6px;
+  max-height: 210px;
+  overflow: auto;
+  margin-top: 8px;
+}
+
+.shipping-member-results label {
+  overflow-wrap: anywhere;
+}
+
+.shipping-member-results label:has(input:checked) {
+  border-color: var(--pink);
+  background: var(--pale);
+}
+
 .admin-cards {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -670,5 +734,10 @@
 
   .admin-table {
     min-width: 520px;
+  }
+
+  .dashboard-order-list {
+    contain: none;
+    max-block-size: 16rem;
   }
 }

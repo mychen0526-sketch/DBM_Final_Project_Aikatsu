@@ -1,4 +1,4 @@
-import type { AdminShipmentCreateRequest } from '@yuto-aikatsu/shared'
+import { MAX_SHIPPING_FEE, type AdminShipmentCreateRequest } from '@yuto-aikatsu/shared'
 import type { DbEnv } from '../db/client.js'
 import {
   createShipment as insertShipment,
@@ -33,8 +33,9 @@ export async function createAdminShipment(
     throw new ShipmentValidationError('會員編號無效')
   }
   if (
-    !Number.isSafeInteger(input.international_shipping_fee) ||
-    input.international_shipping_fee < 0
+    !Number.isInteger(input?.international_shipping_fee) ||
+    input.international_shipping_fee < 0 ||
+    input.international_shipping_fee > MAX_SHIPPING_FEE
   ) {
     throw new ShipmentValidationError('國際運費必須為非負整數')
   }

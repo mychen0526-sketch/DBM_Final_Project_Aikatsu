@@ -1,5 +1,39 @@
 export type ShipmentStatus = 'Pending' | 'Shipped' | 'Cancelled'
 
+export const MAX_SHIPPING_FEE = 2147483647
+
+export const SHIPMENT_STATUS_LABEL: Record<ShipmentStatus, string> = {
+  Pending: '待出貨',
+  Shipped: '已出貨',
+  Cancelled: '已取消',
+}
+
+export interface ShippingSettings {
+  fee_per_card: number
+}
+
+export interface MemberShipmentItem {
+  card_instance_id: string
+  name: string
+  rarity: string
+  series_number: number
+}
+
+export interface MemberShipment {
+  id: string
+  status: ShipmentStatus
+  created_at: string
+  shipped_at: string | null
+  cancelled_at: string | null
+  cancellation_reason: string | null
+  international_shipping_fee: number
+  items: MemberShipmentItem[]
+}
+
+export interface MemberShipmentListResponse {
+  shipments: MemberShipment[]
+}
+
 export interface AdminAvailableCard {
   id: string
   member_id: string

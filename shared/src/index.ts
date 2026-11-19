@@ -33,7 +33,13 @@ export type {
   AdminShipmentCreateRequest,
   AdminShipmentCancelRequest,
   AdminShipmentStatusRequest,
+  MemberShipment,
+  MemberShipmentItem,
+  MemberShipmentListResponse,
+  ShippingSettings,
 } from './shipping.js'
+export { MAX_SHIPPING_FEE, SHIPMENT_STATUS_LABEL } from './shipping.js'
+export type { AdminDashboardResponse, DashboardOrderProgress } from './admin-dashboard.js'
 
 export type { CatalogCard, CatalogListResponse } from './catalog.js'
 export type { CardSeries, CardSeriesListResponse } from './card-series.js'

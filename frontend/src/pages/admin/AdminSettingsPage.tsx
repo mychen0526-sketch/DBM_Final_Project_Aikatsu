@@ -1,5 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { MAX_SHIPPING_FEE } from '@yuto-aikatsu/shared'
 import { Toast } from '../../components/common/Toast'
+import { getShippingSettings, updateShippingSettings } from '../../services/api/admin-shipping'
 import {
   DEFAULT_ADMIN_SETTINGS,
   loadAdminSettings,
@@ -13,6 +15,50 @@ export function AdminSettingsPage() {
   const initial = useMemo(() => loadAdminSettings(), [])
   const [form, setForm] = useState<AdminSettingsMock>(initial)
   const [toast, setToast] = useState<string | null>(null)
+  const [shippingFee, setShippingFee] = useState('')
+  const [savedFee, setSavedFee] = useState<number | null>(null)
+  const [loadingFee, setLoadingFee] = useState(true)
+  const [savingFee, setSavingFee] = useState(false)
+  const [feeError, setFeeError] = useState('')
+  const [feeAttempt, setFeeAttempt] = useState(0)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    setLoadingFee(true)
+    setFeeError('')
+    getShippingSettings(controller.signal).then(({ fee_per_card }) => {
+      if (controller.signal.aborted) return
+      setShippingFee(String(fee_per_card))
+      setSavedFee(fee_per_card)
+    }).catch((err: unknown) => {
+      if (!controller.signal.aborted) setFeeError(err instanceof Error ? err.message : '無法讀取每張運費')
+    }).finally(() => {
+      if (!controller.signal.aborted) setLoadingFee(false)
+    })
+    return () => controller.abort()
+  }, [feeAttempt])
+
+  async function saveShippingFee(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (savingFee || loadingFee || savedFee === null) return
+    const fee = Number(shippingFee)
+    if (!shippingFee.trim() || !Number.isInteger(fee) || fee < 0 || fee > MAX_SHIPPING_FEE) {
+      setFeeError('每張運費須為有效範圍內的非負整數')
+      return
+    }
+    setSavingFee(true)
+    setFeeError('')
+    try {
+      const settings = await updateShippingSettings(fee)
+      setSavedFee(settings.fee_per_card)
+      setShippingFee(String(settings.fee_per_card))
+      setToast('國際運費已儲存')
+    } catch (err) {
+      setFeeError(err instanceof Error ? err.message : '無法儲存每張運費')
+    } finally {
+      setSavingFee(false)
+    }
+  }
 
   function update<K extends keyof AdminSettingsMock>(
     key: K,
@@ -22,8 +68,8 @@ export function AdminSettingsPage() {
   }
 
   function handleSave() {
-    if (!Number.isSafeInteger(form.fee_per_card) || form.fee_per_card < 0 || !(form.default_reply_hours > 0)) {
-      setToast('運費與回覆時間不正確')
+    if (!(form.default_reply_hours > 0)) {
+      setToast('回覆時間不正確')
       return
     }
     if (!form.bank.trim() || !form.bank_code.trim() || !form.account.trim()) {
@@ -35,7 +81,6 @@ export function AdminSettingsPage() {
       bank_code: form.bank_code.trim(),
       account: form.account.trim(),
       recipient: form.recipient.trim() || '展示帳戶',
-      fee_per_card: Number(form.fee_per_card),
       default_reply_hours: Number(form.default_reply_hours),
     }
     saveAdminSettings(next)
@@ -54,7 +99,7 @@ export function AdminSettingsPage() {
       <div className="admin-head">
         <div>
           <h2>系統設定</h2>
-          <p>調整展示版付款資訊、運費與交換回覆設定。</p>
+          <p>設定國際運費與示範付款資訊、交換回覆時間。</p>
         </div>
       </div>
 
@@ -107,17 +152,6 @@ export function AdminSettingsPage() {
             />
           </label>
           <label>
-            每張卡片國際運費 NT$
-            <input
-              className="adm-input"
-              style={{ maxWidth: 'none' }}
-              type="number"
-              min={0}
-              value={form.fee_per_card}
-              onChange={(e) => update('fee_per_card', Number(e.target.value))}
-            />
-          </label>
-          <label>
             預設交換回覆時間（小時）
             <input
               className="adm-input"
@@ -146,6 +180,32 @@ export function AdminSettingsPage() {
       </div>
 
       <div className="admin-panel">
+        <h3>國際運費</h3>
+        <form className="adm-filters" onSubmit={saveShippingFee}>
+          <label htmlFor="shipping-fee">每張卡片國際運費 NT$</label>
+          <input
+            id="shipping-fee"
+            className="adm-input"
+            type="number"
+            min={0}
+            max={MAX_SHIPPING_FEE}
+            required
+            disabled={loadingFee || savingFee || savedFee === null}
+            value={shippingFee}
+            onChange={(e) => setShippingFee(e.target.value)}
+          />
+          <button type="submit" className="adm-button" disabled={loadingFee || savingFee || savedFee === null}>
+            {savingFee ? '儲存中…' : '儲存運費'}
+          </button>
+        </form>
+        {loadingFee && <p role="status">載入運費中…</p>}
+        {feeError && <p role="alert">{feeError}</p>}
+        {feeError && savedFee === null && (
+          <button type="button" className="adm-button alt" onClick={() => setFeeAttempt((n) => n + 1)}>重新載入運費</button>
+        )}
+      </div>
+
+      <div className="admin-panel">
         <h3>📌 目前生效預覽</h3>
         <div className="settings-preview">
           <div>
@@ -160,7 +220,7 @@ export function AdminSettingsPage() {
           <div>
             <small>國際運費</small>
             <b>
-              NT$ {Number(form.fee_per_card).toLocaleString('zh-TW')}／張
+              {savedFee === null ? '—' : `NT$ ${savedFee.toLocaleString('zh-TW')}／張`}
             </b>
             <span>出貨單依張數試算運費時使用</span>
           </div>
