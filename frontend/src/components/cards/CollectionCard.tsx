@@ -13,7 +13,6 @@ interface CollectionCardProps {
   color?: CardArtColor
   seriesNumber: number
   exchangeStatus: CardExchangeStatus
-  catalogId?: string
 }
 
 export function CollectionCard({
@@ -26,7 +25,6 @@ export function CollectionCard({
   color = '',
   seriesNumber,
   exchangeStatus,
-  catalogId,
 }: CollectionCardProps) {
   const [failedImage, setFailedImage] = useState<string | null>(null)
   const chipClass =
@@ -43,10 +41,10 @@ export function CollectionCard({
         <em>{rarity}</em>
       </div>
       <strong>{name}</strong>
-      {cardCode && <small>官方卡號 {cardCode}</small>}
+      <small>{cardCode ? `官方卡號 ${cardCode}` : '官方卡號尚未設定'}</small>
       <small>
         實體編號 {id}
-        {catalogId ? ` · 卡面 ${catalogId}` : ''} · 第 {seriesNumber} 彈
+        {' · '}第 {seriesNumber} 彈
       </small>
       <br />
       <span className={chipClass}>{EXCHANGE_STATUS_LABEL[exchangeStatus]}</span>

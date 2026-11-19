@@ -1,5 +1,5 @@
 export const DRAW_RESULT_MAX_CARDS = 1000
-export interface DrawResultItem { catalog_id: string; catalog_name: string; quantity: number }
+export interface DrawResultItem { catalog_id: string; card_code: string | null; catalog_name: string; quantity: number }
 export interface DrawResultCreateRequest {
   submission_key: string
   order_id: string

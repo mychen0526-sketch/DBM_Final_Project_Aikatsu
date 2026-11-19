@@ -187,6 +187,7 @@ JSON body：`{ "username": "sakura", "password": "..." }`。
 對應 `card_series.series_no`。圖片網址尚未設定時為 `null`。
 `card_code` 為官方卡號，`source_url` 為查核來源；未設定時均為 `null`。
 匯入資料時以「系列 + 官方卡號」識別同一款式，`catalog_id` 仍為資料庫內部編號。
+圖鑑、收藏、抽卡選單與 CSV 以 `card_code` 作為使用者看到及輸入的卡號；內部關聯不變。
 
 **回應 `data` 範例**
 
@@ -419,7 +420,7 @@ Body 上限 4 KiB。付款編號必須與目前最後一筆回報相同，防止
 `total_price`、`unit_price_snapshot`、`status`、`created_at`、
 `source_application_id`（APP001 或 null）與 `results`。
 `drawn_count` 與 `results` 只統計已發布的實體卡，不回傳草稿或草稿占用張數。
-結果包含 `id`、`drawn_at`、`published: true` 及以實體卡聚合的 `items`（catalog_id、catalog_name、quantity）。
+結果包含 `id`、`drawn_at`、`published: true` 及以實體卡聚合的 `items`（catalog_id、card_code、catalog_name、quantity）。
 共用型別見 `shared/src/orders.ts`。
 
 ### `GET /api/admin/orders`
@@ -495,7 +496,8 @@ order 欄位同管理員查詢。會員查詢仍只回傳自己的訂單，不�
 回傳 `data.results` 陣列，包含 Draft 與 Published，依結果編號由新到舊排序。
 每筆有 `id`（DR001）、`order_id`、`member_id`、`member_nickname`、`batch_name`、
 `drawn_at`、`published_at`、`status`、`card_count`、`items`。
-items 欄位為 catalog_id、catalog_name、quantity；草稿讀暫存明細，已發布結果由 CARD_INSTANCES 聚合。
+items 欄位為 catalog_id、card_code、catalog_name、quantity；card_code 為官方卡號，未設定時為 null。
+草稿讀暫存明細並 JOIN 圖鑑取得卡號，已發布結果由 CARD_INSTANCES 聚合。
 
 ### `POST /api/admin/draw-results/:id/publish`
 
@@ -534,7 +536,8 @@ items 欄位為 catalog_id、catalog_name、quantity；草稿讀暫存明細，�
 | 409 | `RESULT_PUBLISHED` | 已發布結果不能刪除 |
 
 照片資料表已預留，R2 上傳端點尚未實作。CSV 目前在管理員畫面完整驗證後，
-套用單一訂單的選取清單，再透過同一個建立草稿端點送出；沒有額外的批次 CSV 寫入端點。
+CSV 欄位為 `order_id,card_code,quantity`，用官方卡號（如 E1-01_PR）套用單一訂單的選取清單，
+依訂單系列圖鑑解析成 catalog_id，再透過同一個建立草稿端點送出；沒有額外的批次 CSV 寫入端點。
 
 ## 規劃中（草案，尚未實作）
 

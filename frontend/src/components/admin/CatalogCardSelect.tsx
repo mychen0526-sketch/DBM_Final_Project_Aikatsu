@@ -11,8 +11,8 @@ interface Props {
   onConfirm?: () => void
 }
 
-const label = (card: CatalogCard) => `${card.card_code ?? card.catalog_id} · ${card.character_name}・${card.outfit_name}${card.part}`
-const normalize = (text: string) => text.normalize('NFKC').trim().toUpperCase().replace(/\s|_/g, '').replace(/^C0+(?=\d)/, 'C')
+const label = (card: CatalogCard) => `${card.card_code ?? '未設定官方卡號'} · ${card.character_name}・${card.outfit_name}${card.part}`
+const normalize = (text: string) => text.normalize('NFKC').trim().toUpperCase().replace(/\s|_/g, '')
 
 export function CatalogCardSelect({ id, cards, value, disabled = false, onChange, onConfirm }: Props) {
   const inputRef = useRef<HTMLInputElement>(null)
@@ -25,13 +25,13 @@ export function CatalogCardSelect({ id, cards, value, disabled = false, onChange
   const exactMatches = useMemo(() => {
     const number = normalize(query)
     if (!number) return []
-    return cards.filter(card => normalize(card.catalog_id) === number || normalize(label(card)) === number ||
+    return cards.filter(card => normalize(label(card)) === number ||
       (card.card_code && (normalize(card.card_code) === number || normalize(card.card_code.split('_')[0]) === number)))
   }, [cards, query])
   const options = useMemo(() => {
     const term = normalize(query)
     if (!filtering || !term) return cards
-    return cards.filter(card => exactMatches.includes(card) || normalize(label(card)).includes(term) || normalize(card.catalog_id).includes(term))
+    return cards.filter(card => exactMatches.includes(card) || normalize(label(card)).includes(term))
       .sort((a, b) => Number(exactMatches.includes(b)) - Number(exactMatches.includes(a)))
   }, [cards, query, filtering, exactMatches])
   const expanded = open && !disabled
@@ -89,7 +89,7 @@ export function CatalogCardSelect({ id, cards, value, disabled = false, onChange
         onChange={event => {
           const text = event.target.value
           const number = normalize(text)
-          const matches = cards.filter(card => normalize(card.catalog_id) === number || normalize(label(card)) === number ||
+          const matches = cards.filter(card => normalize(label(card)) === number ||
             (card.card_code && (normalize(card.card_code) === number || normalize(card.card_code.split('_')[0]) === number)))
           setQuery(text); setEditing(true); setFiltering(true); setOpen(true); setActive(0)
           onChange(matches.length === 1 ? matches[0].catalog_id : '')
@@ -116,15 +116,15 @@ export function CatalogCardSelect({ id, cards, value, disabled = false, onChange
               else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight
             }}
             onMouseDown={event => event.preventDefault()} onPointerMove={() => setActive(index)} onClick={() => choose(card)}>
-            <span>{label(card)}</span><small>{card.catalog_id}</small>
+            <span>{label(card)}</span>
           </button>
         </li>) : <li className="catalog-card-no-match" role="presentation">沒有符合的卡面，請檢查卡號或點箭頭查看全部。</li>}
       </ul>}
     </div>
     <small id={`${id}-help`} className={invalid ? 'catalog-card-help invalid' : 'catalog-card-help'} role="status" aria-live="polite">
-      {selected ? `已選取 ${selected.card_code ?? selected.catalog_id}（${selected.catalog_id}）` :
+      {selected ? `已選取 ${selected.card_code ?? '未設定官方卡號'}` :
         editing && query.trim() ? exactMatches.length > 1 ? '有多張卡面符合，請從選單選取完整卡面。' : options.length ? '請從下拉選單選取卡面，或輸入完整卡號。' : '找不到本訂單系列的卡面。' :
-          '可直接輸入官方卡號（E1-01_PR）或卡面編號（C005），也可點箭頭選取。'}
+          '可直接輸入官方卡號（E1-01_PR），也可輸入角色、服裝或點箭頭選取。'}
     </small>
   </div>
 }

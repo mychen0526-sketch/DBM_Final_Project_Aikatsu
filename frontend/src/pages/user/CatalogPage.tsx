@@ -211,7 +211,6 @@ export function CatalogPage() {
             filtered.map((card) => (
               <CatalogCard
                 key={card.catalog_id}
-                catalogId={card.catalog_id}
                 cardCode={card.card_code}
                 name={`${card.character_name}・${card.outfit_name}${card.part}`}
                 rarity={card.rarity}

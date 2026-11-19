@@ -123,6 +123,7 @@ docker compose exec -T db psql -U yuto -d yuto_aikatsu -v ON_ERROR_STOP=1 -f /da
 ```
 
 管理員在 `/admin/draw-results` 選正式訂單，以選取清單或單一訂單 CSV 儲存草稿。
+畫面與 CSV 使用官方卡號（如 `E1-01_PR`）；CSV 欄位是 `order_id,card_code,quantity`。
 草稿先占用剩餘抽數，會員不可見；確認發布後才建立逐張實體卡並更新訂單進度。
 會員可於 `/orders` 看已發布結果，並在 `/cards` 查看獨立實體編號與同款數量。
 未發布草稿可刪除重填，已發布結果不可刪除；重複發布不會重複產生卡片。

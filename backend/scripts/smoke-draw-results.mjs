@@ -34,6 +34,8 @@ try {
       VALUES(${seriesId},${`draw_test_${tag}`},'N','測試服裝','上衣') RETURNING catalog_id::text`
     catalogs.push(card.catalog_id)
   }
+  const officialCode = `TEST-${tag}-01_N`
+  await sql`UPDATE card_catalog SET card_code=${officialCode} WHERE catalog_id=${catalogs[0]}`
   const [batch] = await sql`INSERT INTO draw_batches(batch_name,series_id,open_at,close_at,exchange_start_at,exchange_end_at,status,unit_price,unit_draw_cnt)
     VALUES(${`draw_test_${tag}`},${series[0].series_id},NOW()-INTERVAL '1 day',NOW()+INTERVAL '2 days',NOW(),NOW()+INTERVAL '5 days','Open',100,1) RETURNING batch_id::text`
   batchId = batch.batch_id
@@ -68,6 +70,8 @@ try {
   parallel.forEach(response => assert.equal(response.body.data.result.id,draft.id))
   assert.equal(draft.card_count,3)
   assert.equal(draft.status,'Draft')
+  assert.equal(draft.items.find(item => item.catalog_id === cid(0)).card_code, officialCode)
+  assert.equal(draft.items.find(item => item.catalog_id === cid(1)).card_code, null)
   assert.equal((await post({...original,items:[{catalog_id:cid(0),quantity:1}]})).status,409)
   const second = await post(input(oid,[{catalog_id:cid(0),quantity:2}]))
   assert.equal(second.status,201)
@@ -86,6 +90,7 @@ try {
   const owned = (await cards(a)).body.data.cards
   assert.equal(owned.length,3); assert.equal(new Set(owned.map(card=>card.id)).size,3)
   assert.ok(owned.every(card=>card.current_owner_id===a.id&&card.original_owner_id===a.id&&card.exchange_status==='Available'))
+  assert.equal(owned.find(card => card.catalog_id === cid(0)).card_code, officialCode)
   assert.deepEqual((await cards(b)).body.data.cards,[])
   assert.deepEqual((await req(`/api/me/cards?member_id=${a.id}`,undefined,b.cookie)).body.data.cards,[])
   assert.equal((await req('/api/me/cards?exchange_status=Available',undefined,a.cookie)).body.data.cards.length,3)
@@ -94,6 +99,8 @@ try {
   const partial = (await mine(a)).body.data.orders.find(item=>item.id===oid)
   assert.equal(partial.drawn_count,3); assert.equal(partial.status,'Drawing'); assert.equal(partial.results.length,1)
   assert.equal(partial.results[0].items.reduce((sum,item)=>sum+item.quantity,0),3)
+  assert.equal(partial.results[0].items.find(item => item.catalog_id === cid(0)).card_code, officialCode)
+  assert.equal(partial.results[0].items.find(item => item.catalog_id === cid(1)).card_code, null)
   assert.equal((await remove(draft.id)).body.error.code,'RESULT_PUBLISHED')
   const replay = await post(original)
   assert.equal(replay.body.data.result.id,draft.id); assert.equal(replay.body.data.result.status,'Published')

@@ -67,11 +67,11 @@ export function MyCardsPage() {
   }, [cards])
 
   const duplicates = useMemo(() => {
-    const grouped = new Map<string, { catalog_id: string; name: string; count: number }>()
+    const grouped = new Map<string, { catalog_id: string; card_code: string | null; name: string; count: number }>()
     for (const card of filtered) {
       const entry = grouped.get(card.catalog_id)
       if (entry) entry.count++
-      else grouped.set(card.catalog_id, { catalog_id: card.catalog_id, name: card.name, count: 1 })
+      else grouped.set(card.catalog_id, { catalog_id: card.catalog_id, card_code: card.card_code, name: card.name, count: 1 })
     }
     return [...grouped.values()]
   }, [filtered])
@@ -147,7 +147,7 @@ export function MyCardsPage() {
           <div className="dup-chips">
             {duplicates.map((item) => (
               <span key={item.catalog_id} className="dup-chip">
-                {item.name} × {item.count}
+                {item.card_code ? `${item.card_code} · ` : ''}{item.name} × {item.count}
               </span>
             ))}
           </div>
@@ -170,7 +170,6 @@ export function MyCardsPage() {
               rarity={card.rarity}
               seriesNumber={card.series_number}
               exchangeStatus={card.exchange_status}
-              catalogId={card.catalog_id}
             />
           ))
         )}

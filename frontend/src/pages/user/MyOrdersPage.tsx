@@ -266,7 +266,7 @@ export function MyOrdersPage() {
                                     key={`${result.id}-${item.catalog_id}`}
                                     className="result-chip"
                                   >
-                                    {item.catalog_name} × {item.quantity}
+                                    {item.card_code ? `${item.card_code} · ` : ''}{item.catalog_name} × {item.quantity}
                                   </span>
                                 ))}
                               </div>
@@ -341,7 +341,7 @@ export function MyOrdersPage() {
                                   key={`${result.id}-${item.catalog_id}`}
                                   className="result-chip"
                                 >
-                                  {item.catalog_name} × {item.quantity}
+                                  {item.card_code ? `${item.card_code} · ` : ''}{item.catalog_name} × {item.quantity}
                                 </span>
                               ))}
                             </div>

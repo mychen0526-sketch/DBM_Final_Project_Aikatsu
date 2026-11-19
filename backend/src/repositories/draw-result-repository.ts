@@ -11,7 +11,7 @@ async function readResults(sql: Query, resultId?: string): Promise<AdminDrawResu
     SELECT r.result_id::text, r.order_id::text, o.member_id::text, m.nickname, b.batch_name,
       r.drawn_at, r.published_at, r.status, r.card_count,
       COALESCE((SELECT jsonb_agg(jsonb_build_object('catalog_id', c.catalog_id::text,
-        'catalog_name', c.character_name || '・' || c.outfit_name || c.part, 'quantity', q.quantity) ORDER BY c.catalog_id)
+        'card_code', c.card_code, 'catalog_name', c.character_name || '・' || c.outfit_name || c.part, 'quantity', q.quantity) ORDER BY c.catalog_id)
         FROM (
           SELECT (item->>'catalog_id')::bigint AS catalog_id, (item->>'quantity')::int AS quantity
           FROM jsonb_array_elements(COALESCE(r.draft_items, '[]'::jsonb)) item WHERE r.status = 'Draft'
@@ -28,7 +28,7 @@ async function readResults(sql: Query, resultId?: string): Promise<AdminDrawResu
     member_nickname: row.nickname, batch_name: row.batch_name, drawn_at: new Date(row.drawn_at).toISOString(),
     published_at: row.published_at ? new Date(row.published_at).toISOString() : null,
     status: row.status, card_count: row.card_count,
-    items: row.items.map((item: { catalog_id: string; catalog_name: string; quantity: number }) => ({ ...item, catalog_id: format('C', item.catalog_id) })),
+    items: row.items.map((item: { catalog_id: string; card_code: string | null; catalog_name: string; quantity: number }) => ({ ...item, catalog_id: format('C', item.catalog_id) })),
   }))
 }
 

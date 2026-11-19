@@ -1,7 +1,6 @@
 import { useState } from 'react'
 
 interface CatalogCardProps {
-  catalogId: string
   cardCode?: string | null
   name: string
   rarity: string
@@ -14,7 +13,6 @@ interface CatalogCardProps {
 
 /** 卡面圖鑑用：每種款式一張，不是實體卡 */
 export function CatalogCard({
-  catalogId,
   cardCode,
   name,
   rarity,
@@ -47,9 +45,9 @@ export function CatalogCard({
         <em>{rarity}</em>
       </div>
       <strong>{name}</strong>
-      {cardCode ? <div className="catalog-card-code">官方卡號 {cardCode}</div> : null}
+      <div className="catalog-card-code">{cardCode ? `官方卡號 ${cardCode}` : '官方卡號尚未設定'}</div>
       <small>
-        卡面 {catalogId} · 第 {seriesNumber} 彈
+        第 {seriesNumber} 彈
         {characterName ? ` · ${characterName}` : ''}
         {part ? ` · ${part}` : ''}
       </small>
