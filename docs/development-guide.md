@@ -109,7 +109,8 @@ Docker 第一次初始化也只跑 001 與原有 seed，後續 migration 需明�
 新的交換路由使用 `requireMember`，以 `c.get('member').id` 取得操作會員，
 不要從請求 body 取得登入身分。前端 `useAuth()` 取得登入會員。
 會員端已停止將共用 Mock 當作個人訂單、收藏、交換或出貨紀錄。
-代抽申請與正式訂單已改接 `/api/me/order-applications`、`/api/me/orders`；其餘業務表／API 尚未實作，`useMemberRecords` 目前為各登入會員提供空集合，
+代抽申請、正式訂單與收藏已改接 `/api/me/order-applications`、`/api/me/orders`、`/api/me/cards`；首頁摘要也讀取這三個 API。
+交換與出貨 API 尚未實作，這些頁面使用的 `useMemberRecords` 暫時提供空集合，
 不做假資料帳號例外，也不在瀏覽器建立假交易。它是待串接邊界，並非資料庫查詢或完整業務實作。
 日後須改為由 session 識別會員的 `/api/me/*` 查詢，並在 SQL 加入會員／卡片所有權條件；
 不能把 API 錯誤或未載入狀態當作空資料。
@@ -140,9 +141,10 @@ node backend/scripts/smoke-registration.mjs
 ## 卡面圖鑑（組員 A）
 
 - 頁面：`frontend/src/pages/user/CatalogPage.tsx`（`/catalog`）。
-- API 呼叫：`frontend/src/services/api/catalog.ts`，統一使用 `apiRequest` 呼叫 `GET /api/catalog`。
+- API 呼叫：`frontend/src/services/api/catalog.ts` 與 `card-series.ts`，統一使用 `apiRequest` 呼叫 `GET /api/catalog`、`GET /api/card-series`。
 - 共用型別：`shared/src/catalog.ts`；卡面與系列由後端 JOIN 後回傳。
-- 前端依完整回傳資料產生彈數、角色、稀有度與部位選項；四種條件可同時使用，以 AND 比對。
+- 彈數選項讀取系列 API，顯示各彈已匯入的款式數；尚無卡面與停用的歷史系列也可查閱。系列停用與代抽批次是否開放為不同條件。
+- 角色、稀有度與部位選項依完整圖鑑產生；四種條件可同時使用，以 AND 比對。
 - 篩選目前在前端完成，API 回傳完整圖鑑；選項保持完整，讓使用者可以自由調整條件。
 - 「清除篩選」可一次重設四種條件，並即時顯示符合條件的卡面數量／總數。
 - 頁面顯示載入、失敗重試、空列表及查無符合條件卡面的狀態。
@@ -168,18 +170,30 @@ node backend/scripts/smoke-registration.mjs
 不新增 `unit_draw_cnt_snapshot`，沿用資料庫設計決策 Q-DB4。
 前端每份申請使用 UUID；連線結果不明時保留相同資料及 UUID 重試，並提供「我的訂單」查核入口。
 `/orders` 的申請與正式訂單列表讀真實 API，支援載入、錯誤重試及空列表，並顯示已發布的抽卡結果。
-管理員於 `/admin/approvals` 核准或拒絕 Pending 申請；拒絕需填原因，補正流程尚未提供。
+管理員於 `/admin/approvals` 核准、拒絕或請會員補正 Pending 申請；拒絕與補正皆需填原因。
 核准須付款回報金額符合應付金額、會員有效、批次未取消；訂購期間已截止仍可處理之前送出的申請。
 審核攜帶當時看到的付款編號；付款更新或已被其他管理員審核時回傳 409，應重新整理確認。
 申請列鎖與來源申請 Unique 約束避免重複建單；更新審核狀態與建立訂單在同一交易，失敗一起回滾。
 正式訂單顯示在 `/admin/orders` 和會員自己的 `/orders`，金額採申請時的單價快照。
 手動建單見下節；抽卡模組另見「抽卡結果與收藏」。
-首頁等其他頁面的個人業務摘要仍由 `useMemberRecords` 提供空集合，之後隨對應模組接上。
+首頁個人摘要已串接申請、訂單與收藏，詳見「會員首頁摘要」。
 
 本機後端啟動後可執行 `node backend/scripts/smoke-order-applications.mjs`，
 測試會建立並清除專用會員、批次與申請，檢查會員隔離、後端計價、並行重試、交易回滾及批次限制。
 審核流程另以 `node backend/scripts/smoke-order-review.mjs` 驗證權限、付款一致性、並行審核、
 審核稽核欄位、交易回滾與正式訂單的會員隔離，並清除測試資料。
+
+## 匯款資料補正（組員 A）
+
+先執行 migration 011，新增補正識別碼、回報鏈與補正稽核欄位，既有回報保留。
+管理員於 `/admin/approvals` 按「請會員補正」並填寫說明，申請改為 Revision_Required。
+會員在 `/orders` 的原申請按「補正匯款資料」，更新後五碼、實際金額與匯款時間；補正後回到 Pending，等待重新審核。
+補正不更改申請的批次、抽數、單價與應付金額；已截止批次可補正，已取消批次不可。
+每次補正新增一筆付款回報，舊回報保存說明、管理員與時間，不會直接覆寫。
+申請列鎖、UUID 及回報鏈唯一索引防止並行重複；審核仍須核對最新付款編號。
+送出結果不明時保留相同內容及 UUID，可關閉後再按「繼續確認補正」，或重新整理申請查核。
+舊 UUID 重試只確認已收到，不會把已核准、拒絕或再次待補正的申請重設為 Pending。
+本機測試：`node backend/scripts/smoke-payment-revisions.mjs`，涵蓋權限隔離、稽核、重複／並行送出、多次補正、快照計價及交易回滾。
 
 ## 管理員手動建單（組員 A）
 
@@ -209,7 +223,7 @@ Enter 選取後移到張數，不會儲存草稿；Escape 收合選單，切換�
 重複發布安全；未發布草稿可刪除重填。已有正式訂單的批次不能再改系列。
 會員 `/orders`、`/cards` 只讀已發布資料；查詢依 session 與目前卡片所有權篩選，不採 query 傳入的會員。
 我的卡片會顯示圖鑑圖片、獨立編號、動態彈數、狀態篩選與同款數量。
-其他頁面的 `useMemberRecords` 摘要仍待整合；交換／出貨功能與照片 R2 上傳尚未串接。
+交換／出貨功能與照片 R2 上傳尚未串接。
 
 CSV 第一行固定 `order_id,catalog_id,quantity`，僅接受未加引號的三欄編號／整數格式，最多 64 KiB。
 一次套用目前選取的單一訂單，完整檢查每行後才替換清單；相同卡面自動合併。套用不寫 DB，儲存仍走同一草稿 API。
@@ -217,6 +231,15 @@ CSV 第一行固定 `order_id,catalog_id,quantity`，僅接受未加引號的三
 
 測試：`node backend/scripts/smoke-draw-results.mjs`；CSV 單元測試：`node --test backend/scripts/draw-result-csv.test.mjs`。
 整合測試自建並清除專用會員、訂單、卡面及結果，不改既有會員的結果。
+
+## 會員首頁摘要（組員 A）
+
+首頁 `/` 透過既有會員 API 顯示待處理申請（Pending／Revision_Required）、進行中訂單、已完成訂單、目前持有張數與卡面種類。
+最近三筆正式訂單顯示已發布抽數；草稿不計入進度，待發布抽數為各訂單抽數減已發布抽數。
+收藏以目前所有權為準，不以原始持有者或歷史抽數替代。
+個人資料與開放批次獨立載入，任一部分失敗不影響另一部分，皆提供重新載入。
+載入或失敗時不顯示假的零筆摘要；會員改變時立即隱藏舊摘要並取消前次查詢。
+此步驟不新增資料表或 migration。系列 API 本機驗證：`node backend/scripts/smoke-card-series.mjs`。
 
 ## 常見問題
 

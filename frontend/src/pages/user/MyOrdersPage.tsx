@@ -6,6 +6,7 @@ import { fetchMyOrders } from '../../services/api/orders'
 import { ApiError } from '../../services/api/client'
 import { useAuth } from '../../app/AuthContext'
 import { StatusBadge } from '../../components/common/StatusBadge'
+import { PaymentCorrection } from '../../components/orders/PaymentCorrection'
 import './my-orders.css'
 
 type TabId = 'all' | 'applications' | 'orders' | 'history'
@@ -160,7 +161,7 @@ export function MyOrdersPage() {
               <div className="empty">目前沒有符合的代抽申請 ♡</div>
             ) : (
               applicationList.map((app) => (
-                <article key={app.id} className="order-card">
+                <article key={`${member?.id}:${app.id}`} className="order-card" data-application-id={app.id}>
                   <div className="order-card-head">
                     <div>
                       <strong>
@@ -190,6 +191,8 @@ export function MyOrdersPage() {
                       {app.rejection_reason}
                     </div>
                   ) : null}
+                  <PaymentCorrection application={app} onUpdated={updated => setApplications(current => current.map(item => item.id === updated.id ? updated : item))}
+                    onReload={() => setAttempt(value => value + 1)} />
                 </article>
               ))
             )}

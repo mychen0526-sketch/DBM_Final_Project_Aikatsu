@@ -1,9 +1,9 @@
-import type { OrderApplicationReviewRequest, OrderApplicationReviewResponse } from '@yuto-aikatsu/shared'
+import type { OrderApplicationReviewAction, OrderApplicationReviewRequest, OrderApplicationReviewResponse } from '@yuto-aikatsu/shared'
 import { withDb, type DbEnv } from '../db/client.js'
 import { OrderApplicationError } from '../utils/order-application-error.js'
 
 export async function reviewOrderApplication(
-  env: DbEnv, adminId: string, applicationId: string, action: 'approve' | 'reject', input: OrderApplicationReviewRequest,
+  env: DbEnv, adminId: string, applicationId: string, action: OrderApplicationReviewAction, input: OrderApplicationReviewRequest,
 ): Promise<OrderApplicationReviewResponse> {
   return withDb(env, async sql => sql.begin(async tx => {
     const [application] = await tx`SELECT * FROM order_applications WHERE application_id = ${applicationId} FOR UPDATE`
@@ -37,11 +37,18 @@ export async function reviewOrderApplication(
       await tx`UPDATE order_applications SET status = 'Approved', approved_at = clock_timestamp(),
         last_admin_response_at = clock_timestamp(), reviewed_by_admin_id = ${adminId}, rejection_reason = NULL
         WHERE application_id = ${applicationId}`
-    } else {
+    } else if (action === 'reject') {
       await tx`UPDATE order_applications SET status = 'Rejected', rejected_at = clock_timestamp(),
         last_admin_response_at = clock_timestamp(), reviewed_by_admin_id = ${adminId}, rejection_reason = ${input.reason!}
         WHERE application_id = ${applicationId}`
+    } else {
+      await tx`UPDATE payments SET revision_reason = ${input.reason!}, revision_requested_by_id = ${adminId},
+        revision_requested_at = clock_timestamp() WHERE payment_id = ${input.payment_id}`
+      await tx`UPDATE order_applications SET status = 'Revision_Required', rejection_reason = ${input.reason!},
+        last_admin_response_at = clock_timestamp(), reviewed_by_admin_id = ${adminId}
+        WHERE application_id = ${applicationId}`
     }
-    return { application_id: `APP${applicationId.padStart(3, '0')}`, status: action === 'approve' ? 'Approved' : 'Rejected', order_id: orderId }
+    return { application_id: `APP${applicationId.padStart(3, '0')}`,
+      status: action === 'approve' ? 'Approved' : action === 'reject' ? 'Rejected' : 'Revision_Required', order_id: orderId }
   }))
 }

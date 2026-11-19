@@ -14,6 +14,7 @@ export interface OrderApplicationCreateRequest {
 
 export interface OrderApplication {
   id: string
+  payment_id: string
   batch_id: string
   batch_name: string
   draw_count: number
@@ -36,16 +37,29 @@ export interface AdminOrderApplication extends OrderApplication {
   member_nickname: string
   member_approval_status: string
   member_account_status: string
-  payment_id: string
   reviewed_by_admin_id: string | null
   reviewed_at: string | null
 }
 export interface AdminOrderApplicationListResponse { applications: AdminOrderApplication[] }
 export interface OrderApplicationReviewRequest { payment_id: string; reason?: string }
+export type OrderApplicationReviewAction = 'approve' | 'reject' | 'request-revision'
 export interface OrderApplicationReviewResponse {
   application_id: string
-  status: 'Approved' | 'Rejected'
+  status: 'Approved' | 'Rejected' | 'Revision_Required'
   order_id: string | null
+}
+
+export interface PaymentCorrectionRequest {
+  submission_key: string
+  /** 會員目前看到的最後一筆付款編號，避免覆蓋較新的回報。 */
+  payment_id: string
+  transfer_last_five: string
+  transfer_amount: number
+  transfer_at: string
+}
+export interface PaymentCorrectionResponse {
+  application: OrderApplication
+  already_submitted: boolean
 }
 
 export const ORDER_APPLICATION_STATUS_LABEL: Record<OrderApplicationStatus, string> = {

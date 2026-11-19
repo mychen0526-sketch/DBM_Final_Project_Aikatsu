@@ -151,6 +151,31 @@ JSON body：`{ "username": "sakura", "password": "..." }`。
 }
 ```
 
+### `GET /api/card-series`
+
+公開查詢所有卡片系列，依彈數數值排序；包含停用與尚未匯入卡面的系列。
+資料來自 `card_series` LEFT JOIN `card_catalog`，需設定 `DATABASE_URL` 並執行 migration 001、005。
+共用型別：`CardSeries`、`CardSeriesListResponse`（`shared/src/card-series.ts`）。
+
+```json
+{
+  "series": [
+    {
+      "id": "S001",
+      "series_number": 1,
+      "is_active": true,
+      "description": "第 1 彈｜星光收藏",
+      "card_count": 85
+    }
+  ]
+}
+```
+
+`id` 為資料庫系列編號加上 S 前綴，`series_number` 對應 `series_no` 的數值。
+`card_count` 計算圖鑑款式數，不是會員持有張數；沒有卡面時為 0。
+`is_active` 不代表目前可下單，代抽開放期間仍以 `/api/draw-batches` 為準。
+尚無系列時回傳 `{ "series": [] }`；未設定 DB 回傳 500 `DB_NOT_CONFIGURED`，連線失敗為 `DB_CONNECTION_ERROR`。
+
 ### `GET /api/catalog`
 
 取得卡面圖鑑列表，依系列編號、官方卡號排序，無官方卡號的卡面以內部編號排序。資料來自 PostgreSQL 的
@@ -266,6 +291,7 @@ Body 上限 4 KiB。
 ```json
 {
   "id": "APP001",
+  "payment_id": "1",
   "batch_id": "B001",
   "batch_name": "第 1 彈｜星光收藏",
   "draw_count": 20,
@@ -294,7 +320,41 @@ Body 上限 4 KiB。
 回傳 `data.applications` 陣列，欄位同上，依送出時間及申請編號由新到舊排序。
 SQL 固定限制為登入會員自己的申請，不接受用 query 指定另一位會員。
 無申請時回傳空陣列；查詢失敗仍回傳錯誤，前端顯示重試狀態。
-有多筆匯款回報時顯示最後一筆；補正端點留待後續實作。
+有多筆匯款回報時顯示最後一筆，`payment_id` 是目前回報的 bigint 字串。
+
+### `POST /api/order-applications/:id/payment-corrections`
+
+須先執行 migration 011。需有效會員 session，且申請屬於目前會員。
+僅可補正 `Revision_Required` 申請；不可變更批次、抽數、原始單價快照與應付金額。
+
+```json
+{
+  "submission_key": "b990b714-730f-47ac-88e7-7652481ea068",
+  "payment_id": "1",
+  "transfer_last_five": "00012",
+  "transfer_amount": 600,
+  "transfer_at": "2026-11-19T04:00:00.000Z"
+}
+```
+
+UUID、後五碼、金額與匯款時間沿用新申請的驗證規則；body 上限 4 KiB。
+`payment_id` 必須是目前最後一筆回報。批次已截止仍可補正，已取消則拒絕。
+在同一 Transaction 鎖定申請、新增付款回報（不覆寫舊回報），再將狀態改回 Pending，清除目前補正提示與審核欄位。
+補正說明、管理員與時間保留在被取代的付款回報，形成可追溯的回報鏈。
+
+成功回傳 200：`{ "application": { /* 最新會員申請欄位 */ }, "already_submitted": false }`。
+同一申請＋UUID＋相同內容重試只建立一次，回傳 `already_submitted: true` 及目前申請資料；
+即使後來再次被要求補正、核准或拒絕，舊重試都不會重設狀態。
+
+| HTTP | 錯誤碼 | 說明 |
+|---|---|---|
+| 400 | `VALIDATION_ERROR` | 欄位、編號、日期或格式無效 |
+| 401／403 | `LOGIN_REQUIRED`／`MEMBER_UNAVAILABLE` | 未登入或會員不可操作 |
+| 404 | `APPLICATION_NOT_FOUND` | 申請不存在或不是自己的申請 |
+| 409 | `APPLICATION_NOT_REVISION_REQUIRED` | 目前狀態不是待補正 |
+| 409 | `PAYMENT_CHANGED` | 回報編號已過時，須重新整理 |
+| 409 | `BATCH_CANCELLED` | 批次已取消 |
+| 409 | `SUBMISSION_CONFLICT` | 同一補正 UUID 使用不同內容 |
 
 ## 代抽審核與正式訂單（已實作）
 
@@ -311,9 +371,11 @@ SQL 固定限制為登入會員自己的申請，不接受用 query 指定另一
 
 ### `POST /api/admin/order-applications/:id/approve`
 ### `POST /api/admin/order-applications/:id/reject`
+### `POST /api/admin/order-applications/:id/request-revision`
 
 `:id` 為 `APP001` 這類申請編號。核准 body：`{ "payment_id": "1" }`。
-拒絕 body：`{ "payment_id": "1", "reason": "匯款金額不符，請重新確認" }`；原因 trim 後為 1～500 字。
+拒絕與請會員補正 body：`{ "payment_id": "1", "reason": "匯款金額不符，請重新確認" }`；原因 trim 後為 1～500 字。
+請會員補正另需 migration 011，將狀態改為 `Revision_Required`，保存目前提示與被要求補正的回報稽核資料，不建立訂單。
 Body 上限 4 KiB。付款編號必須與目前最後一筆回報相同，防止審核舊資料。
 
 只允許審核 Pending 申請。核准時確認會員為 Approved / Active、批次未取消，
@@ -336,7 +398,7 @@ Body 上限 4 KiB。付款編號必須與目前最後一筆回報相同，防止
 }
 ```
 
-拒絕時 `status` 為 `Rejected`、`order_id` 為 null。
+拒絕時 `status` 為 `Rejected`，請會員補正為 `Revision_Required`，兩者 `order_id` 均為 null。
 
 | HTTP | 錯誤碼 | 說明 |
 |---|---|---|
@@ -477,7 +539,6 @@ items 欄位為 catalog_id、catalog_name、quantity；草稿讀暫存明細，�
 ## 規劃中（草案，尚未實作）
 
 ```text
-GET    /api/card-series
 POST   /api/admin/catalog
 GET    /api/exchange-posts
 POST   /api/exchange-posts

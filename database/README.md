@@ -131,3 +131,15 @@ docker compose exec -T db psql -U yuto -d yuto_aikatsu -v ON_ERROR_STOP=1 -f /da
 來源顯示「管理員建立」，不經申請審核，也不產生付款紀錄。
 會員可在 `/orders` 查詢，管理員可繼續登錄抽卡結果。
 同一份送出資料重試不會重複建單；已有正式訂單的批次不能修改每單位抽數或系列。
+
+## 匯款資料補正
+
+完成 010 後，執行：
+
+```powershell
+docker compose exec -T db psql -U yuto -d yuto_aikatsu -v ON_ERROR_STOP=1 -f /database/migrations/011_payment_revisions.sql
+```
+
+這個 migration 只新增 `payments` 欄位與索引，不清空或覆寫既有回報。
+管理員在 `/admin/approvals` 請會員補正，會員再從 `/orders` 的原申請更新匯款資訊。
+補正新增回報並將申請改回待審核；原單價、抽數與應付金額不變，舊回報及補正說明保留。

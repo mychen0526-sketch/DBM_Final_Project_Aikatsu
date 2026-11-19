@@ -171,6 +171,12 @@
   margin-top: 14px;
 }
 
+.payment-correction { min-width: 0; }
+.payment-correction fieldset { border: 0; padding: 0; margin: 18px 0; display: grid; gap: 14px; min-width: 0; }
+.payment-correction label { display: grid; gap: 7px; font-size: 13px; }
+.payment-correction .field { width: 100%; min-width: 0; }
+.payment-correction .info p { margin-top: 0; }
+
 @media (max-width: 760px) {
   .orders-stats {
     grid-template-columns: 1fr;

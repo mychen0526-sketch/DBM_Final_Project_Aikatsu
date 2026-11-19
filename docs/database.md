@@ -2,7 +2,7 @@
 
 來源：課程期末提案 `DB_proposal.pdf`（偶像卡片代購交換系統，Group 3）。
 
-> 本機 PostgreSQL 已實作 migration 001～010，尚未建立 Neon 實例。本文件含已實作與後續規劃的 Schema。
+> 本機 PostgreSQL 已實作 migration 001～011，尚未建立 Neon 實例。本文件含已實作與後續規劃的 Schema。
 > 若實作時發現與業務規則衝突，會先提出建議再改，不擅自大量加表或改核心規則。
 
 ## 技術選擇
@@ -160,9 +160,16 @@ MEMBERS ←SHIP_TO─ SHIPMENTS ──CONTAINS──> SHIPMENT_ITEMS → CARD_IN
 | transfer_last_five | 匯款帳號後五碼 | varchar(5) | NOT NULL |
 | transfer_amount | 回報金額 | int | NOT NULL, ≥ 0；支援零元批次 |
 | transfer_at | 匯款時間 | timestamp | NOT NULL |
+| submission_key | 補正送出識別碼 | uuid | 可 NULL；與 application_id 組合唯一（011） |
+| supersedes_payment_id | 此次補正取代的回報 | bigint | FK → PAYMENTS, Restrict；非 NULL 時唯一（011） |
+| revision_reason | 管理員要求此筆回報補正的說明 | varchar(500) | 可 NULL（011） |
+| revision_requested_by_id | 要求補正的管理員 | bigint | FK → MEMBERS, Set Null（011） |
+| revision_requested_at | 要求補正時間 | timestamptz | 可 NULL（011） |
 
 同一申請可有多筆付款（補正／重報）。
 申請與第一筆付款回報在同一 Transaction 建立（migration 007）；回報不代表已確認收款。
+補正由 migration 011 支援：鎖定原申請，新增回報與改回 Pending 同時完成；原回報與補正稽核資料保留。
+同一送出識別碼可安全重試，舊重試不覆蓋後續審核狀態；補正沿用原申請的抽數與單價快照。
 
 ### 8. ORDERS
 

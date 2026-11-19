@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { ORDER_APPLICATION_STATUS_LABEL, type AdminOrderApplication, type OrderApplicationStatus } from '@yuto-aikatsu/shared'
+import { ORDER_APPLICATION_STATUS_LABEL, type AdminOrderApplication, type OrderApplicationStatus, type OrderApplicationReviewAction } from '@yuto-aikatsu/shared'
 import { fetchAdminOrderApplications, reviewOrderApplication } from '../../services/api/order-applications'
 import { Modal } from '../common/Modal'
 
 const money = (value: number) => `NT$ ${value.toLocaleString('zh-TW')}`
-type Dialog = { application: AdminOrderApplication; action: 'approve' | 'reject' }
+type Dialog = { application: AdminOrderApplication; action: OrderApplicationReviewAction }
 
 export function OrderApplicationReview() {
   const [applications, setApplications] = useState<AdminOrderApplication[]>([])
@@ -37,10 +37,11 @@ export function OrderApplicationReview() {
     busyRef.current = true; setBusy(true); setReviewError('')
     try {
       const result = await reviewOrderApplication(dialog.application.id, dialog.action, {
-        payment_id: dialog.application.payment_id, ...(dialog.action === 'reject' ? { reason: reason.trim() } : {}),
+        payment_id: dialog.application.payment_id, ...(dialog.action !== 'approve' ? { reason: reason.trim() } : {}),
       })
       setDialog(null)
-      setMessage(result.status === 'Approved' ? `已核准 ${result.application_id}，正式訂單為 ${result.order_id}` : `已拒絕 ${result.application_id}，會員可查看原因`)
+      setMessage(result.status === 'Approved' ? `已核准 ${result.application_id}，正式訂單為 ${result.order_id}`
+        : result.status === 'Revision_Required' ? `已請 ${result.application_id} 會員補正，重新回報後再審核` : `已拒絕 ${result.application_id}，會員可查看原因`)
       await load()
     } catch (err) { setReviewError(err instanceof Error ? err.message : '無法確認審核結果，請重新整理列表確認') }
     finally { busyRef.current = false; setBusy(false) }
@@ -48,7 +49,7 @@ export function OrderApplicationReview() {
 
   return <section className="admin-panel" aria-labelledby="order-review-title">
     <h3 id="order-review-title">💳 代抽／付款審核</h3>
-    <p>核對實際收款後才核准；核准會建立正式訂單，拒絕須填寫原因。</p>
+    <p>核對實際收款後才核准；資料有誤可請會員補正，補正與拒絕皆須填寫原因。</p>
     <div className="adm-actions">
       <label htmlFor="application-review-filter">申請狀態 </label>
       <select id="application-review-filter" className="adm-input" value={filter} disabled={loading || busy}
@@ -79,8 +80,9 @@ export function OrderApplicationReview() {
               {app.rejection_reason && <small className="small">原因：{app.rejection_reason}</small>}</td>
             <td>{app.status === 'Pending' ? <div className="adm-actions">
               <button type="button" disabled={busy || app.actual_amount !== app.amount || !memberAvailable} onClick={() => open(app, 'approve')}>付款確認、成立訂單</button>
+              <button type="button" className="secondary" disabled={busy} onClick={() => open(app, 'request-revision')}>請會員補正</button>
               <button type="button" className="secondary" disabled={busy} onClick={() => open(app, 'reject')}>拒絕</button>
-            </div> : <span>已審核</span>}</td>
+            </div> : <span>{app.status === 'Revision_Required' ? '等待會員補正' : '已審核'}</span>}</td>
           </tr>
         })}
       </tbody></table>
@@ -88,20 +90,20 @@ export function OrderApplicationReview() {
 
     <Modal open={dialog !== null} onClose={() => { if (!busyRef.current) setDialog(null) }}>
       {dialog && <form onSubmit={review}>
-        <div className="modalhead"><h2>{dialog.action === 'approve' ? '確認核准申請' : '拒絕代抽申請'}</h2>
+        <div className="modalhead"><h2>{dialog.action === 'approve' ? '確認核准申請' : dialog.action === 'request-revision' ? '請會員補正匯款資料' : '拒絕代抽申請'}</h2>
           <button type="button" className="close" aria-label="關閉" disabled={busy} onClick={() => setDialog(null)}>×</button></div>
         <p>{dialog.application.id} · {dialog.application.member_nickname} · {dialog.application.batch_name}</p>
         <p>{dialog.application.draw_count} 抽 · 應付 {money(dialog.application.amount)} · 回報 {money(dialog.application.actual_amount)}</p>
         {dialog.action === 'approve' ? <p>確認已核對收款後送出，系統會建立待抽的正式訂單。</p> :
-          <label htmlFor="order-rejection-reason">拒絕原因（會員會看到）
+          <label htmlFor="order-rejection-reason">{dialog.action === 'request-revision' ? '補正說明' : '拒絕原因'}（會員會看到）
             <textarea id="order-rejection-reason" className="adm-input" required maxLength={500} rows={4}
               style={{ maxWidth: 'none', width: '100%', boxSizing: 'border-box' }} disabled={busy}
               value={reason} onChange={e => setReason(e.target.value)} /></label>}
         {reviewError && <p role="alert">{reviewError}</p>}
         <div className="adm-actions" style={{ marginTop: 18 }}>
           <button type="button" className="secondary" disabled={busy} onClick={() => setDialog(null)}>取消</button>
-          <button type="submit" className="adm-button" disabled={busy || (dialog.action === 'reject' && !reason.trim())}>
-            {busy ? '處理中…' : dialog.action === 'approve' ? '確認核准並建立訂單' : '確認拒絕申請'}
+          <button type="submit" className="adm-button" disabled={busy || (dialog.action !== 'approve' && !reason.trim())}>
+            {busy ? '處理中…' : dialog.action === 'approve' ? '確認核准並建立訂單' : dialog.action === 'request-revision' ? '確認請會員補正' : '確認拒絕申請'}
           </button>
         </div>
       </form>}

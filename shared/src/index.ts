@@ -26,11 +26,13 @@ export type { LoginRequest, LoginResponse, LogoutResponse } from './auth.js'
 export type { RegisterRequest, RegisterResponse, RegistrationItem, RegistrationListResponse } from './auth.js'
 
 export type { CatalogCard, CatalogListResponse } from './catalog.js'
+export type { CardSeries, CardSeriesListResponse } from './card-series.js'
 
 export type {
   OrderApplicationStatus, OrderApplicationCreateRequest, OrderApplication,
   OrderApplicationCreateResponse, OrderApplicationListResponse,
   AdminOrderApplication, AdminOrderApplicationListResponse, OrderApplicationReviewRequest, OrderApplicationReviewResponse,
+  OrderApplicationReviewAction, PaymentCorrectionRequest, PaymentCorrectionResponse,
 } from './order-application.js'
 export { ORDER_APPLICATION_STATUS_LABEL } from './order-application.js'
 export type { OrderStatus, OrderDrawResult, FormalOrder, AdminOrder, OrderListResponse, AdminOrderListResponse, ManualOrderCreateResponse } from './orders.js'

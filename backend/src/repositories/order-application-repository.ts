@@ -1,10 +1,11 @@
-import type { AdminOrderApplication, OrderApplication, OrderApplicationCreateRequest } from '@yuto-aikatsu/shared'
+import type { AdminOrderApplication, OrderApplication, OrderApplicationCreateRequest, PaymentCorrectionRequest, PaymentCorrectionResponse } from '@yuto-aikatsu/shared'
 import type postgres from 'postgres'
 import { withDb, type DbEnv } from '../db/client.js'
 import { OrderApplicationError } from '../utils/order-application-error.js'
 
 type Query = postgres.Sql | postgres.TransactionSql
 type ApplicationRow = {
+  payment_id: string
   application_id: string; batch_id: string; batch_name: string; draw_cnt: number
   unit_draw_cnt: number; unit_price_snapshot: number; amount: number
   transfer_amount: number; transfer_last_five: string; transfer_at: Date
@@ -14,6 +15,7 @@ type ApplicationRow = {
 function mapApplication(row: ApplicationRow): OrderApplication {
   return {
     id: `APP${row.application_id.padStart(3, '0')}`,
+    payment_id: row.payment_id,
     batch_id: `B${row.batch_id.padStart(3, '0')}`, batch_name: row.batch_name,
     draw_count: row.draw_cnt, unit_draw_count: row.unit_draw_cnt,
     unit_price_snapshot: row.unit_price_snapshot, amount: row.amount,
@@ -29,11 +31,11 @@ async function readApplications(sql: Query, memberId: string, applicationId?: st
       a.draw_cnt, b.unit_draw_cnt, a.unit_price_snapshot,
       (a.draw_cnt / b.unit_draw_cnt) * a.unit_price_snapshot AS amount,
       a.status, a.applied_at, a.rejection_reason,
-      p.transfer_amount, p.transfer_last_five, p.transfer_at
+      p.payment_id::text, p.transfer_amount, p.transfer_last_five, p.transfer_at
     FROM order_applications a
     JOIN draw_batches b ON b.batch_id = a.batch_id
     JOIN LATERAL (
-      SELECT transfer_amount, transfer_last_five, transfer_at FROM payments
+      SELECT payment_id, transfer_amount, transfer_last_five, transfer_at FROM payments
       WHERE application_id = a.application_id ORDER BY payment_id DESC LIMIT 1
     ) p ON TRUE
     WHERE a.member_id = ${memberId}
@@ -41,6 +43,33 @@ async function readApplications(sql: Query, memberId: string, applicationId?: st
     ORDER BY a.applied_at DESC, a.application_id DESC
   `
   return rows.map(mapApplication)
+}
+
+export async function correctApplicationPayment(env: DbEnv, memberId: string, applicationId: string, input: PaymentCorrectionRequest): Promise<PaymentCorrectionResponse> {
+  return withDb(env, sql => sql.begin(async tx => {
+    const [application] = await tx`SELECT * FROM order_applications
+      WHERE application_id = ${applicationId} AND member_id = ${memberId} FOR UPDATE`
+    if (!application) throw new OrderApplicationError(404, 'APPLICATION_NOT_FOUND', '找不到這筆代抽申請')
+    const [existing] = await tx`SELECT * FROM payments
+      WHERE application_id = ${applicationId} AND submission_key = ${input.submission_key}`
+    if (existing) {
+      if (String(existing.supersedes_payment_id) !== input.payment_id || existing.transfer_last_five !== input.transfer_last_five ||
+        existing.transfer_amount !== input.transfer_amount || new Date(existing.transfer_at).toISOString() !== input.transfer_at) {
+        throw new OrderApplicationError(409, 'SUBMISSION_CONFLICT', '這份補正識別碼已送出其他資料，請重新整理申請確認')
+      }
+      return { application: (await readApplications(tx, memberId, applicationId))[0], already_submitted: true }
+    }
+    if (application.status !== 'Revision_Required') throw new OrderApplicationError(409, 'APPLICATION_NOT_REVISION_REQUIRED', '這筆申請目前不需要補正，請重新整理申請確認')
+    const [payment] = await tx`SELECT payment_id::text FROM payments WHERE application_id = ${applicationId} ORDER BY payment_id DESC LIMIT 1`
+    if (!payment || payment.payment_id !== input.payment_id) throw new OrderApplicationError(409, 'PAYMENT_CHANGED', '付款回報已更新，請重新整理申請後再補正')
+    const [batch] = await tx`SELECT status FROM draw_batches WHERE batch_id = ${application.batch_id} FOR SHARE`
+    if (batch.status === 'Cancelled') throw new OrderApplicationError(409, 'BATCH_CANCELLED', '這個批次已取消，無法補正申請')
+    await tx`INSERT INTO payments(application_id,submission_key,supersedes_payment_id,transfer_last_five,transfer_amount,transfer_at)
+      VALUES(${applicationId},${input.submission_key},${input.payment_id},${input.transfer_last_five},${input.transfer_amount},${input.transfer_at})`
+    await tx`UPDATE order_applications SET status = 'Pending', rejection_reason = NULL,
+      reviewed_by_admin_id = NULL, last_admin_response_at = NULL WHERE application_id = ${applicationId}`
+    return { application: (await readApplications(tx, memberId, applicationId))[0], already_submitted: false }
+  }))
 }
 
 export async function listMemberOrderApplications(env: DbEnv, memberId: string) {
