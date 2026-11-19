@@ -218,12 +218,14 @@ JSON body：`{ "username": "sakura", "password": "..." }`。
 
 取得卡面圖鑑列表，依系列編號、官方卡號排序，無官方卡號的卡面以內部編號排序。資料來自 PostgreSQL 的
 `card_catalog` JOIN `card_series`；須先設定 `DATABASE_URL` 並執行
-`database/migrations/005_create_card_catalog.sql` 與 `006_catalog_sources.sql`。
+`database/migrations/005_create_card_catalog.sql`、`006_catalog_sources.sql`
+與 `014_catalog_attribute.sql`。
 
-共用型別：`CatalogCard`、`CatalogListResponse`（`shared/src/catalog.ts`）。
+共用型別：`CatalogCard`、`CatalogListResponse`、`CardAttribute`（`shared/src/catalog.ts`）。
 `catalog_id` 由資料庫的數字編號轉成 `C001` 這類字串；`series_number` 為系列的彈數，
 對應 `card_series.series_no`。圖片網址尚未設定時為 `null`。
 `card_code` 為官方卡號，`source_url` 為查核來源；未設定時均為 `null`。
+`attribute` 為 `cute` / `cool` / `sexy` / `pop`；尚未回填時為 `null`。
 匯入資料時以「系列 + 官方卡號」識別同一款式，`catalog_id` 仍為資料庫內部編號。
 
 **回應 `data` 範例**
@@ -239,6 +241,7 @@ JSON body：`{ "username": "sakura", "password": "..." }`。
       "rarity": "PR",
       "outfit_name": "極光之吻",
       "part": "上衣",
+      "attribute": "cute",
       "image_url": "https://dcd.aikatsu.com/encore/images/cardlist/card/E1-01_PR.webp",
       "source_url": "https://dcd.aikatsu.com/encore/images/cardlist/card/E1-01_PR_b.webp"
     }

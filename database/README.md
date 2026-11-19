@@ -93,6 +93,16 @@ npm run seed:yuto-batch1
 
 說明與帳密見 `yuto_seed_members_orders/yuto_seed_readme.md`。
 
+## 第 2／3 彈假卡面與三筆批次
+
+保留第 1 彈 85 張官方圖鑑與 `batch_id=1`（不影響既有第一彈訂單），重建第 2／3 彈各 20 張假卡面，並把批次收斂成三筆：
+
+```powershell
+npm run seed:series-2-3
+```
+
+假卡面圖片使用 `picsum.photos` 可重現占位圖（非官方）。多餘測試批次／第 4 彈會嘗試刪除。
+
 ## 代抽申請初始化
 
 完成會員及批次初始化後，在根目錄執行一次：
@@ -162,11 +172,16 @@ docker compose exec -T db psql -U yuto -d yuto_aikatsu -v ON_ERROR_STOP=1 -f /da
 ```bash
 docker compose exec -T db psql -U yuto -d yuto_aikatsu -v ON_ERROR_STOP=1 -f /database/migrations/012_shipments.sql
 docker compose exec -T db psql -U yuto -d yuto_aikatsu -v ON_ERROR_STOP=1 -f /database/migrations/013_shipping_settings.sql
+docker compose exec -T db psql -U yuto -d yuto_aikatsu -v ON_ERROR_STOP=1 -f /database/migrations/014_catalog_attribute.sql
 ```
 
-若本機曾執行舊版 `007_orders_cards_shipments.sql`，依序套用 `007_order_applications.sql` 至 `013_shipping_settings.sql`。
+若本機曾執行舊版 `007_orders_cards_shipments.sql`，依序套用 `007_order_applications.sql` 至 `014_catalog_attribute.sql`。
 008 和 009 會升級既有資料表，保留訂單、出貨紀錄及實體卡編號，並回填未發布草稿的卡面與張數。
 
 管理員在 `/admin/shipping` 可選取已發布且尚未分配出貨的卡片，會員可從 `/shipments` 查看自己的紀錄。
 013 初始費率為每張 NT$ 5。管理員可在「系統設定」儲存共用費率，既有出貨單繼續顯示建立時的實際運費。
+014 為 `card_catalog.attribute`（cute/cool/sexy/pop）；套用後請重跑
+`npm run catalog:import`（與需要時 `npm run seed:classic-series`）回填屬性與初代佔位彈。
+初代佔位：`npm run catalog:build-classic` 後 `npm run seed:classic-series`
+（2012 第1弾／2014シリーズ第1弾／2016シリーズ第1弾）。
 啟動本機 API 後，可執行 `npm run smoke:shipping --workspace=backend` 驗證統計、發布、出貨流程與會員紀錄權限。

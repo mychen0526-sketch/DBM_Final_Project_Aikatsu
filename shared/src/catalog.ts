@@ -1,3 +1,6 @@
+/** 偶像學園四屬性（對應官方カードタイプ） */
+export type CardAttribute = 'cute' | 'cool' | 'sexy' | 'pop'
+
 /** 一種卡面款式 */
 export interface CatalogCard {
   catalog_id: string
@@ -8,6 +11,8 @@ export interface CatalogCard {
   rarity: string
   outfit_name: string
   part: string
+  /** 屬性；尚未回填的舊資料可為 null。 */
+  attribute: CardAttribute | null
   image_url: string | null
   source_url: string | null
 }

@@ -50,6 +50,10 @@ export function parseCatalogData(input) {
     const imageUrl = new URL(`${code}.webp`, imageBase).href
     const sourceUrl = new URL(`${code}_b.webp`, sourceBase).href
     if (imageUrl.length > 500 || sourceUrl.length > 500) throw new Error(`圖片網址過長：${code}`)
+    const attribute = text(card.attribute, 'attribute', 10).toLowerCase()
+    if (!['cute', 'cool', 'sexy', 'pop'].includes(attribute)) {
+      throw new Error(`屬性必須為 cute/cool/sexy/pop：${code}`)
+    }
     return {
       card_code: code,
       character_name: text(card.character_name, 'character_name', 100),
@@ -57,6 +61,7 @@ export function parseCatalogData(input) {
       outfit_name: text(card.outfit_name, 'outfit_name', 100),
       outfit_name_original: text(card.outfit_name_original, 'outfit_name_original', 100),
       part: text(card.part, 'part', 50),
+      attribute,
       image_url: imageUrl,
       source_url: sourceUrl,
     }
@@ -136,12 +141,12 @@ async function importCards(data, replaceDemo) {
       let updated = 0
       for (const card of data.cards) {
         await tx`
-          INSERT INTO card_catalog (series_id, card_code, character_name, rarity, outfit_name, part, image_url, source_url)
+          INSERT INTO card_catalog (series_id, card_code, character_name, rarity, outfit_name, part, attribute, image_url, source_url)
           VALUES (${series.series_id}, ${card.card_code}, ${card.character_name}, ${card.rarity},
-            ${card.outfit_name}, ${card.part}, ${card.image_url}, ${card.source_url})
+            ${card.outfit_name}, ${card.part}, ${card.attribute}, ${card.image_url}, ${card.source_url})
           ON CONFLICT (series_id, card_code) WHERE card_code IS NOT NULL
           DO UPDATE SET character_name = EXCLUDED.character_name, rarity = EXCLUDED.rarity,
-            outfit_name = EXCLUDED.outfit_name, part = EXCLUDED.part,
+            outfit_name = EXCLUDED.outfit_name, part = EXCLUDED.part, attribute = EXCLUDED.attribute,
             image_url = EXCLUDED.image_url, source_url = EXCLUDED.source_url
         `
         if (existingCodes.has(card.card_code)) updated++
@@ -167,7 +172,7 @@ async function main() {
   const data = parseCatalogData(JSON.parse(await readFile(file, 'utf8')))
   const imagesChecked = args.includes('--check-images') ? await checkImages(data.cards) : 0
   if (args.includes('--dry-run')) {
-    console.table(data.cards.map(({ card_code, character_name, rarity, outfit_name, part }) => ({ card_code, character_name, rarity, outfit_name, part })))
+    console.table(data.cards.map(({ card_code, character_name, rarity, outfit_name, part, attribute }) => ({ card_code, character_name, rarity, outfit_name, part, attribute })))
     console.log(JSON.stringify({ dryRun: true, series: data.seriesNo, cards: data.cards.length, imagesChecked, source: data.sourcePage }))
     return
   }

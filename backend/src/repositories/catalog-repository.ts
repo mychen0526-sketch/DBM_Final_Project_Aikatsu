@@ -1,5 +1,12 @@
-import type { CatalogCard } from '@yuto-aikatsu/shared'
+import type { CardAttribute, CatalogCard } from '@yuto-aikatsu/shared'
 import { withDb, type DbEnv } from '../db/client.js'
+
+const ATTRIBUTES = new Set<CardAttribute>(['cute', 'cool', 'sexy', 'pop'])
+
+function asAttribute(value: string | null): CardAttribute | null {
+  if (value && ATTRIBUTES.has(value as CardAttribute)) return value as CardAttribute
+  return null
+}
 
 type CatalogRow = {
   catalog_id: string
@@ -9,6 +16,7 @@ type CatalogRow = {
   rarity: string
   outfit_name: string
   part: string
+  attribute: string | null
   image_url: string | null
   source_url: string | null
 }
@@ -24,6 +32,7 @@ export async function listCatalog(env: DbEnv): Promise<CatalogCard[]> {
         c.rarity,
         c.outfit_name,
         c.part,
+        c.attribute,
         c.image_url,
         c.source_url
       FROM card_catalog c
@@ -39,6 +48,7 @@ export async function listCatalog(env: DbEnv): Promise<CatalogCard[]> {
       rarity: row.rarity,
       outfit_name: row.outfit_name,
       part: row.part,
+      attribute: asAttribute(row.attribute),
       image_url: row.image_url,
       source_url: row.source_url,
     }))
