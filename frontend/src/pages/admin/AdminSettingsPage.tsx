@@ -22,8 +22,8 @@ export function AdminSettingsPage() {
   }
 
   function handleSave() {
-    if (!(form.weight_rate >= 0 && form.default_reply_hours > 0)) {
-      setToast('費率與回覆時間不正確')
+    if (!(form.fee_per_card >= 0 && form.default_reply_hours > 0)) {
+      setToast('運費與回覆時間不正確')
       return
     }
     if (!form.bank.trim() || !form.bank_code.trim() || !form.account.trim()) {
@@ -35,7 +35,7 @@ export function AdminSettingsPage() {
       bank_code: form.bank_code.trim(),
       account: form.account.trim(),
       recipient: form.recipient.trim() || '展示帳戶',
-      weight_rate: Number(form.weight_rate),
+      fee_per_card: Number(form.fee_per_card),
       default_reply_hours: Number(form.default_reply_hours),
     }
     saveAdminSettings(next)
@@ -107,14 +107,14 @@ export function AdminSettingsPage() {
             />
           </label>
           <label>
-            示範每公斤國際運費 NT$
+            每張卡片國際運費 NT$
             <input
               className="adm-input"
               style={{ maxWidth: 'none' }}
               type="number"
               min={0}
-              value={form.weight_rate}
-              onChange={(e) => update('weight_rate', Number(e.target.value))}
+              value={form.fee_per_card}
+              onChange={(e) => update('fee_per_card', Number(e.target.value))}
             />
           </label>
           <label>
@@ -159,8 +159,10 @@ export function AdminSettingsPage() {
           </div>
           <div>
             <small>國際運費</small>
-            <b>NT$ {Number(form.weight_rate).toLocaleString('zh-TW')}／kg</b>
-            <span>出貨單計算運費時可參考</span>
+            <b>
+              NT$ {Number(form.fee_per_card).toLocaleString('zh-TW')}／張
+            </b>
+            <span>出貨單依張數試算運費時使用</span>
           </div>
           <div>
             <small>交換回覆時限</small>

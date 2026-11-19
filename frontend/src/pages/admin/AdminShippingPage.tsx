@@ -11,8 +11,6 @@ import {
 } from '../../mocks/admin'
 import './admin.css'
 
-const FEE_PER_CARD = 5
-
 function money(value: number) {
   return `NT$ ${value.toLocaleString('zh-TW')}`
 }
@@ -90,7 +88,7 @@ export function AdminShippingPage() {
 
   function setSelected(ids: string[]) {
     setSelection(ids)
-    setFee(ids.length * FEE_PER_CARD)
+    setFee(ids.length * settings.fee_per_card)
   }
 
   function toggleCard(id: string, checked: boolean) {
@@ -280,8 +278,8 @@ export function AdminShippingPage() {
             </div>
           </div>
           <p className="micro-note">
-            示範預設每張 NT${FEE_PER_CARD}，可手動改運費。系統設定中的每公斤運費參考值：
-            NT$ {settings.weight_rate.toLocaleString('zh-TW')}。
+            預設依系統設定每張 NT${settings.fee_per_card.toLocaleString('zh-TW')}{' '}
+            試算，可手動改運費。
           </p>
         </div>
 
