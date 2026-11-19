@@ -180,7 +180,7 @@ docker compose exec -T db psql -U yuto -d yuto_aikatsu -v ON_ERROR_STOP=1 -f /da
 008 和 009 會升級既有資料表，保留訂單、出貨紀錄及實體卡編號，並回填未發布草稿的卡面與張數。
 
 管理員在 `/admin/shipping` 可選取已發布且尚未分配出貨的卡片，會員可從 `/shipments` 查看自己的紀錄。
-013 初始費率為每張 NT$ 5。管理員可在「系統設定」儲存共用費率，既有出貨單繼續顯示建立時的實際運費。
+013 初始費率為每張 NT$ 5。管理員可在「系統設定」儲存共用費率，建立出貨單時會依費率與卡片張數自動計算。既有出貨單繼續顯示建立時的實際運費。
 014 為 `card_catalog.attribute`（cute/cool/sexy/pop）。
 015 為 `card_catalog.brand`（NOT NULL；沒有官方品牌寫「無品牌」）。套用後請重跑
 `npm run catalog:import`（與需要時 `npm run seed:classic-series`）回填屬性、品牌與初代佔位彈。

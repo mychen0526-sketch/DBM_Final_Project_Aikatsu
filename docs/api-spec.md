@@ -114,7 +114,9 @@ JSON body：`{ "username": "sakura", "password": "..." }`。
 
 ### `POST /api/admin/shipping/shipments`
 
-需管理員登入。建立出貨單；`member_id`、`card_instance_ids`、`international_shipping_fee` 為必填。後台依每張費率及所選張數試算，管理員可調整後送出非負整數新台幣金額。交易會重新驗證會員、卡片持有權、交換鎖定及有效出貨重複。
+需管理員登入。建立出貨單需提供 `member_id`、`card_instance_ids`、`expected_fee_per_card`。
+後端在交易中驗證會員、卡片持有權、交換鎖定及有效出貨重複，再以資料庫的每張費率乘以卡片張數，儲存國際運費。
+如果目前費率與 `expected_fee_per_card` 不同，回傳 `409 SHIPPING_FEE_CHANGED`，需重新確認試算後送出。
 
 ### `POST /api/admin/shipping/shipments/:id/cancel`
 

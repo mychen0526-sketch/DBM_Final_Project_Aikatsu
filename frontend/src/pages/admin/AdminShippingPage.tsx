@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Toast } from '../../components/common/Toast'
 import { MAX_SHIPPING_FEE, SHIPMENT_STATUS_LABEL, type AdminMember, type AdminAvailableCard, type AdminShipment, type ShipmentStatus } from '@yuto-aikatsu/shared'
 import { getAdminMembers } from '../../services/api/admin-members'
+import { ApiError } from '../../services/api/client'
 import {
   cancelAdminShipment,
   createAdminShipment,
@@ -48,9 +49,9 @@ export function AdminShippingPage() {
     [eligibleMembers, memberQuery],
   )
   const [selection, setSelection] = useState<string[]>([])
-  const [manualFee, setManualFee] = useState<number | null>(null)
   const [feePerCard, setFeePerCard] = useState<number | null>(null)
-  const fee = manualFee ?? (feePerCard === null ? null : selection.length * feePerCard)
+  const fee = feePerCard === null ? null : selection.length * feePerCard
+  const feeTooHigh = fee !== null && fee > MAX_SHIPPING_FEE
 
   const availableCards = useMemo(() => cards.filter((card) => card.member_id === memberId), [cards, memberId])
 
@@ -112,40 +113,31 @@ export function AdminShippingPage() {
     setSelectedMemberId(next)
     setCards([])
     setSelection([])
-    setManualFee(null)
-  }
-
-  function setSelected(ids: string[]) {
-    setSelection(ids)
-    if (ids.length === 0) setManualFee(null)
   }
 
   function toggleCard(id: string, checked: boolean) {
     const next = checked
       ? [...new Set([...selection, id])]
       : selection.filter((x) => x !== id)
-    setSelected(next)
+    setSelection(next)
   }
 
   function toggleAll(yes: boolean) {
-    setSelected(yes ? availableCards.map((c) => c.id) : [])
+    setSelection(yes ? availableCards.map((c) => c.id) : [])
   }
 
   function toggleGroup(key: 'batch_id' | 'order_id', value: string) {
     const group = availableCards
       .filter((c) => c[key] === value)
       .map((c) => c.id)
-    setSelected([...new Set([...selection, ...group])])
+    setSelection([...new Set([...selection, ...group])])
   }
 
   async function createShipment() {
+    if (busy || loading || loadingCards || feePerCard === null || feeTooHigh) return
     const valid = new Set(availableCards.map((c) => c.id))
     if (!memberId || !selection.length || selection.some((id) => !valid.has(id))) {
       setToast('請重新確認可出貨的卡片')
-      return
-    }
-    if (fee === null || !Number.isInteger(fee) || fee < 0 || fee > MAX_SHIPPING_FEE) {
-      setToast('國際運費須為有效範圍內的非負整數')
       return
     }
     setBusy(true)
@@ -153,12 +145,21 @@ export function AdminShippingPage() {
       await createAdminShipment({
         member_id: memberId,
         card_instance_ids: selection,
-        international_shipping_fee: fee,
+        expected_fee_per_card: feePerCard,
       })
-      setSelected([])
+      setSelection([])
       await Promise.all([loadShipments(), loadCards(memberId)])
       setToast('已建立出貨單，明細不可再修改')
     } catch (err) {
+      if (err instanceof ApiError && err.code === 'SHIPPING_FEE_CHANGED') {
+        setFeePerCard(null)
+        try {
+          const settings = await getShippingSettings()
+          setFeePerCard(settings.fee_per_card)
+        } catch (refreshError) {
+          setError(refreshError instanceof Error ? refreshError.message : '無法重新載入每張運費')
+        }
+      }
       setToast(err instanceof Error ? err.message : '建立出貨單失敗')
     } finally {
       setBusy(false)
@@ -274,6 +275,7 @@ export function AdminShippingPage() {
                 key={b}
                 type="button"
                 className="admin-top-link"
+                disabled={busy}
                 onClick={() => toggleGroup('batch_id', b)}
               >
                 全選 {b}
@@ -284,6 +286,7 @@ export function AdminShippingPage() {
                 key={o}
                 type="button"
                 className="admin-top-link"
+                disabled={busy}
                 onClick={() => toggleGroup('order_id', o)}
               >
                 全選 {o}
@@ -301,6 +304,7 @@ export function AdminShippingPage() {
                 <label key={c.id} className="admin-card-select">
                   <input
                     type="checkbox"
+                    disabled={busy}
                     checked={selection.includes(c.id)}
                     onChange={(e) => toggleCard(c.id, e.target.checked)}
                   />
@@ -319,34 +323,25 @@ export function AdminShippingPage() {
           </div>
 
           <div className="adm-form" style={{ marginTop: 17 }}>
-            <label>
-              國際運費 NT$
-              <input
-                className="adm-input"
-                style={{ maxWidth: 'none' }}
-                type="number"
-                min={0}
-                max={MAX_SHIPPING_FEE}
-                value={fee ?? ''}
-                onChange={(e) => setManualFee(Number(e.target.value))}
-              />
-            </label>
+            <div>
+              <b id="shipment-fee-label">國際運費</b>{' '}
+              <output aria-labelledby="shipment-fee-label">{fee === null ? '—' : money(fee)}</output>
+              <p className="micro-note">
+                {feePerCard === null ? '尚未取得每張運費' : `${money(feePerCard)}／張 × ${selection.length} 張`}
+              </p>
+              {feeTooHigh && <p className="adm-mini" role="alert">運費總額超出上限，請減少選取張數。</p>}
+            </div>
             <div className="wide">
               <button
                 type="button"
                 className="adm-button"
-                disabled={!memberId || !selection.length || fee === null || busy || loadingCards}
+                disabled={!memberId || !selection.length || fee === null || feeTooHigh || busy || loading || loadingCards}
                 onClick={createShipment}
               >
                 建立出貨單（已選 {selection.length} 張）
               </button>
             </div>
           </div>
-          <p className="micro-note">
-            {feePerCard === null
-              ? '可手動輸入運費。'
-              : `依每張 NT$ ${feePerCard.toLocaleString('zh-TW')} 試算，可手動調整。`}
-          </p>
         </div>
 
         <div className="admin-panel">
@@ -362,7 +357,7 @@ export function AdminShippingPage() {
             跨原始訂單或批次選取時，仍以最終擁有者為準。
           </p>
           <p className="admin-subtitle">
-            出貨費用由管理員在建立時確認；正式版需後端 Transaction 保證一卡只在一筆有效出貨單。
+            出貨運費依系統設定的每張費率及出貨張數計算。
           </p>
         </div>
       </div>

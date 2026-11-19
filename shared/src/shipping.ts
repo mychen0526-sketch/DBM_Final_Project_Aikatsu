@@ -68,7 +68,7 @@ export interface AdminShipmentListResponse {
 export interface AdminShipmentCreateRequest {
   member_id: string
   card_instance_ids: string[]
-  international_shipping_fee: number
+  expected_fee_per_card: number
 }
 
 export interface AdminShipmentCancelRequest {

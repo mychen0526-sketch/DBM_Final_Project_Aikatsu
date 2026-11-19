@@ -45,7 +45,7 @@ function handleError(c: Parameters<typeof fail>[0], error: unknown) {
     return fail(c, 404, 'NOT_FOUND', error.message)
   }
   if (error instanceof ShipmentConflictError) {
-    return fail(c, 409, 'CONFLICT', error.message)
+    return fail(c, 409, error.code, error.message)
   }
   if (error instanceof Error && error.message.includes('DATABASE_URL')) {
     return fail(c, 500, 'DB_NOT_CONFIGURED', '資料庫尚未設定')
