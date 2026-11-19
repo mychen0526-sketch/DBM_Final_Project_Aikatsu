@@ -23,3 +23,18 @@ export interface CatalogCard {
 export interface CatalogListResponse {
   cards: CatalogCard[]
 }
+
+/** 臨時校正頁可改的卡面欄位。官方卡號與圖片網址不在此更新。 */
+export interface CatalogCardUpdateRequest {
+  series_number: number
+  character_name: string
+  rarity: string
+  outfit_name: string
+  part: string
+  attribute: CardAttribute | null
+  brand: string
+}
+
+export interface CatalogCardUpdateResponse {
+  card: CatalogCard
+}
