@@ -7,6 +7,7 @@ const ADMIN_NAV = [
   { to: '/admin/approvals', label: '✅ 待辦審核' },
   { to: '/admin/members', label: '👥 會員資料' },
   { to: '/admin/batches', label: '🗓️ 批次管理' },
+  { to: '/admin/catalog-editor', label: '🧪 卡面校正' },
   { to: '/admin/orders', label: '🛍️ 訂單管理' },
   { to: '/admin/draw-results', label: '🃏 抽卡結果' },
   { to: '/admin/shipping', label: '📦 出貨管理' },

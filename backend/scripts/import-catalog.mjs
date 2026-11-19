@@ -62,6 +62,7 @@ export function parseCatalogData(input) {
       outfit_name_original: text(card.outfit_name_original, 'outfit_name_original', 100),
       part: text(card.part, 'part', 50),
       attribute,
+      brand: text(card.brand, 'brand', 50),
       image_url: imageUrl,
       source_url: sourceUrl,
     }
@@ -141,13 +142,13 @@ async function importCards(data, replaceDemo) {
       let updated = 0
       for (const card of data.cards) {
         await tx`
-          INSERT INTO card_catalog (series_id, card_code, character_name, rarity, outfit_name, part, attribute, image_url, source_url)
+          INSERT INTO card_catalog (series_id, card_code, character_name, rarity, outfit_name, part, attribute, brand, image_url, source_url)
           VALUES (${series.series_id}, ${card.card_code}, ${card.character_name}, ${card.rarity},
-            ${card.outfit_name}, ${card.part}, ${card.attribute}, ${card.image_url}, ${card.source_url})
+            ${card.outfit_name}, ${card.part}, ${card.attribute}, ${card.brand}, ${card.image_url}, ${card.source_url})
           ON CONFLICT (series_id, card_code) WHERE card_code IS NOT NULL
           DO UPDATE SET character_name = EXCLUDED.character_name, rarity = EXCLUDED.rarity,
             outfit_name = EXCLUDED.outfit_name, part = EXCLUDED.part, attribute = EXCLUDED.attribute,
-            image_url = EXCLUDED.image_url, source_url = EXCLUDED.source_url
+            brand = EXCLUDED.brand, image_url = EXCLUDED.image_url, source_url = EXCLUDED.source_url
         `
         if (existingCodes.has(card.card_code)) updated++
         else inserted++
@@ -172,7 +173,7 @@ async function main() {
   const data = parseCatalogData(JSON.parse(await readFile(file, 'utf8')))
   const imagesChecked = args.includes('--check-images') ? await checkImages(data.cards) : 0
   if (args.includes('--dry-run')) {
-    console.table(data.cards.map(({ card_code, character_name, rarity, outfit_name, part, attribute }) => ({ card_code, character_name, rarity, outfit_name, part, attribute })))
+    console.table(data.cards.map(({ card_code, character_name, rarity, outfit_name, part, attribute, brand }) => ({ card_code, character_name, rarity, outfit_name, part, attribute, brand })))
     console.log(JSON.stringify({ dryRun: true, series: data.seriesNo, cards: data.cards.length, imagesChecked, source: data.sourcePage }))
     return
   }

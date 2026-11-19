@@ -82,8 +82,8 @@ try {
   `
   batchId = batch.batch_id
   const [catalog] = await sql`
-    INSERT INTO card_catalog (series_id, character_name, rarity, outfit_name, part)
-    VALUES (${seriesId}, 'Shipping Test', 'PR', 'Test Outfit', 'top')
+    INSERT INTO card_catalog (series_id, character_name, rarity, outfit_name, part, brand)
+    VALUES (${seriesId}, 'Shipping Test', 'PR', 'Test Outfit', 'top', '無品牌')
     RETURNING catalog_id
   `
   catalogId = catalog.catalog_id

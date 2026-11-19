@@ -24,28 +24,28 @@ const SERIES = [
   {
     seriesId: 1,
     seriesNo: '1',
-    description: 'アイカツ！アンコール｜第1弾',
+    description: 'アイカツ！アンコール｜第1彈',
     active: true,
     catalogFile: null, // 不動第 1 彈正式圖鑑
   },
   {
     seriesId: 2,
     seriesNo: '2',
-    description: '初代アイカツ！｜2012 第1弾',
+    description: '初代アイカツ！｜2012 第1彈',
     active: true,
     catalogFile: 'database/catalog/classic-215001.json',
   },
   {
     seriesId: 3,
     seriesNo: '3',
-    description: '初代アイカツ！｜2014シリーズ第1弾',
+    description: '初代アイカツ！｜2014シリーズ第1彈',
     active: true,
     catalogFile: 'database/catalog/classic-215007.json',
   },
   {
     seriesId: 4,
     seriesNo: '4',
-    description: '初代アイカツ！｜2016シリーズ第1弾',
+    description: '初代アイカツ！｜2016シリーズ第1彈',
     active: true,
     catalogFile: 'database/catalog/classic-215019.json',
   },
@@ -55,7 +55,7 @@ const BATCHES = [
   {
     batchId: 1,
     seriesId: 1,
-    name: 'アイカツ！アンコール｜第1弾',
+    name: 'アイカツ！アンコール｜第1彈',
     openAt: '2026-10-01T00:00:00+08:00',
     closeAt: '2026-12-31T23:59:59+08:00',
     exchangeStart: '2026-10-16T10:00:00+08:00',
@@ -66,7 +66,7 @@ const BATCHES = [
   {
     batchId: 2,
     seriesId: 2,
-    name: '初代アイカツ！｜2012 第1弾',
+    name: '初代アイカツ！｜2012 第1彈',
     openAt: '2026-11-01T00:00:00+08:00',
     closeAt: '2026-12-15T23:59:59+08:00',
     exchangeStart: '2026-11-20T10:00:00+08:00',
@@ -77,7 +77,7 @@ const BATCHES = [
   {
     batchId: 3,
     seriesId: 3,
-    name: '初代アイカツ！｜2014シリーズ第1弾',
+    name: '初代アイカツ！｜2014シリーズ第1彈',
     openAt: '2026-09-01T00:00:00+08:00',
     closeAt: '2026-09-30T23:59:59+08:00',
     exchangeStart: '2026-09-15T10:00:00+08:00',
@@ -88,7 +88,7 @@ const BATCHES = [
   {
     batchId: 4,
     seriesId: 4,
-    name: '初代アイカツ！｜2016シリーズ第1弾',
+    name: '初代アイカツ！｜2016シリーズ第1彈',
     openAt: '2026-08-01T00:00:00+08:00',
     closeAt: '2026-08-31T23:59:59+08:00',
     exchangeStart: '2026-08-10T10:00:00+08:00',
@@ -109,6 +109,9 @@ async function loadCatalog(relativePath) {
     if (!['cute', 'cool', 'sexy', 'pop'].includes(card.attribute)) {
       throw new Error(`屬性無效：${card.card_code}`)
     }
+    if (typeof card.brand !== 'string' || !card.brand.trim() || card.brand.trim().length > 50) {
+      throw new Error(`品牌無效：${card.card_code}`)
+    }
     return {
       card_code: card.card_code,
       character_name: card.character_name,
@@ -116,6 +119,7 @@ async function loadCatalog(relativePath) {
       outfit_name: card.outfit_name,
       part: card.part,
       attribute: card.attribute,
+      brand: card.brand.trim(),
       image_url: `${IMAGE_BASE}${sourceId}.webp`,
       source_url: `${SOURCE_PAGE_BASE}${sourceId}`,
     }
@@ -196,11 +200,11 @@ try {
       for (const card of cards) {
         await tx`
           INSERT INTO card_catalog (
-            series_id, character_name, rarity, outfit_name, part, attribute,
+            series_id, character_name, rarity, outfit_name, part, attribute, brand,
             image_url, card_code, source_url
           ) VALUES (
             ${def.seriesId}, ${card.character_name}, ${card.rarity}, ${card.outfit_name},
-            ${card.part}, ${card.attribute}, ${card.image_url}, ${card.card_code}, ${card.source_url}
+            ${card.part}, ${card.attribute}, ${card.brand}, ${card.image_url}, ${card.card_code}, ${card.source_url}
           )
         `
       }

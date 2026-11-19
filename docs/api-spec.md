@@ -219,13 +219,14 @@ JSON body：`{ "username": "sakura", "password": "..." }`。
 取得卡面圖鑑列表，依系列編號、官方卡號排序，無官方卡號的卡面以內部編號排序。資料來自 PostgreSQL 的
 `card_catalog` JOIN `card_series`；須先設定 `DATABASE_URL` 並執行
 `database/migrations/005_create_card_catalog.sql`、`006_catalog_sources.sql`
-與 `014_catalog_attribute.sql`。
+與 `014_catalog_attribute.sql`、`015_catalog_brand.sql`。
 
 共用型別：`CatalogCard`、`CatalogListResponse`、`CardAttribute`（`shared/src/catalog.ts`）。
 `catalog_id` 由資料庫的數字編號轉成 `C001` 這類字串；`series_number` 為系列的彈數，
 對應 `card_series.series_no`。圖片網址尚未設定時為 `null`。
 `card_code` 為官方卡號，`source_url` 為查核來源；未設定時均為 `null`。
 `attribute` 為 `cute` / `cool` / `sexy` / `pop`；尚未回填時為 `null`。
+`brand` 為品牌名稱，NOT NULL；沒有官方品牌時為「無品牌」。
 匯入資料時以「系列 + 官方卡號」識別同一款式，`catalog_id` 仍為資料庫內部編號。
 圖鑑、收藏、抽卡選單與 CSV 以 `card_code` 作為使用者看到及輸入的卡號；內部關聯不變。
 
@@ -243,6 +244,7 @@ JSON body：`{ "username": "sakura", "password": "..." }`。
       "outfit_name": "極光之吻",
       "part": "上衣",
       "attribute": "cute",
+      "brand": "Angely Sugar",
       "image_url": "https://dcd.aikatsu.com/encore/images/cardlist/card/E1-01_PR.webp",
       "source_url": "https://dcd.aikatsu.com/encore/images/cardlist/card/E1-01_PR_b.webp"
     }
@@ -251,6 +253,35 @@ JSON body：`{ "username": "sakura", "password": "..." }`。
 ```
 
 尚無卡面資料時回傳 `{ "cards": [] }`。
+
+### `PATCH /api/admin/catalog/:id`
+
+臨時卡面校正。需已登入且資料庫角色為 `Admin`。`:id` 為 `C001` 這類圖鑑編號。
+只更新顯示用欄位，不改官方卡號、圖片與來源網址。`attribute` 可為 `null`。
+`brand` 不可空白；沒有官方品牌時請寫「無品牌」。`series_number` 必須是已存在的彈數。
+
+**Request body**
+
+```json
+{
+  "series_number": 1,
+  "character_name": "星宮莓",
+  "rarity": "PR",
+  "outfit_name": "極光之吻",
+  "part": "上衣",
+  "attribute": "cute",
+  "brand": "Angely Sugar"
+}
+```
+
+成功時 `data.card` 為更新後的 `CatalogCard`。
+
+| HTTP | 錯誤碼 | 說明 |
+|---|---|---|
+| 400 | `VALIDATION_ERROR` | 欄位、彈數或屬性不正確 |
+| 401／403 | `LOGIN_REQUIRED`／`FORBIDDEN` | 未登入或非管理員 |
+| 404 | `NOT_FOUND` | 找不到卡面 |
+| 409 | `CATALOG_CONFLICT` | 目標彈數已有相同官方卡號 |
 
 | HTTP | 錯誤碼 | 說明 |
 |---|---|---|
@@ -560,7 +591,8 @@ items 欄位為 catalog_id、card_code、catalog_name、quantity；card_code 為
 可帶 `exchange_status=Available|Locked|Exchanged`；其他值回傳 400。不接受 query 指定會員身分。
 回傳 `data.cards`，依取得時間與實體卡編號由新到舊排序。
 每張包含 `id`（I001）、`catalog_id`、`card_code`、`result_id`、`name`、`character_name`、
-`rarity`、`part`、`image_url`、`series_number`、`batch_id`、`batch_name`、
+`rarity`、`part`、`attribute`（cute/cool/sexy/pop，可 null）、`brand`（NOT NULL，無官方品牌為「無品牌」）、`image_url`、
+`series_number`、`series_description`、`batch_id`、`batch_name`、
 `exchange_status`、`original_owner_id`、`current_owner_id`、`acquired_at`。
 狀態 Available 並不取代交換 API 的原始所有權、出貨與期間檢查。
 共用型別見 `shared/src/draw-results.ts`。

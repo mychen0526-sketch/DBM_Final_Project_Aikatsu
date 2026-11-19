@@ -13,9 +13,17 @@ test('validated card data resolves to official front and back image URLs', () =>
   assert.equal(result.cards[0].image_url, 'https://dcd.aikatsu.com/encore/images/cardlist/card/E1-01_PR.webp')
   assert.equal(result.cards[0].source_url, 'https://dcd.aikatsu.com/encore/images/cardlist/card/E1-01_PR_b.webp')
   assert.equal(result.cards[0].attribute, 'cute')
+  assert.equal(result.cards[0].brand, 'Angely Sugar')
+  assert.equal(result.cards[7].brand, '無品牌')
   assert.equal(result.cards[32].attribute, 'cool')
   assert.equal(result.cards[50].attribute, 'sexy')
   assert.equal(result.cards[70].attribute, 'pop')
+})
+
+test('blank brand values are rejected', () => {
+  const input = structuredClone(source)
+  input.cards[0].brand = ' '
+  assert.throws(() => parseCatalogData(input), /brand/)
 })
 
 test('invalid attribute values are rejected', () => {

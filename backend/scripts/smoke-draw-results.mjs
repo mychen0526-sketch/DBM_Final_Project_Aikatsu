@@ -30,8 +30,8 @@ try {
   const series = await sql`SELECT series_id::text, series_no FROM card_series ORDER BY series_id LIMIT 2`
   assert.equal(series.length, 2)
   for (const seriesId of [series[0].series_id, series[0].series_id, series[1].series_id]) {
-    const [card] = await sql`INSERT INTO card_catalog(series_id,character_name,rarity,outfit_name,part)
-      VALUES(${seriesId},${`draw_test_${tag}`},'N','測試服裝','上衣') RETURNING catalog_id::text`
+    const [card] = await sql`INSERT INTO card_catalog(series_id,character_name,rarity,outfit_name,part,brand)
+      VALUES(${seriesId},${`draw_test_${tag}`},'N','測試服裝','上衣','無品牌') RETURNING catalog_id::text`
     catalogs.push(card.catalog_id)
   }
   const officialCode = `TEST-${tag}-01_N`

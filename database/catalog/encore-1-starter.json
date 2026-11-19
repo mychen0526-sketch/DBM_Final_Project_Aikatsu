@@ -6,7 +6,8 @@
     "total_cards_in_source": 85,
     "included_cards": 85,
     "translation_note": "?????????????????????????????????????????????????????????????? character_name_original?outfit_name_original?????? 1 ?????? 85 ????????????",
-    "attribute_note": "屬性對照自非官方圖鑑 card-search.com/aikatsu-encore/seasons/629001（キュート/クール/セクシー/ポップ → cute/cool/sexy/pop），與官方卡面類型一致。"
+    "attribute_note": "屬性對照自非官方圖鑑 card-search.com/aikatsu-encore/seasons/629001（キュート/クール/セクシー/ポップ → cute/cool/sexy/pop），與官方卡面類型一致。",
+    "brand_note": "品牌對照自 card-search.com/aikatsu-encore/seasons/629001。列表未標品牌者寫「無品牌」，欄位不可為空。"
   },
   "series": {
     "series_no": "1",
@@ -23,7 +24,8 @@
       "outfit_name": "極光之吻",
       "outfit_name_original": "オーロラキスキャミソール",
       "part": "上衣",
-      "attribute": "cute"
+      "attribute": "cute",
+      "brand": "Angely Sugar"
     },
     {
       "card_code": "E1-02_PR",
@@ -32,7 +34,8 @@
       "outfit_name": "極光之吻",
       "outfit_name_original": "オーロラキスドレープスカート",
       "part": "裙子",
-      "attribute": "cute"
+      "attribute": "cute",
+      "brand": "Angely Sugar"
     },
     {
       "card_code": "E1-03_PR",
@@ -41,7 +44,8 @@
       "outfit_name": "極光之吻",
       "outfit_name_original": "オーロラキスバレエシューズ",
       "part": "鞋子",
-      "attribute": "cute"
+      "attribute": "cute",
+      "brand": "Angely Sugar"
     },
     {
       "card_code": "E1-04_PR",
@@ -50,7 +54,8 @@
       "outfit_name": "極光之吻緞帶",
       "outfit_name_original": "オーロラキスリボン",
       "part": "飾品",
-      "attribute": "cute"
+      "attribute": "cute",
+      "brand": "Angely Sugar"
     },
     {
       "card_code": "E1-05_R",
@@ -59,7 +64,8 @@
       "outfit_name": "冰藍荷葉邊",
       "outfit_name_original": "アイスブルーフリルキャミソール",
       "part": "上衣",
-      "attribute": "cute"
+      "attribute": "cute",
+      "brand": "Angely Sugar"
     },
     {
       "card_code": "E1-06_R",
@@ -68,7 +74,8 @@
       "outfit_name": "冰藍荷葉邊",
       "outfit_name_original": "アイスブルーフリルパニエ",
       "part": "裙子",
-      "attribute": "cute"
+      "attribute": "cute",
+      "brand": "Angely Sugar"
     },
     {
       "card_code": "E1-07_R",
@@ -77,7 +84,8 @@
       "outfit_name": "冰藍",
       "outfit_name_original": "アイスブルーシューズ",
       "part": "鞋子",
-      "attribute": "cute"
+      "attribute": "cute",
+      "brand": "Angely Sugar"
     },
     {
       "card_code": "E1-08_R",
@@ -86,7 +94,8 @@
       "outfit_name": "寶石紫緞帶",
       "outfit_name_original": "ジュエルつきパープルリボン",
       "part": "飾品",
-      "attribute": "cute"
+      "attribute": "cute",
+      "brand": "無品牌"
     },
     {
       "card_code": "E1-09_R",
@@ -96,7 +105,8 @@
       "outfit_name": "黃色小花洋裝",
       "outfit_name_original": "小花柄イエローワンピ",
       "part": "連身裝",
-      "attribute": "cute"
+      "attribute": "cute",
+      "brand": "Angely Sugar"
     },
     {
       "card_code": "E1-10_R",
@@ -106,7 +116,8 @@
       "outfit_name": "夢幻星辰",
       "outfit_name_original": "ドリーミースタートップス",
       "part": "上衣",
-      "attribute": "cute"
+      "attribute": "cute",
+      "brand": "Dreamy Crown"
     },
     {
       "card_code": "E1-11_R",
@@ -116,7 +127,8 @@
       "outfit_name": "夢幻星辰",
       "outfit_name_original": "ドリーミースタースカート",
       "part": "裙子",
-      "attribute": "cute"
+      "attribute": "cute",
+      "brand": "Dreamy Crown"
     },
     {
       "card_code": "E1-12_R",
@@ -126,7 +138,8 @@
       "outfit_name": "夢幻星辰高跟鞋",
       "outfit_name_original": "ドリーミースターパンプス",
       "part": "鞋子",
-      "attribute": "cute"
+      "attribute": "cute",
+      "brand": "Dreamy Crown"
     },
     {
       "card_code": "E1-13_R",
@@ -136,7 +149,8 @@
       "outfit_name": "魅力緞帶",
       "outfit_name_original": "チャーミーリボントップス",
       "part": "上衣",
-      "attribute": "cute"
+      "attribute": "cute",
+      "brand": "Maple Ribbon"
     },
     {
       "card_code": "E1-14_R",
@@ -146,7 +160,8 @@
       "outfit_name": "魅力緞帶",
       "outfit_name_original": "チャーミーリボンスカート",
       "part": "裙子",
-      "attribute": "cute"
+      "attribute": "cute",
+      "brand": "Maple Ribbon"
     },
     {
       "card_code": "E1-15_R",
@@ -156,7 +171,8 @@
       "outfit_name": "魅力緞帶涼鞋",
       "outfit_name_original": "チャーミーリボンサンダル",
       "part": "鞋子",
-      "attribute": "cute"
+      "attribute": "cute",
+      "brand": "Maple Ribbon"
     },
     {
       "card_code": "E1-16_R",
@@ -166,7 +182,8 @@
       "outfit_name": "魅力緞帶飾品",
       "outfit_name_original": "チャーミーリボンアクセ",
       "part": "飾品",
-      "attribute": "cute"
+      "attribute": "cute",
+      "brand": "Maple Ribbon"
     },
     {
       "card_code": "E1-17_R",
@@ -176,7 +193,8 @@
       "outfit_name": "黃色海天使",
       "outfit_name_original": "クリオネイエロートップス",
       "part": "上衣",
-      "attribute": "cute"
+      "attribute": "cute",
+      "brand": "Angely Sugar"
     },
     {
       "card_code": "E1-18_R",
@@ -186,7 +204,8 @@
       "outfit_name": "黃色海天使",
       "outfit_name_original": "クリオネイエロースカート",
       "part": "裙子",
-      "attribute": "cute"
+      "attribute": "cute",
+      "brand": "Angely Sugar"
     },
     {
       "card_code": "E1-19_R",
@@ -196,7 +215,8 @@
       "outfit_name": "黃色海天使高跟鞋",
       "outfit_name_original": "クリオネイエローパンプス",
       "part": "鞋子",
-      "attribute": "cute"
+      "attribute": "cute",
+      "brand": "Angely Sugar"
     },
     {
       "card_code": "E1-20_R",
@@ -206,7 +226,8 @@
       "outfit_name": "黃色海天使飾品",
       "outfit_name_original": "クリオネイエローアクセ",
       "part": "飾品",
-      "attribute": "cute"
+      "attribute": "cute",
+      "brand": "Angely Sugar"
     },
     {
       "card_code": "E1-21_N",
@@ -216,7 +237,8 @@
       "outfit_name": "粉紅舞台背心",
       "outfit_name_original": "ピンクステージベスト",
       "part": "上衣",
-      "attribute": "cute"
+      "attribute": "cute",
+      "brand": "無品牌"
     },
     {
       "card_code": "E1-22_N",
@@ -226,7 +248,8 @@
       "outfit_name": "粉紅舞台",
       "outfit_name_original": "ピンクステージスカート",
       "part": "裙子",
-      "attribute": "cute"
+      "attribute": "cute",
+      "brand": "無品牌"
     },
     {
       "card_code": "E1-23_N",
@@ -236,7 +259,8 @@
       "outfit_name": "粉紅舞台鞋",
       "outfit_name_original": "ピンクステージシューズ",
       "part": "鞋子",
-      "attribute": "cute"
+      "attribute": "cute",
+      "brand": "無品牌"
     },
     {
       "card_code": "E1-24_N",
@@ -246,7 +270,8 @@
       "outfit_name": "檸檬黃泡泡袖短外套",
       "outfit_name_original": "パフスリーブレモンカラーボレロ",
       "part": "上衣",
-      "attribute": "cute"
+      "attribute": "cute",
+      "brand": "無品牌"
     },
     {
       "card_code": "E1-25_N",
@@ -256,7 +281,8 @@
       "outfit_name": "薰衣草荷葉邊",
       "outfit_name_original": "ラベンダーフリルスカート",
       "part": "裙子",
-      "attribute": "cute"
+      "attribute": "cute",
+      "brand": "無品牌"
     },
     {
       "card_code": "E1-26_N",
@@ -266,7 +292,8 @@
       "outfit_name": "黃色綁帶長靴",
       "outfit_name_original": "イエロー編み上げブーツ",
       "part": "鞋子",
-      "attribute": "cute"
+      "attribute": "cute",
+      "brand": "無品牌"
     },
     {
       "card_code": "E1-27_N",
@@ -276,7 +303,8 @@
       "outfit_name": "粉紅花綻",
       "outfit_name_original": "ピンクブロッサムトップス",
       "part": "上衣",
-      "attribute": "cute"
+      "attribute": "cute",
+      "brand": "無品牌"
     },
     {
       "card_code": "E1-28_N",
@@ -286,7 +314,8 @@
       "outfit_name": "粉紅花綻",
       "outfit_name_original": "ピンクブロッサムスカート",
       "part": "裙子",
-      "attribute": "cute"
+      "attribute": "cute",
+      "brand": "無品牌"
     },
     {
       "card_code": "E1-29_N",
@@ -296,7 +325,8 @@
       "outfit_name": "粉紅花綻短靴",
       "outfit_name_original": "ピンクブロッサムブーツ",
       "part": "鞋子",
-      "attribute": "cute"
+      "attribute": "cute",
+      "brand": "無品牌"
     },
     {
       "card_code": "E1-30_ER",
@@ -306,7 +336,8 @@
       "outfit_name": "奧黛特天鵝",
       "outfit_name_original": "オデットスワン",
       "part": "全套",
-      "attribute": "cute"
+      "attribute": "cute",
+      "brand": "Dreamy Crown"
     },
     {
       "card_code": "E1-31_ER",
@@ -316,7 +347,8 @@
       "outfit_name": "莉露緞帶物語",
       "outfit_name_original": "リルリボンストーリー",
       "part": "全套",
-      "attribute": "cute"
+      "attribute": "cute",
+      "brand": "Maple Ribbon"
     },
     {
       "card_code": "E1-32_ER",
@@ -326,7 +358,8 @@
       "outfit_name": "極光飛馬",
       "outfit_name_original": "オーロラペガサス",
       "part": "全套",
-      "attribute": "cute"
+      "attribute": "cute",
+      "brand": "無品牌"
     },
     {
       "card_code": "E1-33_PR",
@@ -335,7 +368,8 @@
       "outfit_name": "天之川宇宙",
       "outfit_name_original": "天の川コズミックワンショルダー",
       "part": "上衣",
-      "attribute": "cool"
+      "attribute": "cool",
+      "brand": "FUTURING GIRL"
     },
     {
       "card_code": "E1-34_PR",
@@ -344,7 +378,8 @@
       "outfit_name": "天之川宇宙",
       "outfit_name_original": "天の川コズミックスカート",
       "part": "裙子",
-      "attribute": "cool"
+      "attribute": "cool",
+      "brand": "FUTURING GIRL"
     },
     {
       "card_code": "E1-35_PR",
@@ -353,7 +388,8 @@
       "outfit_name": "天之川宇宙長靴",
       "outfit_name_original": "天の川コズミックブーツ",
       "part": "鞋子",
-      "attribute": "cool"
+      "attribute": "cool",
+      "brand": "FUTURING GIRL"
     },
     {
       "card_code": "E1-36_PR",
@@ -362,7 +398,8 @@
       "outfit_name": "天之川宇宙髮箍",
       "outfit_name_original": "天の川コズミックカチューシャ",
       "part": "飾品",
-      "attribute": "cool"
+      "attribute": "cool",
+      "brand": "FUTURING GIRL"
     },
     {
       "card_code": "E1-37_R",
@@ -372,7 +409,8 @@
       "outfit_name": "稜鏡電幻圖紋洋裝",
       "outfit_name_original": "プリズムサイバーグラフィックワンピ",
       "part": "連身裝",
-      "attribute": "cool"
+      "attribute": "cool",
+      "brand": "FUTURING GIRL"
     },
     {
       "card_code": "E1-38_R",
@@ -382,7 +420,8 @@
       "outfit_name": "摩登黑短外套",
       "outfit_name_original": "ブラックモダンボレロ",
       "part": "上衣",
-      "attribute": "cool"
+      "attribute": "cool",
+      "brand": "FUTURING GIRL"
     },
     {
       "card_code": "E1-39_R",
@@ -392,7 +431,8 @@
       "outfit_name": "黑色未來亮面短褲",
       "outfit_name_original": "ブラックフューチャーエナメルショートパンツ",
       "part": "褲子",
-      "attribute": "cool"
+      "attribute": "cool",
+      "brand": "FUTURING GIRL"
     },
     {
       "card_code": "E1-40_R",
@@ -402,7 +442,8 @@
       "outfit_name": "黑色未來短靴",
       "outfit_name_original": "ブラックフューチャーブーツ",
       "part": "鞋子",
-      "attribute": "cool"
+      "attribute": "cool",
+      "brand": "FUTURING GIRL"
     },
     {
       "card_code": "E1-41_N",
@@ -412,7 +453,8 @@
       "outfit_name": "藍色舞台襯衫",
       "outfit_name_original": "ブルーステージブラウス",
       "part": "上衣",
-      "attribute": "cool"
+      "attribute": "cool",
+      "brand": "無品牌"
     },
     {
       "card_code": "E1-42_N",
@@ -422,7 +464,8 @@
       "outfit_name": "藍色舞台",
       "outfit_name_original": "ブルーステージスカート",
       "part": "裙子",
-      "attribute": "cool"
+      "attribute": "cool",
+      "brand": "無品牌"
     },
     {
       "card_code": "E1-43_N",
@@ -432,7 +475,8 @@
       "outfit_name": "藍色舞台長靴",
       "outfit_name_original": "ブルーステージブーツ",
       "part": "鞋子",
-      "attribute": "cool"
+      "attribute": "cool",
+      "brand": "無品牌"
     },
     {
       "card_code": "E1-44_N",
@@ -442,7 +486,8 @@
       "outfit_name": "黑色條紋西裝外套",
       "outfit_name_original": "ブラックストライプジャケット",
       "part": "上衣",
-      "attribute": "cool"
+      "attribute": "cool",
+      "brand": "無品牌"
     },
     {
       "card_code": "E1-45_N",
@@ -452,7 +497,8 @@
       "outfit_name": "鑽石菱格",
       "outfit_name_original": "ダイヤモンドチェックスカート",
       "part": "裙子",
-      "attribute": "cool"
+      "attribute": "cool",
+      "brand": "無品牌"
     },
     {
       "card_code": "E1-46_N",
@@ -462,7 +508,8 @@
       "outfit_name": "藍色繫帶鞋",
       "outfit_name_original": "ブルーストラップシューズ",
       "part": "鞋子",
-      "attribute": "cool"
+      "attribute": "cool",
+      "brand": "無品牌"
     },
     {
       "card_code": "E1-47_N",
@@ -472,7 +519,8 @@
       "outfit_name": "海軍藍花綻",
       "outfit_name_original": "ネイビーブロッサムトップス",
       "part": "上衣",
-      "attribute": "cool"
+      "attribute": "cool",
+      "brand": "無品牌"
     },
     {
       "card_code": "E1-48_N",
@@ -482,7 +530,8 @@
       "outfit_name": "海軍藍花綻",
       "outfit_name_original": "ネイビーブロッサムスカート",
       "part": "裙子",
-      "attribute": "cool"
+      "attribute": "cool",
+      "brand": "無品牌"
     },
     {
       "card_code": "E1-49_N",
@@ -492,7 +541,8 @@
       "outfit_name": "海軍藍花綻短靴",
       "outfit_name_original": "ネイビーブロッサムブーツ",
       "part": "鞋子",
-      "attribute": "cool"
+      "attribute": "cool",
+      "brand": "無品牌"
     },
     {
       "card_code": "E1-50_ER",
@@ -502,7 +552,8 @@
       "outfit_name": "夢境華貴",
       "outfit_name_original": "ドリームエミネンス",
       "part": "全套",
-      "attribute": "cool"
+      "attribute": "cool",
+      "brand": "無品牌"
     },
     {
       "card_code": "E1-51_PR",
@@ -512,7 +563,8 @@
       "outfit_name": "傳奇緋紅禮服",
       "outfit_name_original": "レジェンダリールージュドレス",
       "part": "連身裝",
-      "attribute": "sexy"
+      "attribute": "sexy",
+      "brand": "無品牌"
     },
     {
       "card_code": "E1-52_PR",
@@ -522,7 +574,8 @@
       "outfit_name": "傳奇緋紅高跟鞋",
       "outfit_name_original": "レジェンダリールージュパンプス",
       "part": "鞋子",
-      "attribute": "sexy"
+      "attribute": "sexy",
+      "brand": "無品牌"
     },
     {
       "card_code": "E1-53_R",
@@ -532,7 +585,8 @@
       "outfit_name": "鳳蝶紅繭型洋裝",
       "outfit_name_original": "アゲハレッドコクーンワンピ",
       "part": "連身裝",
-      "attribute": "sexy"
+      "attribute": "sexy",
+      "brand": "SPICY AGEHA"
     },
     {
       "card_code": "E1-54_R",
@@ -542,7 +596,8 @@
       "outfit_name": "鳳蝶紅穆勒鞋",
       "outfit_name_original": "アゲハレッドミュール",
       "part": "鞋子",
-      "attribute": "sexy"
+      "attribute": "sexy",
+      "brand": "SPICY AGEHA"
     },
     {
       "card_code": "E1-55_R",
@@ -552,7 +607,8 @@
       "outfit_name": "紫色珠寶洋裝",
       "outfit_name_original": "パープルジュエリーワンピ",
       "part": "連身裝",
-      "attribute": "sexy"
+      "attribute": "sexy",
+      "brand": "SPICY AGEHA"
     },
     {
       "card_code": "E1-56_R",
@@ -562,7 +618,8 @@
       "outfit_name": "金鏈羅馬涼鞋",
       "outfit_name_original": "ゴールドチェーングラディエーター",
       "part": "鞋子",
-      "attribute": "sexy"
+      "attribute": "sexy",
+      "brand": "SPICY AGEHA"
     },
     {
       "card_code": "E1-57_R",
@@ -572,7 +629,8 @@
       "outfit_name": "鳳蝶標誌荷葉邊",
       "outfit_name_original": "アゲハロゴフリルトップス",
       "part": "上衣",
-      "attribute": "sexy"
+      "attribute": "sexy",
+      "brand": "SPICY AGEHA"
     },
     {
       "card_code": "E1-58_R",
@@ -582,7 +640,8 @@
       "outfit_name": "鳳蝶毛絨迷你裙",
       "outfit_name_original": "アゲハファーミニスカート",
       "part": "裙子",
-      "attribute": "sexy"
+      "attribute": "sexy",
+      "brand": "SPICY AGEHA"
     },
     {
       "card_code": "E1-59_R",
@@ -592,7 +651,8 @@
       "outfit_name": "黑色扇形髮箍",
       "outfit_name_original": "ブラックファンカチューシャ",
       "part": "飾品",
-      "attribute": "sexy"
+      "attribute": "sexy",
+      "brand": "無品牌"
     },
     {
       "card_code": "E1-60_N",
@@ -602,7 +662,8 @@
       "outfit_name": "紫色舞台",
       "outfit_name_original": "パープルステージトップス",
       "part": "上衣",
-      "attribute": "sexy"
+      "attribute": "sexy",
+      "brand": "無品牌"
     },
     {
       "card_code": "E1-61_N",
@@ -612,7 +673,8 @@
       "outfit_name": "紫色舞台",
       "outfit_name_original": "パープルステージスカート",
       "part": "裙子",
-      "attribute": "sexy"
+      "attribute": "sexy",
+      "brand": "無品牌"
     },
     {
       "card_code": "E1-62_N",
@@ -622,7 +684,8 @@
       "outfit_name": "紫色舞台過膝襪高跟鞋",
       "outfit_name_original": "パープルステージニーハイパンプス",
       "part": "鞋子",
-      "attribute": "sexy"
+      "attribute": "sexy",
+      "brand": "無品牌"
     },
     {
       "card_code": "E1-63_N",
@@ -632,7 +695,8 @@
       "outfit_name": "亮彩波紋",
       "outfit_name_original": "プッチがらシャイニングトップス",
       "part": "上衣",
-      "attribute": "sexy"
+      "attribute": "sexy",
+      "brand": "無品牌"
     },
     {
       "card_code": "E1-64_N",
@@ -642,7 +706,8 @@
       "outfit_name": "黑色水洗丹寧短褲",
       "outfit_name_original": "ブラックウォッシュデニムミニ",
       "part": "褲子",
-      "attribute": "sexy"
+      "attribute": "sexy",
+      "brand": "無品牌"
     },
     {
       "card_code": "E1-65_N",
@@ -652,7 +717,8 @@
       "outfit_name": "性感標誌平口上衣",
       "outfit_name_original": "セクシーロゴチューブトップ",
       "part": "上衣",
-      "attribute": "sexy"
+      "attribute": "sexy",
+      "brand": "無品牌"
     },
     {
       "card_code": "E1-66_N",
@@ -662,7 +728,8 @@
       "outfit_name": "腰帶皮革",
       "outfit_name_original": "ベルトつきレザースカート",
       "part": "裙子",
-      "attribute": "sexy"
+      "attribute": "sexy",
+      "brand": "無品牌"
     },
     {
       "card_code": "E1-67_N",
@@ -672,7 +739,8 @@
       "outfit_name": "過膝皮革長靴",
       "outfit_name_original": "サイハイレザーブーツ",
       "part": "鞋子",
-      "attribute": "sexy"
+      "attribute": "sexy",
+      "brand": "無品牌"
     },
     {
       "card_code": "E1-68_N",
@@ -682,7 +750,8 @@
       "outfit_name": "紫色花綻",
       "outfit_name_original": "パープルブロッサムトップス",
       "part": "上衣",
-      "attribute": "sexy"
+      "attribute": "sexy",
+      "brand": "無品牌"
     },
     {
       "card_code": "E1-69_N",
@@ -692,7 +761,8 @@
       "outfit_name": "紫色花綻",
       "outfit_name_original": "パープルブロッサムスカート",
       "part": "裙子",
-      "attribute": "sexy"
+      "attribute": "sexy",
+      "brand": "無品牌"
     },
     {
       "card_code": "E1-70_N",
@@ -702,7 +772,8 @@
       "outfit_name": "紫色花綻短靴",
       "outfit_name_original": "パープルブロッサムブーツ",
       "part": "鞋子",
-      "attribute": "sexy"
+      "attribute": "sexy",
+      "brand": "無品牌"
     },
     {
       "card_code": "E1-71_PR",
@@ -712,7 +783,8 @@
       "outfit_name": "陽光星途",
       "outfit_name_original": "サンシャインスターウェイトップス",
       "part": "上衣",
-      "attribute": "pop"
+      "attribute": "pop",
+      "brand": "無品牌"
     },
     {
       "card_code": "E1-72_PR",
@@ -722,7 +794,8 @@
       "outfit_name": "陽光星途",
       "outfit_name_original": "サンシャインスターウェイスカート",
       "part": "裙子",
-      "attribute": "pop"
+      "attribute": "pop",
+      "brand": "無品牌"
     },
     {
       "card_code": "E1-73_PR",
@@ -732,7 +805,8 @@
       "outfit_name": "陽光星途鞋",
       "outfit_name_original": "サンシャインスターウェイシューズ",
       "part": "鞋子",
-      "attribute": "pop"
+      "attribute": "pop",
+      "brand": "無品牌"
     },
     {
       "card_code": "E1-74_PR",
@@ -742,7 +816,8 @@
       "outfit_name": "陽光星途髮箍",
       "outfit_name_original": "サンシャインスターウェイカチューシャ",
       "part": "飾品",
-      "attribute": "pop"
+      "attribute": "pop",
+      "brand": "無品牌"
     },
     {
       "card_code": "E1-75_PR",
@@ -752,7 +827,8 @@
       "outfit_name": "日昇星途",
       "outfit_name_original": "サンライズスターウェイトップス",
       "part": "上衣",
-      "attribute": "pop"
+      "attribute": "pop",
+      "brand": "無品牌"
     },
     {
       "card_code": "E1-76_PR",
@@ -762,7 +838,8 @@
       "outfit_name": "日昇星途",
       "outfit_name_original": "サンライズスターウェイスカート",
       "part": "裙子",
-      "attribute": "pop"
+      "attribute": "pop",
+      "brand": "無品牌"
     },
     {
       "card_code": "E1-77_PR",
@@ -772,7 +849,8 @@
       "outfit_name": "日昇星途鞋",
       "outfit_name_original": "サンライズスターウェイシューズ",
       "part": "鞋子",
-      "attribute": "pop"
+      "attribute": "pop",
+      "brand": "無品牌"
     },
     {
       "card_code": "E1-78_PR",
@@ -782,7 +860,8 @@
       "outfit_name": "日昇星途髮箍",
       "outfit_name_original": "サンライズスターウェイカチューシャ",
       "part": "飾品",
-      "attribute": "pop"
+      "attribute": "pop",
+      "brand": "無品牌"
     },
     {
       "card_code": "E1-79_PR",
@@ -791,7 +870,8 @@
       "outfit_name": "夕陽星途",
       "outfit_name_original": "サンセットスターウェイトップス",
       "part": "上衣",
-      "attribute": "pop"
+      "attribute": "pop",
+      "brand": "無品牌"
     },
     {
       "card_code": "E1-80_PR",
@@ -800,7 +880,8 @@
       "outfit_name": "夕陽星途",
       "outfit_name_original": "サンセットスターウェイスカート",
       "part": "裙子",
-      "attribute": "pop"
+      "attribute": "pop",
+      "brand": "無品牌"
     },
     {
       "card_code": "E1-81_PR",
@@ -809,7 +890,8 @@
       "outfit_name": "夕陽星途長靴",
       "outfit_name_original": "サンセットスターウェイシューズ",
       "part": "鞋子",
-      "attribute": "pop"
+      "attribute": "pop",
+      "brand": "無品牌"
     },
     {
       "card_code": "E1-82_PR",
@@ -818,7 +900,8 @@
       "outfit_name": "夕陽星途髮箍",
       "outfit_name_original": "サンセットスターウェイカチューシャ",
       "part": "飾品",
-      "attribute": "pop"
+      "attribute": "pop",
+      "brand": "無品牌"
     },
     {
       "card_code": "E1-83_N",
@@ -828,7 +911,8 @@
       "outfit_name": "黃色花綻",
       "outfit_name_original": "イエローブロッサムトップス",
       "part": "上衣",
-      "attribute": "pop"
+      "attribute": "pop",
+      "brand": "無品牌"
     },
     {
       "card_code": "E1-84_N",
@@ -838,7 +922,8 @@
       "outfit_name": "黃色花綻",
       "outfit_name_original": "イエローブロッサムスカート",
       "part": "裙子",
-      "attribute": "pop"
+      "attribute": "pop",
+      "brand": "無品牌"
     },
     {
       "card_code": "E1-85_N",
@@ -848,7 +933,8 @@
       "outfit_name": "黃色花綻短靴",
       "outfit_name_original": "イエローブロッサムブーツ",
       "part": "鞋子",
-      "attribute": "pop"
+      "attribute": "pop",
+      "brand": "無品牌"
     }
   ]
 }
