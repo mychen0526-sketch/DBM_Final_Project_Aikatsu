@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { CardSeries, CatalogCard as CatalogCardData } from '@yuto-aikatsu/shared'
+import type { CardAttribute, CardSeries, CatalogCard as CatalogCardData } from '@yuto-aikatsu/shared'
 import { CatalogCard } from '../../components/cards/CatalogCard'
 import { fetchCatalog } from '../../services/api/catalog'
 import { fetchCardSeries } from '../../services/api/card-series'
 import { ApiError } from '../../services/api/client'
+import { ATTRIBUTE_META, CORE_ATTRIBUTES } from '../../styles/siteTheme'
 import './my-cards.css'
 import './catalog.css'
 
@@ -16,6 +17,8 @@ export function CatalogPage() {
   const [characterFilter, setCharacterFilter] = useState('')
   const [rarityFilter, setRarityFilter] = useState('')
   const [partFilter, setPartFilter] = useState('')
+  const [attributeFilter, setAttributeFilter] = useState('')
+  const [brandFilter, setBrandFilter] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [reloadCount, setReloadCount] = useState(0)
@@ -37,6 +40,8 @@ export function CatalogPage() {
         setCharacterFilter('')
         setRarityFilter('')
         setPartFilter('')
+        setAttributeFilter('')
+        setBrandFilter('')
       } catch (err) {
         if (controller.signal.aborted) return
         setError(
@@ -58,11 +63,27 @@ export function CatalogPage() {
     [series],
   )
 
+  function seriesLabel(seriesNumber: number) {
+    const match = series.find((item) => item.series_number === seriesNumber)
+    return match?.description?.trim() || `第 ${seriesNumber} 彈`
+  }
+
+  function seriesCardCount(seriesNumber: number) {
+    return series
+      .filter((item) => item.series_number === seriesNumber)
+      .reduce((sum, item) => sum + item.card_count, 0)
+  }
+
   const filterOptions = useMemo(() => ({
     characters: [...new Set(cards.map((card) => card.character_name))]
       .sort((a, b) => a.localeCompare(b, 'zh-Hant')),
     rarities: [...new Set(cards.map((card) => card.rarity))].sort(),
     parts: [...new Set(cards.map((card) => card.part))]
+      .sort((a, b) => a.localeCompare(b, 'zh-Hant')),
+    attributes: CORE_ATTRIBUTES.filter((attr) =>
+      cards.some((card) => card.attribute === attr),
+    ),
+    brands: [...new Set(cards.map((card) => card.brand).filter(Boolean))]
       .sort((a, b) => a.localeCompare(b, 'zh-Hant')),
   }), [cards])
 
@@ -70,17 +91,21 @@ export function CatalogPage() {
     (seriesFilter === 'all' || card.series_number === seriesFilter) &&
     (!characterFilter || card.character_name === characterFilter) &&
     (!rarityFilter || card.rarity === rarityFilter) &&
-    (!partFilter || card.part === partFilter)
-  )), [cards, seriesFilter, characterFilter, rarityFilter, partFilter])
+    (!partFilter || card.part === partFilter) &&
+    (!attributeFilter || card.attribute === attributeFilter) &&
+    (!brandFilter || card.brand === brandFilter)
+  )), [cards, seriesFilter, characterFilter, rarityFilter, partFilter, attributeFilter, brandFilter])
 
   const hasFilters = seriesFilter !== 'all' || characterFilter !== '' ||
-    rarityFilter !== '' || partFilter !== ''
+    rarityFilter !== '' || partFilter !== '' || attributeFilter !== '' || brandFilter !== ''
 
   function clearFilters() {
     setSeriesFilter('all')
     setCharacterFilter('')
     setRarityFilter('')
     setPartFilter('')
+    setAttributeFilter('')
+    setBrandFilter('')
   }
 
   return (
@@ -88,7 +113,7 @@ export function CatalogPage() {
       <div className="sectiontop">
         <div>
           <h2>📚 卡面圖鑑</h2>
-          <p>依彈數、角色、稀有度與部位查詢卡面種類。</p>
+          <p>依彈數、屬性、品牌、角色、稀有度與部位查詢卡面種類。</p>
         </div>
         <span className="tag">
           {loading ? '載入中…' : error ? '載入失敗' : `共 ${cards.length} 種卡面`}
@@ -116,11 +141,43 @@ export function CatalogPage() {
               disabled={loading || !!error}
               onClick={() => setSeriesFilter(seriesNumber)}
             >
-              第 {seriesNumber} 彈 · {series.filter(item => item.series_number === seriesNumber).reduce((sum, item) => sum + item.card_count, 0)} 種
+              {seriesLabel(seriesNumber)} · {seriesCardCount(seriesNumber)} 種
             </button>
           ))}
         </div>
         <div className="catalog-filter-grid">
+          <label className="catalog-filter" htmlFor="catalog-attribute">
+            <span>屬性</span>
+            <select
+              id="catalog-attribute"
+              className="field"
+              value={attributeFilter}
+              disabled={loading || !!error}
+              onChange={(event) => setAttributeFilter(event.target.value)}
+            >
+              <option value="">全部屬性</option>
+              {filterOptions.attributes.map((attribute) => (
+                <option key={attribute} value={attribute}>
+                  {ATTRIBUTE_META[attribute as CardAttribute].label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="catalog-filter" htmlFor="catalog-brand">
+            <span>品牌</span>
+            <select
+              id="catalog-brand"
+              className="field"
+              value={brandFilter}
+              disabled={loading || !!error}
+              onChange={(event) => setBrandFilter(event.target.value)}
+            >
+              <option value="">全部品牌</option>
+              {filterOptions.brands.map((brand) => (
+                <option key={brand} value={brand}>{brand}</option>
+              ))}
+            </select>
+          </label>
           <label className="catalog-filter" htmlFor="catalog-character">
             <span>角色</span>
             <select
@@ -202,7 +259,7 @@ export function CatalogPage() {
           {filtered.length === 0 ? (
             <div className="empty" style={{ gridColumn: '1 / -1' }}>
               {seriesFilter !== 'all' && !cards.some(card => card.series_number === seriesFilter)
-                ? `第 ${seriesFilter} 彈尚未匯入卡面資料`
+                ? `${seriesLabel(seriesFilter)}尚未匯入卡面資料`
                 : cards.length === 0
                 ? '圖鑑尚無卡面資料'
                 : '沒有符合目前篩選條件的卡面，請調整條件。'}
@@ -215,9 +272,12 @@ export function CatalogPage() {
                 cardCode={card.card_code}
                 name={`${card.character_name}・${card.outfit_name}${card.part}`}
                 rarity={card.rarity}
+                attribute={card.attribute}
+                brand={card.brand}
                 imageUrl={card.image_url}
                 sourceUrl={card.source_url}
                 seriesNumber={card.series_number}
+                seriesLabel={seriesLabel(card.series_number)}
                 characterName={card.character_name}
                 part={card.part}
               />

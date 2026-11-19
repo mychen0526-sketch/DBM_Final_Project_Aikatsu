@@ -1,5 +1,5 @@
 /**
- * 系統設定 Mock（收款資訊、運費、交換回覆時限）
+ * 系統設定 Mock（收款資訊、交換回覆時限）
  * 示範版存 localStorage；正式版改由後端 Admin Settings API。
  */
 
@@ -10,8 +10,6 @@ export interface AdminSettingsMock {
   bank_code: string
   account: string
   recipient: string
-  /** 示範：每公斤國際運費 NT$ */
-  weight_rate: number
   /** 預設交換回覆時限（小時） */
   default_reply_hours: number
 }
@@ -21,7 +19,6 @@ export const DEFAULT_ADMIN_SETTINGS: AdminSettingsMock = {
   bank_code: '000',
   account: '000-0000-0000-0000',
   recipient: '展示帳戶',
-  weight_rate: 320,
   default_reply_hours: 48,
 }
 
@@ -32,8 +29,10 @@ export function loadAdminSettings(): AdminSettingsMock {
     const parsed = JSON.parse(raw) as Partial<AdminSettingsMock>
     return {
       ...DEFAULT_ADMIN_SETTINGS,
-      ...parsed,
-      weight_rate: Number(parsed.weight_rate ?? DEFAULT_ADMIN_SETTINGS.weight_rate),
+      bank: parsed.bank ?? DEFAULT_ADMIN_SETTINGS.bank,
+      bank_code: parsed.bank_code ?? DEFAULT_ADMIN_SETTINGS.bank_code,
+      account: parsed.account ?? DEFAULT_ADMIN_SETTINGS.account,
+      recipient: parsed.recipient ?? DEFAULT_ADMIN_SETTINGS.recipient,
       default_reply_hours: Number(
         parsed.default_reply_hours ?? DEFAULT_ADMIN_SETTINGS.default_reply_hours,
       ),

@@ -11,17 +11,21 @@
 - 角色：星宮莓、霧矢葵、紫吹蘭、大空明、姬石來希、音城諾艾爾、橋本環奈，
   以及ハナ、姫乃みえる、真未夢メエ、凛堂たいむ、和央パリン，共 12 位。
 - 部位：上衣 22 張、裙子 20 張、褲子 2 張、鞋子 23 張、飾品 9 張、連身裝 5 張、全套 4 張。
+- 屬性：cute 32、cool 18、sexy 20、pop 15（對應官方キュート／クール／セクシー／ポップ）。
 
 角色沿用專案既有中文譯名，未確認中文譯名的角色保留日文；部位使用繁體中文。
 中文服裝名稱為本專案譯名，不宣稱官方翻譯。
 `character_name_original`、`outfit_name_original` 在資料檔保留逐筆核對的日文原名；
-資料庫及 API 使用顯示用的 `character_name`、`outfit_name`。
+資料庫及 API 使用顯示用的 `character_name`、`outfit_name`、`attribute`、`brand`。
 角色、稀有度、服裝及部位依官方正反面圖片確認，
 `source_image_base_url` 指向可查核的官方卡背。
+屬性對照來源為[アイカツアンコール研究所 1彈清單](https://card-search.com/aikatsu-encore/seasons/629001)
+（與官方カードタイプ一致）；寫入值為小寫 `cute` / `cool` / `sexy` / `pop`。
 
 ## 檢查與匯入
 
-先依 `database/README.md` 執行 migration 005、006，並啟動 PostgreSQL。
+先依 `database/README.md` 執行 migration 005、006、014、015，並啟動 PostgreSQL。
+`brand` 為 NOT NULL。官方列表有品牌就寫品牌名；沒有標品牌的卡寫「無品牌」。
 在專案根目錄：
 
 ```powershell
@@ -51,3 +55,25 @@ node backend/scripts/import-catalog.mjs database/catalog/encore-1-starter.json
 `source_image_base_url` 繼續保留官方來源。
 
 新增其他系列或來源卡面時，請逐張核對資料，並同步更新來源網址、核對日期與收錄筆數。
+
+## 初代機台佔位彈（第 2～4 彈）
+
+アンコール目前只有第 1 彈正式卡面；第 2～4 彈以初代アイカツ！公開卡表佔位：
+
+| 本站系列 | 真實來源 | 資料檔 |
+|---|---|---|
+| 2 | 初代 2012 第1彈（215001） | `classic-215001.json` |
+| 3 | 初代 2014シリーズ第1彈（215007） | `classic-215007.json` |
+| 4 | 初代 2016シリーズ第1彈（215019） | `classic-215019.json` |
+
+卡名／屬性／部位整理自 [card-search.com](https://card-search.com/aikatsu/seasons)；
+卡圖為該站轉載的公式リスト縮小圖（`card-img/aikatsu/...`）。
+角色欄依品牌常見偶像近似標示，無角色者為「未標示」。
+沒有官方品牌的卡，`brand` 為「無品牌」。
+
+```powershell
+npm.cmd run catalog:build-classic
+npm.cmd run seed:classic-series
+```
+
+`seed:classic-series` 會保留 series 1 圖鑑與 `batch_id=1` 訂單，只重寫第 2～4 彈。

@@ -1,3 +1,5 @@
+import type { CardAttribute } from './catalog.js'
+
 export const DRAW_RESULT_MAX_CARDS = 1000
 export interface DrawResultItem { catalog_id: string; catalog_name: string; quantity: number }
 export interface DrawResultCreateRequest {
@@ -26,8 +28,14 @@ export interface DrawResultPublishResponse {
 export type CardExchangeStatus = 'Available' | 'Locked' | 'Exchanged'
 export interface CardInstance {
   id: string; catalog_id: string; card_code: string | null; result_id: string
-  name: string; character_name: string; rarity: string; part: string; image_url: string | null
-  series_number: number; batch_id: string; batch_name: string; exchange_status: CardExchangeStatus
+  name: string; character_name: string; rarity: string; part: string
+  attribute: CardAttribute | null
+  /** 品牌。沒有官方品牌時為「無品牌」。 */
+  brand: string
+  image_url: string | null
+  series_number: number
+  series_description: string | null
+  batch_id: string; batch_name: string; exchange_status: CardExchangeStatus
   original_owner_id: string; current_owner_id: string; acquired_at: string
 }
 export interface MyCardsResponse { cards: CardInstance[] }

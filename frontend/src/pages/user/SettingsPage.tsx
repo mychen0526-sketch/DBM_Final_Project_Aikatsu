@@ -73,7 +73,6 @@ export function SettingsPage() {
                   background: preview.tokens['--pale'],
                 }}
               >
-                <span className="attr-en">{meta.labelEn}</span>
                 <strong style={{ color: preview.tokens['--ink'] }}>
                   {meta.label}
                 </strong>

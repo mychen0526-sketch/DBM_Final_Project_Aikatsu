@@ -1,11 +1,9 @@
-import { useMemberRecords } from '../../app/useMemberRecords'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { StatusBadge } from '../../components/common/StatusBadge'
-import {
-  SHIPMENT_STATUS_LABEL,
-  type ShipmentStatus,
-} from '../../mocks/shipments'
+import { SHIPMENT_STATUS_LABEL, type MemberShipment, type ShipmentStatus } from '@yuto-aikatsu/shared'
+import { useAuth } from '../../app/AuthContext'
+import { getMyShipments } from '../../services/api/me'
 import './shipments.css'
 
 type TabId = 'all' | 'Pending' | 'Shipped' | 'Cancelled'
@@ -43,8 +41,33 @@ function statusTone(
 }
 
 export function ShipmentsPage() {
-  const { shipments } = useMemberRecords()
+  const { member } = useAuth()
+  return member ? <MemberShipments key={member.id} /> : null
+}
+
+function MemberShipments() {
+  const [shipments, setShipments] = useState<MemberShipment[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [attempt, setAttempt] = useState(0)
   const [tab, setTab] = useState<TabId>('all')
+
+  useEffect(() => {
+    const controller = new AbortController()
+    setLoading(true)
+    setError('')
+    getMyShipments(controller.signal)
+      .then(({ shipments }) => {
+        if (!controller.signal.aborted) setShipments(shipments)
+      })
+      .catch((err: unknown) => {
+        if (!controller.signal.aborted) setError(err instanceof Error ? err.message : '無法載入出貨紀錄')
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false)
+      })
+    return () => controller.abort()
+  }, [attempt])
 
   const pending = useMemo(
     () => shipments.filter((s) => s.status === 'Pending'),
@@ -79,15 +102,15 @@ export function ShipmentsPage() {
       <div className="shipments-stats">
         <div className="shipments-stat">
           <small>待出貨</small>
-          <strong>{pending.length}</strong>
+          <strong>{loading || error ? '—' : pending.length}</strong>
         </div>
         <div className="shipments-stat">
           <small>已出貨</small>
-          <strong>{shipped.length}</strong>
+          <strong>{loading || error ? '—' : shipped.length}</strong>
         </div>
         <div className="shipments-stat">
           <small>已取消</small>
-          <strong>{cancelled.length}</strong>
+          <strong>{loading || error ? '—' : cancelled.length}</strong>
         </div>
       </div>
 
@@ -107,7 +130,13 @@ export function ShipmentsPage() {
       </div>
 
       <div className="shipments-list">
-        {list.length === 0 ? (
+        {loading ? (
+          <div className="empty" role="status">載入出貨紀錄中…</div>
+        ) : error ? (
+          <div className="empty" role="alert">
+            {error} <button type="button" onClick={() => setAttempt((n) => n + 1)}>重新載入</button>
+          </div>
+        ) : list.length === 0 ? (
           <div className="empty">這個分類目前沒有出貨單 ♡</div>
         ) : (
           list.map((s) => (
@@ -161,7 +190,7 @@ export function ShipmentsPage() {
                 {s.items.map((item) => (
                   <div key={item.card_instance_id} className="shipment-item">
                     <span className="emoji" aria-hidden>
-                      {item.emoji}
+                      🃏
                     </span>
                     <div>
                       <strong>{item.name}</strong>
@@ -195,10 +224,6 @@ export function ShipmentsPage() {
         ✅ 標記「已出貨」後不可再當一般待出貨取消。
         <br />
         🃏 已列入有效出貨單的卡片，通常不可再參與交換。
-        <br />
-        <span className="note">
-          出貨功能尚未開放，目前不會建立出貨單。
-        </span>
       </div>
     </section>
   )

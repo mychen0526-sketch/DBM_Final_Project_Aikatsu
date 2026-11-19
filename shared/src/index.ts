@@ -24,8 +24,30 @@ export type { DemoRole, MemberSummary, MemberProfile, MeResponse } from './membe
 export type { AdminMember, AdminMemberListResponse, MemberStatsResponse } from './member.js'
 export type { LoginRequest, LoginResponse, LogoutResponse } from './auth.js'
 export type { RegisterRequest, RegisterResponse, RegistrationItem, RegistrationListResponse } from './auth.js'
+export type {
+  ShipmentStatus,
+  AdminAvailableCard,
+  AdminAvailableCardsResponse,
+  AdminShipment,
+  AdminShipmentListResponse,
+  AdminShipmentCreateRequest,
+  AdminShipmentCancelRequest,
+  AdminShipmentStatusRequest,
+  MemberShipment,
+  MemberShipmentItem,
+  MemberShipmentListResponse,
+  ShippingSettings,
+} from './shipping.js'
+export { MAX_SHIPPING_FEE, SHIPMENT_STATUS_LABEL } from './shipping.js'
+export type { AdminDashboardResponse, DashboardOrderProgress } from './admin-dashboard.js'
 
-export type { CatalogCard, CatalogListResponse } from './catalog.js'
+export type {
+  CardAttribute,
+  CatalogCard,
+  CatalogListResponse,
+  CatalogCardUpdateRequest,
+  CatalogCardUpdateResponse,
+} from './catalog.js'
 export type { CardSeries, CardSeriesListResponse } from './card-series.js'
 
 export type {

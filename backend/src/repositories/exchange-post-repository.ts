@@ -9,7 +9,7 @@ async function fetchPosts(sql: Sql, query: PostQuery, id: string | null = null):
       (SELECT jsonb_agg(jsonb_build_object(
         'catalog_id', c.catalog_id::text, 'item_type', i.item_type, 'quantity', i.quantity,
         'card_code', c.card_code, 'series_number', s.series_no, 'character_name', c.character_name,
-        'rarity', c.rarity, 'outfit_name', c.outfit_name, 'part', c.part, 'image_url', c.image_url, 'source_url', c.source_url
+        'rarity', c.rarity, 'attribute', c.attribute, 'brand', c.brand, 'outfit_name', c.outfit_name, 'part', c.part, 'image_url', c.image_url, 'source_url', c.source_url
       ) ORDER BY i.post_item_id) FROM exchange_post_items i
         JOIN card_catalog c ON c.catalog_id = i.catalog_id JOIN card_series s ON s.series_id = c.series_id
         WHERE i.post_id = p.post_id) AS items
@@ -31,7 +31,7 @@ async function fetchPosts(sql: Sql, query: PostQuery, id: string | null = null):
       const catalogId = `C${String(item.catalog_id).padStart(3, '0')}`
       const card: CatalogCard = { catalog_id: catalogId, card_code: item.card_code,
         series_number: Number(item.series_number), character_name: item.character_name,
-        rarity: item.rarity, outfit_name: item.outfit_name, part: item.part, image_url: item.image_url, source_url: item.source_url }
+        rarity: item.rarity, attribute: item.attribute, brand: item.brand, outfit_name: item.outfit_name, part: item.part, image_url: item.image_url, source_url: item.source_url }
       const value = { catalog_id: catalogId, quantity: Number(item.quantity), card }
       if (item.item_type === 'Offer') offer.push(value)
       else want.push(value)

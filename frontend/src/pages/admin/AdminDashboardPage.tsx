@@ -1,46 +1,42 @@
-import { useCallback, useEffect, useState } from 'react'
-import type { MemberStatsResponse } from '@yuto-aikatsu/shared'
-import { getMemberStats } from '../../services/api/admin-members'
+import { useEffect, useState } from 'react'
+import type { AdminDashboardResponse } from '@yuto-aikatsu/shared'
+import { apiRequest } from '../../services/api/client'
 import { Link } from 'react-router-dom'
-import {
-  mockAdminApplications,
-  mockAdminExchanges,
-  mockAdminOrders,
-  mockAdminShipments,
-} from '../../mocks/admin'
 import './admin.css'
 
 export function AdminDashboardPage() {
-  const [stats, setStats] = useState<MemberStatsResponse | null>(null)
+  const [stats, setStats] = useState<AdminDashboardResponse | null>(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
-  const loadStats = useCallback(async () => {
+  const [attempt, setAttempt] = useState(0)
+
+  useEffect(() => {
+    const controller = new AbortController()
     setLoading(true)
     setError('')
-    try { setStats(await getMemberStats()) }
-    catch (err) { setStats(null); setError(err instanceof Error ? err.message : '會員統計讀取失敗') }
-    finally { setLoading(false) }
-  }, [])
+    apiRequest<AdminDashboardResponse>('/api/admin/dashboard', { signal: controller.signal })
+      .then((dashboard) => {
+        if (!controller.signal.aborted) setStats(dashboard)
+      })
+      .catch((err: unknown) => {
+        if (!controller.signal.aborted) {
+          setStats(null)
+          setError(err instanceof Error ? err.message : '營運統計讀取失敗')
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false)
+      })
+    return () => controller.abort()
+  }, [attempt])
+
   useEffect(() => {
-    void loadStats()
-    const refresh = () => { void loadStats() }
+    const refresh = () => setAttempt((n) => n + 1)
     window.addEventListener('focus', refresh)
     return () => window.removeEventListener('focus', refresh)
-  }, [loadStats])
-  const pendingMembers = stats?.pending_registrations
-  const pendingApps = mockAdminApplications.filter((a) =>
-    ['Pending', 'Revision_Required'].includes(a.status),
-  ).length
-  const pendingExchanges = mockAdminExchanges.filter(
-    (r) => r.status === 'Pending_Admin',
-  ).length
-  const pendingTotal = pendingMembers == null ? null : pendingMembers + pendingApps + pendingExchanges
-  const pendingShipments = mockAdminShipments.filter(
-    (s) => s.status === 'Pending',
-  ).length
-  const incompleteOrders = mockAdminOrders.filter(
-    (o) => o.drawn_count < o.draw_count,
-  ).length
+  }, [])
+
+  const pendingTotal = stats ? stats.pending_registrations + stats.pending_payment_review : null
 
   return (
     <section className="page-shell">
@@ -52,7 +48,7 @@ export function AdminDashboardPage() {
       </div>
 
       {error && <p role="alert">{error}</p>}
-      <button type="button" onClick={loadStats} disabled={loading}>更新會員統計</button>
+      <button type="button" onClick={() => setAttempt((n) => n + 1)} disabled={loading}>更新統計</button>
       <div className="admin-kpis">
         <div className="admin-kpi">
           <small>已註冊會員</small>
@@ -61,17 +57,17 @@ export function AdminDashboardPage() {
         </div>
         <div className="admin-kpi">
           <small>正式訂單</small>
-          <strong>{mockAdminOrders.length}</strong>
+          <strong>{stats?.total_orders ?? '—'}</strong>
           <span>已成立的訂單</span>
         </div>
         <div className="admin-kpi">
           <small>待辦審核</small>
           <strong>{pendingTotal ?? '—'}</strong>
-          <span>會員實際人數＋代抽／交換示範數</span>
+          <span>新會員審核與待確認的代抽付款</span>
         </div>
         <div className="admin-kpi">
           <small>待出貨單</small>
-          <strong>{pendingShipments}</strong>
+          <strong>{stats?.pending_shipments ?? '—'}</strong>
           <span>待核對及寄送</span>
         </div>
       </div>
@@ -82,7 +78,7 @@ export function AdminDashboardPage() {
           <div className="admin-task">
             <div>
               <b>新會員審核</b>
-              <small>{loading ? '載入中…' : pendingMembers == null ? '暫時無法取得人數' : `有 ${pendingMembers} 位等待核准`}</small>
+              <small>{loading ? '載入中…' : stats ? `有 ${stats.pending_registrations} 位等待核准` : '暫時無法取得人數'}</small>
             </div>
             <Link className="admin-top-link" to="/admin/approvals">
               處理 →
@@ -91,7 +87,7 @@ export function AdminDashboardPage() {
           <div className="admin-task">
             <div>
               <b>代抽付款申請</b>
-              <small>有 {pendingApps} 筆待確認</small>
+              <small>{stats ? `有 ${stats.pending_payment_review} 筆待確認` : '—'}</small>
             </div>
             <Link className="admin-top-link" to="/admin/approvals">
               處理 →
@@ -100,16 +96,13 @@ export function AdminDashboardPage() {
           <div className="admin-task">
             <div>
               <b>交換審核</b>
-              <small>有 {pendingExchanges} 筆待審核</small>
+              <small>交換審核資料尚未串接</small>
             </div>
-            <Link className="admin-top-link" to="/admin/approvals">
-              處理 →
-            </Link>
           </div>
           <div className="admin-task">
             <div>
               <b>抽卡進度</b>
-              <small>{incompleteOrders} 筆訂單尚未全部完成</small>
+              <small>{stats ? `${stats.incomplete_orders} 筆訂單尚未全部完成` : '—'}</small>
             </div>
             <Link className="admin-top-link" to="/admin/draw-results">
               登錄 →
@@ -117,42 +110,33 @@ export function AdminDashboardPage() {
           </div>
         </div>
 
-        <div className="admin-panel">
-          <h3>📈 代抽完成進度</h3>
-          {mockAdminOrders.map((o) => {
-            const pct =
-              o.draw_count > 0
-                ? Math.round((100 * o.drawn_count) / o.draw_count)
-                : 0
-            return (
-              <div key={o.id} style={{ margin: '16px 0' }}>
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    gap: 6,
-                    fontSize: 13,
-                    marginBottom: 7,
-                  }}
-                >
-                  <b>
-                    {o.id} · {o.member_nickname}
-                  </b>
-                  <small>
-                    {o.drawn_count}/{o.draw_count} 抽
-                  </small>
-                </div>
-                <div className="admin-progress">
-                  <span style={{ width: `${pct}%` }} />
-                </div>
-              </div>
-            )
-          })}
-          <div className="adm-note">
-            會員總數及新會員審核來自資料庫；訂單、出貨與交換數據仍為模擬（
-            <code>mocks/admin.ts</code>
-            ）。正式環境改接儀表板 API。
-          </div>
+        <div className="admin-panel dashboard-order-panel">
+          <h3 id="dashboard-order-progress-title">📈 最近訂單的抽卡進度</h3>
+          {loading && !stats && <p role="status">載入中…</p>}
+          {stats?.recent_orders.length === 0 && <p>目前沒有正式訂單。</p>}
+          {stats && stats.recent_orders.length > 0 && (
+            <div
+              className="dashboard-order-list"
+              role="region"
+              aria-labelledby="dashboard-order-progress-title"
+              tabIndex={0}
+            >
+              {stats.recent_orders.map((order) => {
+                const percent = Math.round((100 * order.drawn_count) / order.draw_count)
+                return (
+                  <div key={order.id} className="dashboard-order-row">
+                    <div className="dashboard-order-summary">
+                      <b>{order.id} · {order.member_nickname}</b>
+                      <small>{order.drawn_count}/{order.draw_count} 抽</small>
+                    </div>
+                    <div className="admin-progress">
+                      <span style={{ width: `${percent}%` }} />
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          )}
         </div>
       </div>
 

@@ -123,11 +123,10 @@ npm run seed:yuto-batch1
 不要從請求 body 取得登入身分。前端 `useAuth()` 取得登入會員。
 會員端已停止將共用 Mock 當作個人訂單、收藏、交換或出貨紀錄。
 代抽申請、正式訂單與收藏已改接 `/api/me/order-applications`、`/api/me/orders`、`/api/me/cards`；首頁摘要也讀取這三個 API。
-交換與出貨 API 尚未實作，這些頁面使用的 `useMemberRecords` 暫時提供空集合，
-不做假資料帳號例外，也不在瀏覽器建立假交易。它是待串接邊界，並非資料庫查詢或完整業務實作。
-日後須改為由 session 識別會員的 `/api/me/*` 查詢，並在 SQL 加入會員／卡片所有權條件；
-不能把 API 錯誤或未載入狀態當作空資料。
-交換廣場已改用真實貼文 API（需 migration 012），不再顯示範例貼文。正式交換申請尚未開放。
+出貨紀錄讀取 `/api/me/shipments`，由 session 識別收件會員；不再使用示範出貨紀錄。
+交換廣場使用真實貼文 API（需 migration 016），不顯示範例貼文。
+正式交換申請尚未實作，`useMemberRecords` 只保留交換申請的空集合，不建立假交易。
+後續交換申請 API 必須以 session 限制會員身分及卡片所有權；不能把 API 錯誤當作空資料。
 一般會員可從 `/register` 註冊；帳號為 3–32 個英文、數字或底線（不區分大小寫），
 密碼 12–128 字元，並填寫本名、唯一暱稱與唯一電話（8–15 碼數字，可加 + 國碼）。
 註冊一律建立 User / Pending / Active，不會自動登入，也不接受前端指定角色或審核狀態。
@@ -135,7 +134,8 @@ npm run seed:yuto-batch1
 營運總覽的會員總數、待審數，及「會員資料」列表均從資料庫讀取。
 會員資料頁支援搜尋、檢視、停權與恢復；註冊核准／拒絕統一在待辦審核處理。
 停權會撤銷該會員所有 session，恢復後需重新登入。
-總覽的訂單、交換、出貨資料仍為 Mock，畫面已標示；待辦總數含這些示範數字。
+營運總覽透過 `/api/admin/dashboard` 讀取正式訂單、待審付款、已發布抽卡進度與待出貨數。
+待辦總數加總待審會員與待審付款，請會員補正中的付款及尚未串接的交換審核不計入。
 帳密會員的 `line_user_id` 為 NULL；重設密碼與 LINE Login 尚未實作。
 
 後端啟動後可以驗證登入與權限（自動建立並清除臨時會員）：
@@ -143,6 +143,8 @@ npm run seed:yuto-batch1
 ```bash
 node backend/scripts/smoke-auth.mjs
 node backend/scripts/smoke-registration.mjs
+node backend/scripts/smoke-admin-members.mjs
+node backend/scripts/smoke-shipping.mjs
 ```
 
 實作參考：[OWASP Session Management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)。
@@ -236,7 +238,8 @@ Enter 選取後移到張數，不會儲存草稿；Escape 收合選單，切換�
 重複發布安全；未發布草稿可刪除重填。已有正式訂單的批次不能再改系列。
 會員 `/orders`、`/cards` 只讀已發布資料；查詢依 session 與目前卡片所有權篩選，不採 query 傳入的會員。
 我的卡片會顯示圖鑑圖片、獨立編號、動態彈數、狀態篩選與同款數量。
-交換／出貨功能與照片 R2 上傳尚未串接。
+出貨管理和會員出貨紀錄使用 migration 012，共用每張費率使用 migration 013。
+交換與照片 R2 上傳待串接。
 
 CSV 第一行固定 `order_id,catalog_id,quantity`，僅接受未加引號的三欄編號／整數格式，最多 64 KiB。
 一次套用目前選取的單一訂單，完整檢查每行後才替換清單；相同卡面自動合併。套用不寫 DB，儲存仍走同一草稿 API。
@@ -266,7 +269,7 @@ Vite 透過 alias 指向 `shared/src`；若異常可重啟 `dev:frontend`。
 
 ## 交換貼文開發
 
-套用 `database/migrations/012_exchange_posts.sql` 後，開啟 `/exchange`。
+套用 `database/migrations/016_exchange_posts.sql` 後，開啟 `/exchange`。
 資料型別在 `shared/src/exchange-post.ts`，前端 API 入口在 `services/api/exchange-posts.ts`。
 新會員初始沒有自己的貼文，但可瀏覽其他有效會員刊登的公開貼文。
 刊登與編輯的想出僅可從自己的原始持有且 Available 卡片選擇，數量不超過可提供張數；想求從圖鑑選擇。

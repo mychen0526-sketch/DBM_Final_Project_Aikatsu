@@ -1,13 +1,18 @@
 import { useState } from 'react'
+import type { CardAttribute } from '@yuto-aikatsu/shared'
+import { ATTRIBUTE_META } from '../../styles/siteTheme'
 
 interface CatalogCardProps {
   catalogId: string
   cardCode?: string | null
   name: string
   rarity: string
+  attribute?: CardAttribute | null
+  brand?: string
   imageUrl?: string | null
   sourceUrl?: string | null
   seriesNumber: number
+  seriesLabel?: string
   characterName?: string
   part?: string
 }
@@ -18,14 +23,19 @@ export function CatalogCard({
   cardCode,
   name,
   rarity,
+  attribute,
+  brand,
   imageUrl,
   sourceUrl,
   seriesNumber,
+  seriesLabel,
   characterName,
   part,
 }: CatalogCardProps) {
   const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null)
   const showImage = !!imageUrl && imageUrl !== failedImageUrl
+  const attributeLabel = attribute ? ATTRIBUTE_META[attribute].labelEn : null
+  const seriesText = seriesLabel?.trim() || `第 ${seriesNumber} 彈`
 
   return (
     <article className="collection-card">
@@ -49,12 +59,20 @@ export function CatalogCard({
       <strong>{name}</strong>
       {cardCode ? <div className="catalog-card-code">官方卡號 {cardCode}</div> : null}
       <small>
-        卡面 {catalogId} · 第 {seriesNumber} 彈
+        卡面 {catalogId} · {seriesText}
+        {attributeLabel ? ` · ${attributeLabel}` : ''}
+        {brand ? ` · ${brand}` : ''}
         {characterName ? ` · ${characterName}` : ''}
         {part ? ` · ${part}` : ''}
       </small>
       <div className="catalog-card-footer">
         <span className="chip catalogchip">📖 圖鑑款式</span>
+        {brand ? <span className="chip catalogchip">{brand}</span> : null}
+        {attribute ? (
+          <span className={`chip catalog-attr catalog-attr-${attribute}`}>
+            {ATTRIBUTE_META[attribute].label}
+          </span>
+        ) : null}
         {sourceUrl ? (
           <a className="catalog-source-link" href={sourceUrl} target="_blank" rel="noreferrer">
             官方來源 ↗

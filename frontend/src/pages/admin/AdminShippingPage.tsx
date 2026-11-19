@@ -1,73 +1,58 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Toast } from '../../components/common/Toast'
-import { loadAdminSettings } from '../../mocks/admin-settings'
+import { MAX_SHIPPING_FEE, SHIPMENT_STATUS_LABEL, type AdminMember, type AdminAvailableCard, type AdminShipment, type ShipmentStatus } from '@yuto-aikatsu/shared'
+import { getAdminMembers } from '../../services/api/admin-members'
 import {
-  SHIPMENT_STATUS_LABEL_ADMIN,
-  cloneAdminMembers,
-  cloneAdminShipments,
-  cloneAdminShippingCards,
-  type AdminShipmentMock,
-  type AdminShipmentStatus,
-} from '../../mocks/admin'
+  cancelAdminShipment,
+  createAdminShipment,
+  getAdminShipments,
+  getAvailableShipmentCards,
+  getShippingSettings,
+  markAdminShipmentShipped,
+} from '../../services/api/admin-shipping'
+import { filterAdminMembers, MEMBER_SEARCH_PLACEHOLDER } from './member-search'
 import './admin.css'
-
-const FEE_PER_CARD = 5
 
 function money(value: number) {
   return `NT$ ${value.toLocaleString('zh-TW')}`
 }
 
-function todayLabel() {
-  return new Date().toISOString().slice(0, 10)
-}
-
-function statusTone(status: AdminShipmentStatus): 'ok' | 'wait' | 'fail' {
+function statusTone(status: ShipmentStatus): 'ok' | 'wait' | 'fail' {
   if (status === 'Shipped') return 'ok'
   if (status === 'Cancelled') return 'fail'
   return 'wait'
 }
 
 export function AdminShippingPage() {
-  const [members] = useState(cloneAdminMembers)
-  const [cards] = useState(cloneAdminShippingCards)
-  const [shipments, setShipments] = useState(cloneAdminShipments)
+  const [members, setMembers] = useState<AdminMember[]>([])
+  const [cards, setCards] = useState<AdminAvailableCard[]>([])
+  const [shipments, setShipments] = useState<AdminShipment[]>([])
+  const [loading, setLoading] = useState(true)
+  const [loadingCards, setLoadingCards] = useState(false)
+  const cardsRequest = useRef<AbortController | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
 
-  const approvedMembers = useMemo(
-    () => members.filter((m) => m.approval === 'Approved'),
+  const eligibleMembers = useMemo(
+    () => members.filter((m) => m.approval_status === 'Approved' && m.account_status === 'Active' && m.role === 'User'),
     [members],
   )
 
-  const [memberId, setMemberId] = useState(
-    () =>
-      approvedMembers.find((m) => m.id === 'M002')?.id ??
-      approvedMembers[0]?.id ??
-      '',
+  const [memberQuery, setMemberQuery] = useState('')
+  const [selectedMemberId, setSelectedMemberId] = useState('')
+  const member = eligibleMembers.find((m) => m.id === selectedMemberId)
+  const memberId = member?.id ?? ''
+  const matchingMembers = useMemo(
+    () => filterAdminMembers(eligibleMembers, memberQuery),
+    [eligibleMembers, memberQuery],
   )
   const [selection, setSelection] = useState<string[]>([])
-  const [fee, setFee] = useState(0)
+  const [manualFee, setManualFee] = useState<number | null>(null)
+  const [feePerCard, setFeePerCard] = useState<number | null>(null)
+  const fee = manualFee ?? (feePerCard === null ? null : selection.length * feePerCard)
 
-  const settings = useMemo(() => loadAdminSettings(), [])
-
-  const assignedIds = useMemo(() => {
-    const set = new Set<string>()
-    for (const s of shipments) {
-      if (s.status === 'Cancelled') continue
-      for (const id of s.card_ids) set.add(id)
-    }
-    return set
-  }, [shipments])
-
-  const availableCards = useMemo(
-    () =>
-      cards.filter(
-        (c) =>
-          c.member_id === memberId &&
-          !c.locked &&
-          !assignedIds.has(c.id),
-      ),
-    [cards, memberId, assignedIds],
-  )
+  const availableCards = useMemo(() => cards.filter((card) => card.member_id === memberId), [cards, memberId])
 
   const batchIds = useMemo(
     () => [...new Set(availableCards.map((c) => c.batch_id))],
@@ -78,19 +63,61 @@ export function AdminShippingPage() {
     [availableCards],
   )
 
-  function memberName(id: string) {
-    return members.find((m) => m.id === id)?.nickname ?? id
-  }
+  const loadShipments = useCallback(async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      const [memberData, shipmentData, settings] = await Promise.all([
+        getAdminMembers(),
+        getAdminShipments(),
+        getShippingSettings(),
+      ])
+      setMembers(memberData.members)
+      setShipments(shipmentData.shipments)
+      setFeePerCard(settings.fee_per_card)
+      return true
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '無法載入出貨資料')
+      return false
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  const loadCards = useCallback(async (id: string) => {
+    if (!id) return
+    cardsRequest.current?.abort()
+    const controller = new AbortController()
+    cardsRequest.current = controller
+    const { signal } = controller
+    setLoadingCards(true)
+    try {
+      const data = await getAvailableShipmentCards(id, signal)
+      if (!signal.aborted) setCards(data.cards)
+    } catch (err) {
+      if (!signal.aborted) setError(err instanceof Error ? err.message : '無法載入可出貨卡片')
+    } finally {
+      if (!signal.aborted) setLoadingCards(false)
+    }
+  }, [])
+
+  useEffect(() => { void loadShipments() }, [loadShipments])
+  useEffect(() => {
+    if (!memberId) return
+    void loadCards(memberId)
+    return () => cardsRequest.current?.abort()
+  }, [loadCards, memberId])
 
   function changeMember(next: string) {
-    setMemberId(next)
+    setSelectedMemberId(next)
+    setCards([])
     setSelection([])
-    setFee(0)
+    setManualFee(null)
   }
 
   function setSelected(ids: string[]) {
     setSelection(ids)
-    setFee(ids.length * FEE_PER_CARD)
+    if (ids.length === 0) setManualFee(null)
   }
 
   function toggleCard(id: string, checked: boolean) {
@@ -111,32 +138,34 @@ export function AdminShippingPage() {
     setSelected([...new Set([...selection, ...group])])
   }
 
-  function createShipment() {
+  async function createShipment() {
     const valid = new Set(availableCards.map((c) => c.id))
-    if (!selection.length || selection.some((id) => !valid.has(id))) {
+    if (!memberId || !selection.length || selection.some((id) => !valid.has(id))) {
       setToast('請重新確認可出貨的卡片')
       return
     }
-    if (!Number.isFinite(fee) || fee < 0) {
-      setToast('請填寫正確國際運費')
+    if (fee === null || !Number.isInteger(fee) || fee < 0 || fee > MAX_SHIPPING_FEE) {
+      setToast('國際運費須為有效範圍內的非負整數')
       return
     }
-    const next: AdminShipmentMock = {
-      id: `S${String(100 + shipments.length)}`,
-      member_id: memberId,
-      member_nickname: memberName(memberId),
-      card_ids: [...selection],
-      fee,
-      status: 'Pending',
-      created_at: todayLabel(),
-      cancellation_reason: '',
+    setBusy(true)
+    try {
+      await createAdminShipment({
+        member_id: memberId,
+        card_instance_ids: selection,
+        international_shipping_fee: fee,
+      })
+      setSelected([])
+      await Promise.all([loadShipments(), loadCards(memberId)])
+      setToast('已建立出貨單，明細不可再修改')
+    } catch (err) {
+      setToast(err instanceof Error ? err.message : '建立出貨單失敗')
+    } finally {
+      setBusy(false)
     }
-    setShipments((prev) => [next, ...prev])
-    setSelected([])
-    setToast('已建立出貨單，明細不可再修改')
   }
 
-  function cancelShipment(id: string) {
+  async function cancelShipment(id: string) {
     const s = shipments.find((x) => x.id === id)
     if (!s || s.status !== 'Pending') return
     const reason = window.prompt(
@@ -144,28 +173,32 @@ export function AdminShippingPage() {
       '出貨卡片選取有誤',
     )
     if (reason === null || !reason.trim()) return
-    setShipments((prev) =>
-      prev.map((x) =>
-        x.id === id
-          ? {
-              ...x,
-              status: 'Cancelled',
-              cancellation_reason: reason.trim(),
-            }
-          : x,
-      ),
-    )
-    setToast('已取消出貨單，可重新建立')
+    setBusy(true)
+    try {
+      await cancelAdminShipment(id, { cancellation_reason: reason.trim() })
+      await Promise.all([loadShipments(), loadCards(memberId)])
+      setToast('已取消出貨單，可重新建立')
+    } catch (err) {
+      setToast(err instanceof Error ? err.message : '取消出貨單失敗')
+    } finally {
+      setBusy(false)
+    }
   }
 
-  function markShipped(id: string) {
+  async function markShipped(id: string) {
     const s = shipments.find((x) => x.id === id)
     if (!s || s.status !== 'Pending') return
     if (!window.confirm('確定已確認卡片並實際寄出？標記後不可取消。')) return
-    setShipments((prev) =>
-      prev.map((x) => (x.id === id ? { ...x, status: 'Shipped' } : x)),
-    )
-    setToast('出貨單已標記已出貨')
+    setBusy(true)
+    try {
+      await markAdminShipmentShipped(id)
+      await loadShipments()
+      setToast('出貨單已標記已出貨')
+    } catch (err) {
+      setToast(err instanceof Error ? err.message : '更新出貨狀態失敗')
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
@@ -177,28 +210,54 @@ export function AdminShippingPage() {
         </div>
       </div>
 
+      {error ? <div className="adm-note" role="alert">{error} <button type="button" onClick={() => {
+        void loadShipments()
+        if (memberId) void loadCards(memberId)
+      }}>重新載入</button></div> : null}
       <div className="admin-grid">
         <div className="admin-panel">
           <h3>📦 建立出貨單</h3>
-          <label className="adm-mini">選擇收件會員</label>
-          <select
-            className="adm-input"
-            style={{ maxWidth: 'none', marginBottom: 12 }}
-            value={memberId}
-            onChange={(e) => changeMember(e.target.value)}
-          >
-            {approvedMembers.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.nickname}（{m.id}）
-              </option>
-            ))}
-          </select>
+          <fieldset className="shipping-member-picker" disabled={busy || loading}>
+            <legend className="adm-mini">選擇收件會員</legend>
+            <input
+              type="search"
+              className="adm-input"
+              aria-label="搜尋收件會員"
+              placeholder={MEMBER_SEARCH_PLACEHOLDER}
+              value={memberQuery}
+              onChange={(e) => setMemberQuery(e.target.value)}
+            />
+            {loading ? (
+              <p className="adm-mini" role="status">載入會員中…</p>
+            ) : matchingMembers.length === 0 ? (
+              <p className="adm-mini" role="status">沒有符合的收件會員</p>
+            ) : (
+              <div className="shipping-member-results">
+                {matchingMembers.map((m) => (
+                  <label key={m.id} className="admin-card-select">
+                    <input
+                      type="radio"
+                      name="shipping-member"
+                      checked={memberId === m.id}
+                      onChange={() => changeMember(m.id)}
+                    />
+                    <span>
+                      <b>{m.nickname}</b>
+                      <small>{[m.username, m.name, m.id, m.phone].filter(Boolean).join(' · ')}</small>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            )}
+          </fieldset>
+          {member ? <p className="adm-mini" role="status">收件會員：{member.nickname}（{member.id}）</p> : null}
 
           <div className="adm-filters">
             <button
               type="button"
               className="admin-top-link"
               onClick={() => toggleAll(true)}
+              disabled={!availableCards.length || busy}
             >
               全選可出貨
             </button>
@@ -206,6 +265,7 @@ export function AdminShippingPage() {
               type="button"
               className="admin-top-link"
               onClick={() => toggleAll(false)}
+              disabled={!selection.length || busy}
             >
               清空
             </button>
@@ -233,7 +293,9 @@ export function AdminShippingPage() {
 
           <div className="admin-cards">
             {availableCards.length === 0 ? (
-              <p className="adm-mini">該會員目前沒有可選的示範卡片</p>
+              <p className="adm-mini">
+                {!memberId ? '請先選擇收件會員' : loadingCards ? '載入可出貨卡片中…' : '該會員目前沒有可出貨卡片'}
+              </p>
             ) : (
               availableCards.map((c) => (
                 <label key={c.id} className="admin-card-select">
@@ -243,7 +305,7 @@ export function AdminShippingPage() {
                     onChange={(e) => toggleCard(c.id, e.target.checked)}
                   />
                   <span className="admin-card-emoji" aria-hidden>
-                    {c.emoji}
+                    {c.rarity}
                   </span>
                   <span>
                     <b>{c.name}</b>
@@ -264,15 +326,16 @@ export function AdminShippingPage() {
                 style={{ maxWidth: 'none' }}
                 type="number"
                 min={0}
-                value={fee}
-                onChange={(e) => setFee(Number(e.target.value))}
+                max={MAX_SHIPPING_FEE}
+                value={fee ?? ''}
+                onChange={(e) => setManualFee(Number(e.target.value))}
               />
             </label>
             <div className="wide">
               <button
                 type="button"
                 className="adm-button"
-                disabled={!selection.length}
+                disabled={!memberId || !selection.length || fee === null || busy || loadingCards}
                 onClick={createShipment}
               >
                 建立出貨單（已選 {selection.length} 張）
@@ -280,8 +343,9 @@ export function AdminShippingPage() {
             </div>
           </div>
           <p className="micro-note">
-            示範預設每張 NT${FEE_PER_CARD}，可手動改運費。系統設定中的每公斤運費參考值：
-            NT$ {settings.weight_rate.toLocaleString('zh-TW')}。
+            {feePerCard === null
+              ? '可手動輸入運費。'
+              : `依每張 NT$ ${feePerCard.toLocaleString('zh-TW')} 試算，可手動調整。`}
           </p>
         </div>
 
@@ -318,7 +382,9 @@ export function AdminShippingPage() {
               </tr>
             </thead>
             <tbody>
-              {shipments.length === 0 ? (
+              {loading ? (
+                <tr><td colSpan={6}>載入出貨紀錄中…</td></tr>
+              ) : shipments.length === 0 ? (
                 <tr>
                   <td colSpan={6}>尚無出貨單</td>
                 </tr>
@@ -331,7 +397,7 @@ export function AdminShippingPage() {
                     </td>
                     <td>{s.member_nickname}</td>
                     <td>
-                      {s.card_ids.join('、')}
+                          {s.card_ids.join('、')}
                       {s.status === 'Cancelled' && s.cancellation_reason ? (
                         <small className="small">
                           取消原因：{s.cancellation_reason}
@@ -341,7 +407,7 @@ export function AdminShippingPage() {
                     <td>{money(s.fee)}</td>
                     <td>
                       <span className={`adm-badge ${statusTone(s.status)}`}>
-                        {SHIPMENT_STATUS_LABEL_ADMIN[s.status]}
+                        {SHIPMENT_STATUS_LABEL[s.status]}
                       </span>
                     </td>
                     <td>
@@ -349,14 +415,16 @@ export function AdminShippingPage() {
                         <div className="adm-actions">
                           <button
                             type="button"
-                            onClick={() => markShipped(s.id)}
+                            disabled={busy}
+                            onClick={() => void markShipped(s.id)}
                           >
                             標記已出貨
                           </button>
                           <button
                             type="button"
                             className="secondary"
-                            onClick={() => cancelShipment(s.id)}
+                            disabled={busy}
+                            onClick={() => void cancelShipment(s.id)}
                           >
                             取消出貨單
                           </button>

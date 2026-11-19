@@ -90,23 +90,23 @@ export const ATTRIBUTE_META: Record<
   { label: string; labelEn: string; description: string }
 > = {
   cute: {
-    label: 'Cute 可愛',
-    labelEn: 'CUTE',
+    label: 'Cute',
+    labelEn: 'Cute',
     description: '草莓牛奶粉調，柔和甜蜜',
   },
   cool: {
-    label: 'Cool 帥氣',
-    labelEn: 'COOL',
+    label: 'Cool',
+    labelEn: 'Cool',
     description: '晴空藍調，清爽冷靜',
   },
   sexy: {
-    label: 'Sexy 性感',
-    labelEn: 'SEXY',
+    label: 'Sexy',
+    labelEn: 'Sexy',
     description: '薄藤紫調，柔和神秘',
   },
   pop: {
-    label: 'Pop 活潑',
-    labelEn: 'POP',
+    label: 'Pop',
+    labelEn: 'Pop',
     description: '奶油黃調，明亮活潑',
   },
 }

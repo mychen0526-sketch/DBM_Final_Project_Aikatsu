@@ -75,11 +75,15 @@ MEMBERS ←SHIP_TO─ SHIPMENTS ──CONTAINS──> SHIPMENT_ITEMS → CARD_IN
 | rarity | 稀有度 | varchar(5) | NOT NULL |
 | outfit_name | 服裝名稱 | varchar(100) | NOT NULL |
 | part | 部位 | varchar(50) | NOT NULL |
+| attribute | 屬性（cute/cool/sexy/pop） | varchar(10) | 可 NULL；CHECK 限制四值 |
+| brand | 品牌 | varchar(50) | NOT NULL；空白不允許。沒有官方品牌時為「無品牌」 |
 | image_url | 圖片連結 | varchar(500) | |
 | card_code | 官方卡號 | varchar(50) | 可 NULL；與 series_id 組合唯一（有卡號時） |
 | source_url | 原始資料查核來源 | varchar(500) | 可 NULL |
 
 `card_code`、`source_url` 由 `006_catalog_sources.sql` 加入，用於正式資料對照與可重複匯入。
+`attribute` 由 `014_catalog_attribute.sql` 加入，對應官方カードタイプ。
+`brand` 由 `015_catalog_brand.sql` 加入，對應公開卡表的品牌；沒有官方品牌的卡寫「無品牌」。
 官方卡號與內部 `catalog_id` 分開保存；重跑匯入時更新同一卡號，保留既有內部編號。
 
 ### 3. CARD_INSTANCES
@@ -252,7 +256,7 @@ MEMBERS ←SHIP_TO─ SHIPMENTS ──CONTAINS──> SHIPMENT_ITEMS → CARD_IN
 | item_type | Offer / Want | varchar(10) | NOT NULL |
 | quantity | 數量 | int | NOT NULL, > 0 |
 
-交換貼文已實作於 migration 012。想出與想求各 1–20 種卡面，數量限 1–999，
+交換貼文已實作於 migration 016。想出與想求各 1–20 種卡面，數量限 1–999，
 同一貼文的 `(post_id, item_type, catalog_id)` 唯一。明細保存卡面種類與數量；寫入時檢查想出卡片的持有量、原始持有人、Available 狀態與已發布結果，不鎖卡。
 發布／修改主表與明細以 Transaction 完成，作者身分取自 session，只有作者可編輯或刪除。
 貼文刪除時連帶刪除意願明細，不影響卡片或其他交易。
