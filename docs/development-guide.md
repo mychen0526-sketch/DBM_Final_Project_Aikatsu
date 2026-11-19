@@ -127,7 +127,7 @@ npm run seed:yuto-batch1
 不做假資料帳號例外，也不在瀏覽器建立假交易。它是待串接邊界，並非資料庫查詢或完整業務實作。
 日後須改為由 session 識別會員的 `/api/me/*` 查詢，並在 SQL 加入會員／卡片所有權條件；
 不能把 API 錯誤或未載入狀態當作空資料。
-交換廣場僅保留已標示的公開貼文範例，刊登／發起交換暫停，個人卡片與申請數皆為零。
+交換廣場已改用真實貼文 API（需 migration 012），不再顯示範例貼文。正式交換申請尚未開放。
 一般會員可從 `/register` 註冊；帳號為 3–32 個英文、數字或底線（不區分大小寫），
 密碼 12–128 字元，並填寫本名、唯一暱稱與唯一電話（8–15 碼數字，可加 + 國碼）。
 註冊一律建立 User / Pending / Active，不會自動登入，也不接受前端指定角色或審核狀態。
@@ -263,3 +263,19 @@ CSV 第一行固定 `order_id,catalog_id,quantity`，僅接受未加引號的三
 ### 修改 shared 型別後前端沒更新
 
 Vite 透過 alias 指向 `shared/src`；若異常可重啟 `dev:frontend`。
+
+## 交換貼文開發
+
+套用 `database/migrations/012_exchange_posts.sql` 後，開啟 `/exchange`。
+資料型別在 `shared/src/exchange-post.ts`，前端 API 入口在 `services/api/exchange-posts.ts`。
+新會員初始沒有自己的貼文，但可瀏覽其他有效會員刊登的公開貼文。
+刊登與編輯的想出僅可從自己的原始持有且 Available 卡片選擇，數量不超過可提供張數；想求從圖鑑選擇。
+兩側各 1–20 種、數量 1–999，同側不可重複卡面。後端再次核對持有量，前端不能繞過。
+後端依 session 驗證作者，主表與明細在同一 Transaction 寫入；不鎖實體卡。
+
+```bash
+node backend/scripts/smoke-exchange-posts.mjs
+```
+
+測試覆蓋 CRUD、跨帳號／管理員不可修改他人貼文、驗證、交易回滾、搜尋、分頁、停權與不鎖卡。
+測試只允許本機 API／資料庫，建立的臨時會員及貼文會清除。

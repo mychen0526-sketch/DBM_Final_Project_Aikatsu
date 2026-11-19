@@ -252,6 +252,11 @@ MEMBERS ←SHIP_TO─ SHIPMENTS ──CONTAINS──> SHIPMENT_ITEMS → CARD_IN
 | item_type | Offer / Want | varchar(10) | NOT NULL |
 | quantity | 數量 | int | NOT NULL, > 0 |
 
+交換貼文已實作於 migration 012。想出與想求各 1–20 種卡面，數量限 1–999，
+同一貼文的 `(post_id, item_type, catalog_id)` 唯一。明細保存卡面種類與數量；寫入時檢查想出卡片的持有量、原始持有人、Available 狀態與已發布結果，不鎖卡。
+發布／修改主表與明細以 Transaction 完成，作者身分取自 session，只有作者可編輯或刪除。
+貼文刪除時連帶刪除意願明細，不影響卡片或其他交易。
+
 ### 13. EXCHANGE_REQUESTS
 
 | Column | Meaning | Type | Key / Constraint |

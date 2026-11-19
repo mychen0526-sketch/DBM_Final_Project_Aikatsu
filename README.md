@@ -43,7 +43,7 @@ npm run dev:frontend
 也可從 `/register` 註冊一般會員；管理員在 `/admin/approvals` 核准後即可登入。
 
 登入後首頁會顯示自己的訂單與收藏摘要、目前開放的批次。完整代抽與抽卡流程
-需依 [本機 DB 說明](database/README.md) 依序執行 migration 005–011 並匯入卡面，
+需依 [本機 DB 說明](database/README.md) 依序執行 migration 005–012 並匯入卡面，
 已執行過的環境不需要重建或清空資料庫。
 
 ## 本機資料庫操作（給組員）

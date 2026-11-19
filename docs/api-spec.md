@@ -536,12 +536,72 @@ items 欄位為 catalog_id、catalog_name、quantity；草稿讀暫存明細，�
 照片資料表已預留，R2 上傳端點尚未實作。CSV 目前在管理員畫面完整驗證後，
 套用單一訂單的選取清單，再透過同一個建立草稿端點送出；沒有額外的批次 CSV 寫入端點。
 
+## 交換貼文（已實作）
+
+需有效會員 session，且審核 Approved／帳號 Active。只公開暱稱與會員 ID，不公開本名或電話。
+公開貼文是交換意願，使用「卡面」ID，不指定實體卡；想出需為自己的原始持有、已發布且 Available 卡片，數量不得超過可提供張數；不鎖卡、不建立交換申請。
+實際交換時須另行驗證持有、原始抽得、出貨與交換窗口資格。
+
+### `GET /api/exchange-posts`
+
+| Query | 說明 |
+|---|---|
+| `q` | 搜尋標題、說明、暱稱、角色、服裝或官方卡號；最多 100 字元 |
+| `series` | 彈數，任一想出／想求項目符合即納入 |
+| `mine=true` | 只看 session 會員自己的貼文 |
+| `limit` | 預設 20，限 1–50 |
+| `offset` | 預設 0，限 0–100000 |
+
+依建立時間與貼文 ID 新到舊排序。回應 `data: { posts: ExchangePost[], has_more: boolean }`。
+停權或未核准作者的貼文不公開。前端提供搜尋、系列與我的貼文篩選、上一頁／下一頁。
+
+### `GET /api/exchange-posts/stats`
+
+需會員登入。回傳 `data: { public_posts: number, my_posts: number }`。
+只計算作者為 Active / Approved 的公開貼文；my_posts 由 session 決定，不受列表搜尋／分頁影響。
+
+### `GET /api/exchange-posts/:id`
+
+回傳 `data: { post: ExchangePost }`。貼文 ID 使用 bigint 十進位字串。
+不存在或作者已停用時回傳 404。
+
+### `POST /api/exchange-posts`
+
+```json
+{
+  "title": "想交換星宮莓的卡面",
+  "description": "同系列款式優先，歡迎討論。",
+  "offer": [{ "catalog_id": "C001", "quantity": 2 }],
+  "want": [{ "catalog_id": "C002", "quantity": 1 }]
+}
+```
+
+標題 trim 後為 1–200 字元，說明最多 1000 字元（可省略）。
+想出／想求各 1–20 種卡面，每種數量為 1–999 整數，同一側不能重複同一卡面。
+`catalog_id` 使用圖鑑 API 的 `C001` 格式，卡面必須存在。想出數量不得超過 session 會員目前原始持有、已發布、Available 的張數；不足回傳 409 `OFFER_UNAVAILABLE`。
+作者一律取自 session，忽略 body 的 member_id。
+成功回傳 201：`data: { post: ExchangePost }`。
+
+### `PATCH /api/exchange-posts/:id`
+
+作者限定，非作者（含其他管理員）回傳 403。提交與 POST 相同的完整表單，
+必填 title、offer、want；更新時以提交內容取代原明細，不提供增量修改。
+更新主表與替換所有明細在同一 Transaction，失敗完整回滾；保留 created_at，更新 updated_at。
+
+### `DELETE /api/exchange-posts/:id`
+
+作者限定。成功回傳 `data: { deleted: true }`，並連帶刪除貼文明細。
+不修改實體卡或其他交易紀錄。正式交換申請尚未實作，未來如引用貼文需保留歷史快照。
+
+`ExchangePost` 欄位：id、member_id、member_nickname、title、description、created_at、updated_at、offer、want。
+每個 offer／want 項目含 catalog_id、quantity 與完整 `card: CatalogCard`，格式見 `shared/src/exchange-post.ts`。
+錯誤：400（格式／卡面不存在）、401（未登入）、403（帳號停用／非作者）、404（貼文不存在）。
+寫入需帶 `X-Requested-With: YutoApp`，沿用全站來源與 session 驗證。
+
 ## 規劃中（草案，尚未實作）
 
 ```text
 POST   /api/admin/catalog
-GET    /api/exchange-posts
-POST   /api/exchange-posts
 GET    /api/exchange-requests
 POST   /api/exchange-requests
 GET    /api/admin/exchange-requests

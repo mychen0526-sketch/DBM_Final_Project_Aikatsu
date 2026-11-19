@@ -5,6 +5,7 @@ import { adminRegistrationRoutes } from './routes/admin-registrations.js'
 import { adminMemberRoutes } from './routes/admin-members.js'
 import { adminDrawBatchRoutes } from './routes/admin-draw-batches.js'
 import { catalogRoutes } from './routes/catalog.js'
+import { exchangePostRoutes } from './routes/exchange-posts.js'
 import { cardSeriesRoutes } from './routes/card-series.js'
 import { drawBatchRoutes } from './routes/draw-batches.js'
 import { healthRoutes } from './routes/health.js'
@@ -57,6 +58,7 @@ app.route('/api/admin/orders', adminOrderRoutes)
 app.route('/api/admin/draw-results', adminDrawResultRoutes)
 app.route('/api/draw-batches', drawBatchRoutes)
 app.route('/api/catalog', catalogRoutes)
+app.route('/api/exchange-posts', exchangePostRoutes)
 app.route('/api/card-series', cardSeriesRoutes)
 app.route('/api/admin/draw-batches', adminDrawBatchRoutes)
 

@@ -153,3 +153,16 @@ docker compose exec -T db psql -U yuto -d yuto_aikatsu -v ON_ERROR_STOP=1 -f /da
 這個 migration 只新增 `payments` 欄位與索引，不清空或覆寫既有回報。
 管理員在 `/admin/approvals` 請會員補正，會員再從 `/orders` 的原申請更新匯款資訊。
 補正新增回報並將申請改回待審核；原單價、抽數與應付金額不變，舊回報及補正說明保留。
+
+## 交換貼文初始化
+
+在完成 002、005、006 後執行：
+
+```bash
+docker compose exec -T db psql -U yuto -d yuto_aikatsu -v ON_ERROR_STOP=1 -f /database/migrations/012_exchange_posts.sql
+```
+
+建立 `exchange_posts`、`exchange_post_items`，不清空既有資料，也不建立示範貼文。
+會員登入後可在 `/exchange` 刊登、搜尋、查看、修改及刪除自己的貼文。
+貼文明細引用圖鑑款式，僅表達意願；想出從原始持有且可交換的卡片選擇，數量不得超過持有量；刊登不鎖卡，正式交換流程另行實作。
+登入 API 啟動後可執行 `node backend/scripts/smoke-exchange-posts.mjs` 驗證；使用臨時會員並自動清除。

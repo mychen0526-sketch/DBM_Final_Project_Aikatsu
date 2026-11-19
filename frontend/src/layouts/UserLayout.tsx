@@ -9,7 +9,7 @@ const USER_NAV = [
   { to: '/orders', label: '我的訂單', icon: '📋' },
   { to: '/cards', label: '我的卡片', icon: '🃏' },
   { to: '/catalog', label: '卡面圖鑑', icon: '📚' },
-  { to: '/exchange', label: '交換廣場', icon: '💌' },
+  { to: '/exchange', label: '交換廣場', icon: '💌', end: true },
   { to: '/exchange/requests', label: '交換申請', icon: '📨' },
   { to: '/shipments', label: '出貨紀錄', icon: '📦' },
   { to: '/help', label: '功能說明', icon: '🪄' },
@@ -39,7 +39,7 @@ const TITLE_MAP: Record<string, { title: string; subtitle: string }> = {
   },
   '/exchange': {
     title: '交換廣場',
-    subtitle: '刊登交換意願、搜尋貼文並發起正式交換',
+    subtitle: '刊登交換意願、搜尋想出與想求的卡片',
   },
   '/exchange/requests': {
     title: '交換申請',
