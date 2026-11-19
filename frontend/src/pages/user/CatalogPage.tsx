@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { CatalogCard as CatalogCardData } from '@yuto-aikatsu/shared'
+import type { CardSeries, CatalogCard as CatalogCardData } from '@yuto-aikatsu/shared'
 import { CatalogCard } from '../../components/cards/CatalogCard'
 import { fetchCatalog } from '../../services/api/catalog'
+import { fetchCardSeries } from '../../services/api/card-series'
 import { ApiError } from '../../services/api/client'
 import './my-cards.css'
 import './catalog.css'
@@ -10,6 +11,7 @@ type SeriesFilter = 'all' | number
 
 export function CatalogPage() {
   const [cards, setCards] = useState<CatalogCardData[]>([])
+  const [series, setSeries] = useState<CardSeries[]>([])
   const [seriesFilter, setSeriesFilter] = useState<SeriesFilter>('all')
   const [characterFilter, setCharacterFilter] = useState('')
   const [rarityFilter, setRarityFilter] = useState('')
@@ -25,9 +27,12 @@ export function CatalogPage() {
       setLoading(true)
       setError(null)
       try {
-        const data = await fetchCatalog(controller.signal)
+        const [data, seriesData] = await Promise.all([
+          fetchCatalog(controller.signal), fetchCardSeries(controller.signal),
+        ])
         if (controller.signal.aborted) return
         setCards(data.cards)
+        setSeries(seriesData.series)
         setSeriesFilter('all')
         setCharacterFilter('')
         setRarityFilter('')
@@ -49,8 +54,8 @@ export function CatalogPage() {
   }, [reloadCount])
 
   const seriesNumbers = useMemo(
-    () => [...new Set(cards.map((card) => card.series_number))].sort((a, b) => a - b),
-    [cards],
+    () => [...new Set(series.map((item) => item.series_number))].sort((a, b) => a - b),
+    [series],
   )
 
   const filterOptions = useMemo(() => ({
@@ -111,7 +116,7 @@ export function CatalogPage() {
               disabled={loading || !!error}
               onClick={() => setSeriesFilter(seriesNumber)}
             >
-              第 {seriesNumber} 彈
+              第 {seriesNumber} 彈 · {series.filter(item => item.series_number === seriesNumber).reduce((sum, item) => sum + item.card_count, 0)} 種
             </button>
           ))}
         </div>
@@ -196,7 +201,9 @@ export function CatalogPage() {
         <div className="collection">
           {filtered.length === 0 ? (
             <div className="empty" style={{ gridColumn: '1 / -1' }}>
-              {cards.length === 0
+              {seriesFilter !== 'all' && !cards.some(card => card.series_number === seriesFilter)
+                ? `第 ${seriesFilter} 彈尚未匯入卡面資料`
+                : cards.length === 0
                 ? '圖鑑尚無卡面資料'
                 : '沒有符合目前篩選條件的卡面，請調整條件。'}
             </div>

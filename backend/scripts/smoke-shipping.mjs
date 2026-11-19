@@ -1,6 +1,6 @@
-// Requires a running local API and migrations 001-007. Creates disposable local records only.
+// Requires a running local API and migrations 001-012. Creates disposable local records only.
 import assert from 'node:assert/strict'
-import { pbkdf2Sync, randomBytes } from 'node:crypto'
+import { pbkdf2Sync, randomBytes, randomUUID } from 'node:crypto'
 import postgres from 'postgres'
 
 const base = process.env.AUTH_TEST_BASE ?? 'http://127.0.0.1:8787'
@@ -93,25 +93,30 @@ try {
   const createdOrder = await request('/api/admin/orders', {
     cookie: adminCookie,
     body: {
+      submission_key: randomUUID(),
       member_id: String(member.member_id),
       batch_id: `B${String(batchId).padStart(3, '0')}`,
       draw_count: 3,
-      total_price: 300,
+      expected_unit_price: 300,
+      expected_unit_draw_count: 3,
     },
   })
   assert.equal(createdOrder.status, 201)
-  orderId = createdOrder.body.data.id
+  orderId = createdOrder.body.data.order.id
 
-  const recorded = await request(`/api/admin/orders/${orderId}/draw-results`, {
+  const recorded = await request('/api/admin/draw-results', {
     cookie: adminCookie,
     body: {
+      submission_key: randomUUID(),
+      order_id: orderId,
       drawn_at: new Date().toISOString(),
       items: [{ catalog_id: `C${String(catalogId).padStart(3, '0')}`, quantity: 2 }],
     },
   })
   assert.equal(recorded.status, 201)
-  assert.equal(recorded.body.data.card_instance_ids.length, 2)
-  drawResultId = recorded.body.data.id
+  assert.equal(recorded.body.data.result.card_count, 2)
+  assert.equal(recorded.body.data.result.status, 'Draft')
+  drawResultId = recorded.body.data.result.id
 
   const availableBeforePublish = await request(
     `/api/admin/shipping/available-cards?member_id=${member.member_id}`,
@@ -125,6 +130,7 @@ try {
     body: {},
   })
   assert.equal(published.status, 200)
+  assert.equal(published.body.data.created_cards, 2)
 
   const available = await request(
     `/api/admin/shipping/available-cards?member_id=${member.member_id}`,

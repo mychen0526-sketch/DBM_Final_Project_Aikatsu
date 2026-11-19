@@ -100,7 +100,8 @@ export async function listAdminShipments(env: DbEnv): Promise<AdminShipment[]> {
         sh.member_id,
         m.nickname AS member_nickname,
         COALESCE(
-          ARRAY_AGG('I' || LPAD(si.card_instance_id::text, 3, '0'))
+          ARRAY_AGG('I' || LPAD(si.card_instance_id::text,
+            GREATEST(3, LENGTH(si.card_instance_id::text)), '0') ORDER BY si.card_instance_id)
             FILTER (WHERE si.card_instance_id IS NOT NULL),
           ARRAY[]::text[]
         ) AS card_ids,

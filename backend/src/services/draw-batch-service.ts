@@ -7,6 +7,8 @@ import type {
 } from '@yuto-aikatsu/shared'
 import type { DbEnv } from '../db/client.js'
 import {
+  BatchHasApplicationsError,
+  BatchHasOrdersError,
   createDrawBatch,
   getDrawBatchById,
   listDrawBatches,
@@ -130,9 +132,14 @@ export async function updateAdminDrawBatch(
   assertDateOrder(body.order_open_at, body.order_close_at, '開放期間')
   assertDateOrder(body.exchange_open_at, body.exchange_close_at, '交換期間')
 
-  const updated = await updateDrawBatch(env, id, body)
-  if (!updated) throw new NotFoundError(`找不到批次 ${id}`)
-  return updated
+  try {
+    const updated = await updateDrawBatch(env, id, body)
+    if (!updated) throw new NotFoundError(`找不到批次 ${id}`)
+    return updated
+  } catch (error) {
+    if (error instanceof BatchHasApplicationsError || error instanceof BatchHasOrdersError) throw new ValidationError(error.message)
+    throw error
+  }
 }
 
 /**

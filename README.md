@@ -3,18 +3,23 @@
 日本偶像卡片遊戲的**代抽、收藏、交換與出貨**管理系統。  
 大學資料庫管理課程期末專案。
 
-## 目前進度：Phase 1
+## 目前進度
 
-已完成可擴充的前後端骨架：
+已完成前後端骨架與下列實際資料流程：
 
 - React + TypeScript + Vite 前端（User／Admin 獨立 Layout）
 - Cloudflare Workers + Hono 後端
-- `GET /api/health`、`GET /api/draw-batches`（目前仍可用 Mock）
-- 前端實際呼叫後端並顯示代抽批次
+- 帳號密碼登入、會員註冊審核與管理員權限
+- 代抽批次、卡片系列與卡面圖鑑查詢（第 1 彈 85 種卡面）
+- 代抽申請、付款審核與正式訂單；管理員亦可手動建單
+- 匯款資料補正與重新審核，保留歷次付款回報
+- 抽卡草稿、CSV 匯入、發布結果與個人卡片收藏
+- 後台出貨管理，包含選卡、運費、出貨及取消紀錄
+- 會員首頁顯示真實申請、訂單進度及收藏摘要
 - Monorepo、共用型別、開發文件
 - **本機暫時 PostgreSQL**（Docker；先不用 Neon）
 
-尚未連接 Neon／R2／LINE Login；完整業務功能分階段實作。
+交換與會員端出貨目前保留前端雛型；Neon／R2／LINE Login 尚未串接。
 
 ## 快速開始
 
@@ -38,7 +43,9 @@ npm run dev:frontend
 這些帳號僅供本機測試，勿用於公開部署。
 也可從 `/register` 註冊一般會員；管理員在 `/admin/approvals` 核准後即可登入。
 
-登入後進入首頁或「代抽下單」可看到由 API 回傳的批次資料。
+登入後首頁會顯示自己的訂單與收藏摘要、目前開放的批次。完整代抽與抽卡流程
+需依 [本機 DB 說明](database/README.md) 依序執行 migration 005–011 並匯入卡面，
+已執行過的環境不需要重建或清空資料庫。
 
 ## 本機資料庫操作（給組員）
 
@@ -63,7 +70,8 @@ npm run db:up
 - 執行 `database/migrations/001_init_core.sql`（建表）
 - 匯入 `database/seed.sql`（示範資料）
 
-目前已有表：`card_series`、`draw_batches`（示範 3 筆批次）。
+Docker 第一次啟動只會建立 `card_series`、`draw_batches`（示範 3 筆批次）；
+會員、訂單與抽卡等後續資料表需依文件明確執行 migration 002–011。
 
 ### 查看資料庫裡有什麼
 
@@ -128,7 +136,7 @@ DATABASE_URL=postgresql://yuto:yuto_dev@127.0.0.1:5433/yuto_aikatsu
 ```
 
 > 注意：`backend/.dev.vars` 不要 commit。  
-> 目前多數 API 仍讀 Mock；等 repository 改查 SQL 後才會真正打到這台 DB。
+> 會員、圖鑑、訂單與抽卡等已實作功能使用這個連線；請先完成對應 migration。
 
 ### 開發時請遵守
 
