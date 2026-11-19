@@ -74,7 +74,7 @@ export function UserLayout() {
           <div className="logo">✦</div>
           <span>ゆうとアイカツ</span>
         </div>
-        <nav className="nav">
+        <nav className="nav" aria-label="會員選單">
           {USER_NAV.map((item) => (
             <NavLink
               key={item.to}
@@ -87,11 +87,6 @@ export function UserLayout() {
             </NavLink>
           ))}
         </nav>
-        <div className="sidebar-foot">
-          ✨ <b>Phase 1 架構版</b>
-          <br />
-          風格可在「設定」切換 Cute／Cool／Sexy／Pop。
-        </div>
       </aside>
 
       <main className="main">

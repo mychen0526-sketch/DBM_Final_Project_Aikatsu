@@ -39,8 +39,11 @@ DATABASE_URL=postgresql://yuto:yuto_dev@127.0.0.1:5433/yuto_aikatsu
 - `members`（執行 `002_members.sql` 後建立）
 - `member_credentials`、`member_sessions`（執行 `003_auth.sql` 後建立）
 - `card_catalog`（005 建表；006 加入官方卡號及來源欄位）
+- `order_applications`、`payments`（007 建立代抽申請與匯款回報）
+- `orders`（008 建立正式訂單）
+- `draw_results`、`card_instances`、`draw_result_photos`（009 建立抽卡結果、實體卡及照片表）
 
-其餘表（訂單、交換、出貨…）之後用新的 migration 陸續加。
+其餘表（交換、出貨…）之後用新的 migration 陸續加。
 會員登入初始化方式見 [開發指南](../docs/development-guide.md#會員登入與權限)。
 帳密註冊另需執行 `004_password_registration.sql`，允許未綁定 LINE 的會員註冊。
 
@@ -78,3 +81,75 @@ npm.cmd run catalog:import
 
 `npm run db:seed` 會清空系列與批次，並透過 CASCADE 清空卡面；
 更新正式圖鑑請使用 `catalog:import`，避免將圖鑑重設為初始示範狀態。
+
+## 第一彈喊單測試集
+
+完成 007～011 與圖鑑後，可匯入截圖整理的會員／匯款／訂單／部分實體卡：
+
+```powershell
+npm run seed:yuto-batch1
+```
+
+說明與帳密見 `yuto_seed_members_orders/yuto_seed_readme.md`。
+
+## 代抽申請初始化
+
+完成會員及批次初始化後，在根目錄執行一次：
+
+```powershell
+docker compose exec -T db psql -U yuto -d yuto_aikatsu -v ON_ERROR_STOP=1 -f /database/migrations/007_order_applications.sql
+```
+
+建立申請與付款表，不清空既有會員、批次或圖鑑。`db:migrate` 仍只執行 001，需另跑 007。
+開啟 `/order` 選擇開放中的批次、填寫匯款資訊，即可送出待審申請；在 `/orders` 查看自己的紀錄。
+原始 seed 的批次期間固定，若已截止，請由管理員在「批次管理」設定適當期間或新增測試批次。
+有申請後不能再改該批次每單位抽數，仍可改價；舊申請使用保存的單價快照。
+完成 007 後，再執行正式訂單 migration：
+
+```powershell
+docker compose exec -T db psql -U yuto -d yuto_aikatsu -v ON_ERROR_STOP=1 -f /database/migrations/008_orders.sql
+```
+
+管理員在 `/admin/approvals` 核對付款後核准，會以同一 Transaction 建立正式訂單與更新申請；
+拒絕須填原因。會員可在 `/orders` 查看結果，管理員可在 `/admin/orders` 查詢正式訂單。
+既有待審申請保留，不會因執行 migration 自動核准。
+
+## 抽卡結果與實體卡初始化
+
+完成 008 後，執行：
+
+```powershell
+docker compose exec -T db psql -U yuto -d yuto_aikatsu -v ON_ERROR_STOP=1 -f /database/migrations/009_draw_results.sql
+```
+
+管理員在 `/admin/draw-results` 選正式訂單，以選取清單或單一訂單 CSV 儲存草稿。
+草稿先占用剩餘抽數，會員不可見；確認發布後才建立逐張實體卡並更新訂單進度。
+會員可於 `/orders` 看已發布結果，並在 `/cards` 查看獨立實體編號與同款數量。
+未發布草稿可刪除重填，已發布結果不可刪除；重複發布不會重複產生卡片。
+照片表已預留，R2 上傳介面尚未串接；卡面圖片仍讀取圖鑑網址。
+
+## 管理員手動建單
+
+完成 009 後，執行：
+
+```powershell
+docker compose exec -T db psql -U yuto -d yuto_aikatsu -v ON_ERROR_STOP=1 -f /database/migrations/010_manual_orders.sql
+```
+
+在 `/admin/orders` 按「管理員新增訂單」，選擇有效會員、非取消批次與抽數。
+後端重新計算比例金額並四捨五入至元，保存目前單價快照；可補登已截止批次。
+來源顯示「管理員建立」，不經申請審核，也不產生付款紀錄。
+會員可在 `/orders` 查詢，管理員可繼續登錄抽卡結果。
+同一份送出資料重試不會重複建單；已有正式訂單的批次不能修改每單位抽數或系列。
+
+## 匯款資料補正
+
+完成 010 後，執行：
+
+```powershell
+docker compose exec -T db psql -U yuto -d yuto_aikatsu -v ON_ERROR_STOP=1 -f /database/migrations/011_payment_revisions.sql
+```
+
+這個 migration 只新增 `payments` 欄位與索引，不清空或覆寫既有回報。
+管理員在 `/admin/approvals` 請會員補正，會員再從 `/orders` 的原申請更新匯款資訊。
+補正新增回報並將申請改回待審核；原單價、抽數與應付金額不變，舊回報及補正說明保留。

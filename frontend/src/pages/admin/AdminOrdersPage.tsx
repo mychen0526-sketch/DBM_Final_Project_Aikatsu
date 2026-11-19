@@ -1,265 +1,59 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Modal } from '../../components/common/Modal'
-import { Toast } from '../../components/common/Toast'
-import {
-  ORDER_LABEL,
-  cloneAdminBatches,
-  cloneAdminMembers,
-  cloneAdminOrders,
-  type AdminOrderMock,
-  type AdminOrderStatus,
-} from '../../mocks/admin'
+import { ORDER_STATUS_LABEL, type AdminOrder } from '@yuto-aikatsu/shared'
+import { fetchAdminOrders } from '../../services/api/orders'
+import { ManualOrderCreate } from '../../components/admin/ManualOrderCreate'
 import './admin.css'
 
-function money(value: number) {
-  return `NT$ ${value.toLocaleString('zh-TW')}`
-}
-
-function orderTone(status: AdminOrderStatus): 'ok' | 'wait' | 'fail' {
-  if (status === 'Completed') return 'ok'
-  return 'wait'
-}
+const money = (value: number) => `NT$ ${value.toLocaleString('zh-TW')}`
 
 export function AdminOrdersPage() {
-  const [orders, setOrders] = useState(cloneAdminOrders)
-  const [batches] = useState(cloneAdminBatches)
-  const [members] = useState(cloneAdminMembers)
-  const [toast, setToast] = useState<string | null>(null)
-  const [creating, setCreating] = useState(false)
+  const [orders, setOrders] = useState<AdminOrder[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [attempt, setAttempt] = useState(0)
+  const [notice, setNotice] = useState('')
+  useEffect(() => {
+    const controller = new AbortController()
+    setLoading(true); setError('')
+    fetchAdminOrders(controller.signal).then(data => {
+      if (!controller.signal.aborted) setOrders(data.orders)
+    }).catch((err: unknown) => {
+      if (!controller.signal.aborted) setError(err instanceof Error ? err.message : '無法讀取正式訂單')
+    }).finally(() => { if (!controller.signal.aborted) setLoading(false) })
+    return () => controller.abort()
+  }, [attempt])
 
-  const approvedMembers = useMemo(
-    () => members.filter((m) => m.approval === 'Approved'),
-    [members],
-  )
-
-  const [memberId, setMemberId] = useState(
-    () => approvedMembers[0]?.id ?? '',
-  )
-  const [batchId, setBatchId] = useState(() => batches[0]?.id ?? '')
-  const [drawCount, setDrawCount] = useState(10)
-  const [total, setTotal] = useState(() => {
-    const b = batches[0]
-    return b ? b.unit_price : 0
-  })
-
-  function batchName(id: string) {
-    return batches.find((b) => b.id === id)?.name ?? id
-  }
-
-  function openCreate() {
-    const b = batches.find((x) => x.id === batchId) ?? batches[0]
-    const m = approvedMembers[0]
-    setMemberId(m?.id ?? '')
-    setBatchId(b?.id ?? '')
-    setDrawCount(b?.unit_draw_count ?? 10)
-    setTotal(b ? b.unit_price : 0)
-    setCreating(true)
-  }
-
-  function syncTotal(nextBatchId: string, nextCount: number) {
-    const b = batches.find((x) => x.id === nextBatchId)
-    if (!b || !(nextCount > 0)) {
-      setTotal(0)
-      return
-    }
-    setTotal(Math.round((b.unit_price * nextCount) / b.unit_draw_count))
-  }
-
-  function saveManualOrder() {
-    if (!(drawCount > 0 && total >= 0) || !memberId || !batchId) {
-      setToast('抽數與金額不正確')
-      return
-    }
-    const member = members.find((m) => m.id === memberId)
-    const id = `O${String(100 + orders.length)}`
-    const next: AdminOrderMock = {
-      id,
-      member_id: memberId,
-      member_nickname: member?.nickname ?? memberId,
-      batch_id: batchId,
-      draw_count: drawCount,
-      drawn_count: 0,
-      total_price: total,
-      status: 'Pending_Draw',
-      source: '管理員手動建立',
-    }
-    setOrders((prev) => [next, ...prev])
-    setCreating(false)
-    setToast(`已建立示範訂單 ${id}`)
-  }
-
-  return (
-    <section className="page-shell">
-      <div className="admin-head">
-        <div>
-          <h2>正式訂單與代抽進度</h2>
-          <p>依會員、批次查詢已成立訂單；可由管理員直接建立歷史訂單。</p>
-        </div>
-        <button type="button" className="adm-button" onClick={openCreate}>
-          ＋ 管理員新增訂單
-        </button>
+  return <section className="page-shell">
+    <div className="admin-head">
+      <div><h2>正式訂單與代抽進度</h2><p>查看審核通過或由管理員手動建立的正式訂單。</p></div>
+      <div className="adm-actions">
+        <ManualOrderCreate onCreated={(order, existing) => {
+          setNotice(existing ? `${order.id} 已經建立，不會重複新增` : `已建立正式訂單 ${order.id}，會員可在「我的訂單」查看`)
+          setAttempt(number => number + 1)
+        }} />
+        <button type="button" className="adm-button secondary" disabled={loading} onClick={() => setAttempt(n => n + 1)}>重新整理訂單</button>
+        <Link className="adm-link-btn" to="/admin/approvals">前往審核中心 →</Link>
       </div>
-
-      <div className="admin-panel">
-        <div className="admin-table-scroll">
-          <table className="admin-table">
-            <thead>
-              <tr>
-                <th>訂單</th>
-                <th>會員／批次</th>
-                <th>抽卡進度</th>
-                <th>金額</th>
-                <th>狀態</th>
-                <th>操作</th>
-              </tr>
-            </thead>
-            <tbody>
-              {orders.length === 0 ? (
-                <tr>
-                  <td colSpan={6}>目前沒有正式訂單</td>
-                </tr>
-              ) : (
-                orders.map((o) => {
-                  const pct =
-                    o.draw_count > 0
-                      ? Math.round((100 * o.drawn_count) / o.draw_count)
-                      : 0
-                  return (
-                    <tr key={o.id}>
-                      <td>
-                        <b>{o.id}</b>
-                        <small className="small">{o.source}</small>
-                      </td>
-                      <td>
-                        {o.member_nickname}
-                        <small className="small">
-                          {batchName(o.batch_id)}
-                        </small>
-                      </td>
-                      <td>
-                        <div
-                          className="admin-progress"
-                          style={{ margin: '0 0 6px' }}
-                        >
-                          <span style={{ width: `${pct}%` }} />
-                        </div>
-                        {o.drawn_count} / {o.draw_count} 抽
-                      </td>
-                      <td>{money(o.total_price)}</td>
-                      <td>
-                        <span className={`adm-badge ${orderTone(o.status)}`}>
-                          {ORDER_LABEL[o.status]}
-                        </span>
-                      </td>
-                      <td>
-                        <div className="adm-actions">
-                          <Link
-                            className="adm-link-btn"
-                            to={`/admin/draw-results?order=${o.id}`}
-                          >
-                            登錄抽卡
-                          </Link>
-                        </div>
-                      </td>
-                    </tr>
-                  )
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <Modal open={creating} onClose={() => setCreating(false)}>
-        <div className="modalhead">
-          <h2>＋ 手動建立正式訂單</h2>
-          <button
-            type="button"
-            className="close"
-            onClick={() => setCreating(false)}
-            aria-label="關閉"
-          >
-            ×
-          </button>
-        </div>
-        <p className="admin-subtitle">
-          管理員可手動建立歷史訂單，不需先有 ORDER_APPLICATIONS。
-        </p>
-        <div className="adm-form">
-          <label>
-            會員
-            <select
-              className="adm-input"
-              style={{ maxWidth: 'none' }}
-              value={memberId}
-              onChange={(e) => setMemberId(e.target.value)}
-            >
-              {approvedMembers.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.nickname} ({m.id})
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            代抽批次
-            <select
-              className="adm-input"
-              style={{ maxWidth: 'none' }}
-              value={batchId}
-              onChange={(e) => {
-                const next = e.target.value
-                setBatchId(next)
-                syncTotal(next, drawCount)
-              }}
-            >
-              {batches.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            抽數
-            <input
-              className="adm-input"
-              style={{ maxWidth: 'none' }}
-              type="number"
-              min={1}
-              value={drawCount}
-              onChange={(e) => {
-                const n = Number(e.target.value)
-                setDrawCount(n)
-                syncTotal(batchId, n)
-              }}
-            />
-          </label>
-          <label>
-            總金額（NT$）
-            <input
-              className="adm-input"
-              style={{ maxWidth: 'none' }}
-              type="number"
-              min={0}
-              value={total}
-              onChange={(e) => setTotal(Number(e.target.value))}
-            />
-          </label>
-          <div className="wide">
-            <button
-              type="button"
-              className="adm-button"
-              onClick={saveManualOrder}
-            >
-              建立示範訂單
-            </button>
-          </div>
-        </div>
-      </Modal>
-
-      <Toast message={toast} onClear={() => setToast(null)} />
-    </section>
-  )
+    </div>
+    {notice && <p role="status">{notice}</p>}
+    <div className="admin-panel">
+      {loading ? <p role="status">載入訂單中…</p> : error ? <p role="alert">{error}</p> : <div className="admin-table-scroll">
+        <table className="admin-table"><thead><tr>
+          <th>訂單</th><th>會員／批次</th><th>抽卡進度</th><th>金額</th><th>狀態</th><th>操作</th>
+        </tr></thead><tbody>
+          {!orders.length ? <tr><td colSpan={6}>目前沒有正式訂單</td></tr> : orders.map(order => <tr key={order.id} data-order-id={order.id}>
+            <td><b>{order.id}</b><small className="small">{order.source_application_id ? `來源 ${order.source_application_id}` : '管理員建立'}</small>
+              <small className="small">{new Date(order.created_at).toLocaleString('zh-TW')}</small></td>
+            <td>{order.member_nickname}<small className="small">{order.batch_name}</small></td>
+            <td>已發布 {order.drawn_count} / {order.draw_count} 抽<small className="small">未發布草稿 {order.recorded_count - order.drawn_count} 張</small></td>
+            <td>{money(order.total_price)}</td>
+            <td><span className={`adm-badge ${order.status === 'Completed' ? 'ok' : 'wait'}`}>{ORDER_STATUS_LABEL[order.status]}</span></td>
+            <td><Link className="adm-link-btn" to={`/admin/draw-results?order=${encodeURIComponent(order.id)}`}>登錄／查看結果</Link></td>
+          </tr>)}
+        </tbody></table>
+      </div>}
+    </div>
+    <p className="adm-note">手動建單顯示「管理員建立」；抽卡結果發布後會更新訂單進度。</p>
+  </section>
 }

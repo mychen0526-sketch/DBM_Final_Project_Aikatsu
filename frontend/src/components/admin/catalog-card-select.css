@@ -1,0 +1,14 @@
+.catalog-card-combobox { min-width: 0; }
+.catalog-card-control { position: relative; min-width: 0; }
+.catalog-card-control input.adm-input { padding-right: 44px; }
+.catalog-card-toggle { position: absolute; top: 1px; right: 1px; bottom: 1px; width: 40px; border: 0; border-radius: 0 12px 12px 0; background: transparent; color: var(--muted); cursor: pointer; }
+.catalog-card-toggle:hover { background: var(--pale); }
+.catalog-card-toggle:disabled { cursor: not-allowed; }
+.catalog-card-options { position: absolute; z-index: 40; top: calc(100% + 5px); left: 0; right: 0; max-height: 260px; margin: 0; padding: 5px; list-style: none; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--border); border-radius: 12px; background: #fff; box-shadow: 0 8px 24px #50334d22; }
+.catalog-card-options button { display: grid; gap: 3px; width: 100%; padding: 10px; border: 0; border-radius: 8px; background: #fff; color: var(--ink); font: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.catalog-card-options button.active, .catalog-card-options button:hover { background: var(--pale); }
+.catalog-card-options button[aria-selected="true"] { font-weight: 700; }
+.catalog-card-options small, .catalog-card-help { color: var(--muted); font-size: 12px; }
+.catalog-card-help { display: block; margin-top: 6px; line-height: 1.6; overflow-wrap: anywhere; }
+.catalog-card-help.invalid { color: var(--danger, #a32945); }
+.catalog-card-no-match { padding: 12px; font-size: 13px; color: var(--muted); }

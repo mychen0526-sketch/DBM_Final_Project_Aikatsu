@@ -151,9 +151,34 @@ JSON body：`{ "username": "sakura", "password": "..." }`。
 }
 ```
 
+### `GET /api/card-series`
+
+公開查詢所有卡片系列，依彈數數值排序；包含停用與尚未匯入卡面的系列。
+資料來自 `card_series` LEFT JOIN `card_catalog`，需設定 `DATABASE_URL` 並執行 migration 001、005。
+共用型別：`CardSeries`、`CardSeriesListResponse`（`shared/src/card-series.ts`）。
+
+```json
+{
+  "series": [
+    {
+      "id": "S001",
+      "series_number": 1,
+      "is_active": true,
+      "description": "第 1 彈｜星光收藏",
+      "card_count": 85
+    }
+  ]
+}
+```
+
+`id` 為資料庫系列編號加上 S 前綴，`series_number` 對應 `series_no` 的數值。
+`card_count` 計算圖鑑款式數，不是會員持有張數；沒有卡面時為 0。
+`is_active` 不代表目前可下單，代抽開放期間仍以 `/api/draw-batches` 為準。
+尚無系列時回傳 `{ "series": [] }`；未設定 DB 回傳 500 `DB_NOT_CONFIGURED`，連線失敗為 `DB_CONNECTION_ERROR`。
+
 ### `GET /api/catalog`
 
-取得卡面圖鑑列表，依 `catalog_id` 由小到大排序。資料來自 PostgreSQL 的
+取得卡面圖鑑列表，依系列編號、官方卡號排序，無官方卡號的卡面以內部編號排序。資料來自 PostgreSQL 的
 `card_catalog` JOIN `card_series`；須先設定 `DATABASE_URL` 並執行
 `database/migrations/005_create_card_catalog.sql` 與 `006_catalog_sources.sql`。
 
@@ -231,22 +256,290 @@ JSON body：`{ "username": "sakura", "password": "..." }`。
 
 ---
 
+## 代抽申請（已實作）
+
+須先執行 `database/migrations/007_order_applications.sql`。以下端點都需要有效會員 session。
+目前只建立待審申請與匯款回報，不會自動核准、扣款或建立正式訂單。
+
+### `POST /api/order-applications`
+
+```json
+{
+  "submission_key": "3c3b975d-0b80-4c14-8fe6-968ec3fe5bdd",
+  "batch_id": "B001",
+  "units": 2,
+  "transfer_last_five": "00123",
+  "transfer_amount": 600,
+  "transfer_at": "2026-11-18T12:00:00+08:00"
+}
+```
+
+`units` 為 1～10 的整數；後端鎖定批次並確認開放期間、非取消，再依當時的
+`unit_draw_cnt * units` 計算抽數，`unit_price * units` 計算應付金額。
+會員從 session 取得；請求中的會員、狀態、單價、抽數或總額不作為可信資料。
+後五碼保留開頭的零，匯款金額為非負整數（零元批次也可回報），
+匯款時間須含時區，不可超過目前時間五分鐘。回報金額不同於應付金額時仍為 Pending，交由後續審核核對。
+Body 上限 4 KiB。
+
+申請與付款在同一 Transaction 建立；任何一步失敗都回滾。
+`submission_key` 為 UUID v4，同一會員同一份資料重試須沿用相同識別碼；
+並行重試也只建立一次。識別碼相同但內容不同回傳 409。
+已有申請後，不允許管理員修改該批次每單位抽數；改價不影響已保存的單價快照及應付金額。
+
+成功回傳 201（重試成功也回傳 201），`data.application`：
+
+```json
+{
+  "id": "APP001",
+  "payment_id": "1",
+  "batch_id": "B001",
+  "batch_name": "第 1 彈｜星光收藏",
+  "draw_count": 20,
+  "unit_draw_count": 10,
+  "unit_price_snapshot": 300,
+  "amount": 600,
+  "actual_amount": 600,
+  "transfer_last_five": "00123",
+  "transfer_at": "2026-11-18T04:00:00.000Z",
+  "status": "Pending",
+  "applied_at": "2026-11-18T04:05:00.000Z",
+  "rejection_reason": null
+}
+```
+
+| HTTP | 錯誤碼 | 說明 |
+|---|---|---|
+| 400 | `VALIDATION_ERROR` | JSON、欄位、整數範圍或時間無效 |
+| 401／403 | `LOGIN_REQUIRED`／`MEMBER_UNAVAILABLE` | 未登入，或會員未核准／已停用 |
+| 404 | `BATCH_NOT_FOUND` | 批次不存在 |
+| 409 | `BATCH_NOT_OPEN` | 尚未開始、已截止或已取消 |
+| 409 | `SUBMISSION_CONFLICT` | 相同送出識別碼卻使用不同內容 |
+
+### `GET /api/me/order-applications`
+
+回傳 `data.applications` 陣列，欄位同上，依送出時間及申請編號由新到舊排序。
+SQL 固定限制為登入會員自己的申請，不接受用 query 指定另一位會員。
+無申請時回傳空陣列；查詢失敗仍回傳錯誤，前端顯示重試狀態。
+有多筆匯款回報時顯示最後一筆，`payment_id` 是目前回報的 bigint 字串。
+
+### `POST /api/order-applications/:id/payment-corrections`
+
+須先執行 migration 011。需有效會員 session，且申請屬於目前會員。
+僅可補正 `Revision_Required` 申請；不可變更批次、抽數、原始單價快照與應付金額。
+
+```json
+{
+  "submission_key": "b990b714-730f-47ac-88e7-7652481ea068",
+  "payment_id": "1",
+  "transfer_last_five": "00012",
+  "transfer_amount": 600,
+  "transfer_at": "2026-11-19T04:00:00.000Z"
+}
+```
+
+UUID、後五碼、金額與匯款時間沿用新申請的驗證規則；body 上限 4 KiB。
+`payment_id` 必須是目前最後一筆回報。批次已截止仍可補正，已取消則拒絕。
+在同一 Transaction 鎖定申請、新增付款回報（不覆寫舊回報），再將狀態改回 Pending，清除目前補正提示與審核欄位。
+補正說明、管理員與時間保留在被取代的付款回報，形成可追溯的回報鏈。
+
+成功回傳 200：`{ "application": { /* 最新會員申請欄位 */ }, "already_submitted": false }`。
+同一申請＋UUID＋相同內容重試只建立一次，回傳 `already_submitted: true` 及目前申請資料；
+即使後來再次被要求補正、核准或拒絕，舊重試都不會重設狀態。
+
+| HTTP | 錯誤碼 | 說明 |
+|---|---|---|
+| 400 | `VALIDATION_ERROR` | 欄位、編號、日期或格式無效 |
+| 401／403 | `LOGIN_REQUIRED`／`MEMBER_UNAVAILABLE` | 未登入或會員不可操作 |
+| 404 | `APPLICATION_NOT_FOUND` | 申請不存在或不是自己的申請 |
+| 409 | `APPLICATION_NOT_REVISION_REQUIRED` | 目前狀態不是待補正 |
+| 409 | `PAYMENT_CHANGED` | 回報編號已過時，須重新整理 |
+| 409 | `BATCH_CANCELLED` | 批次已取消 |
+| 409 | `SUBMISSION_CONFLICT` | 同一補正 UUID 使用不同內容 |
+
+## 代抽審核與正式訂單（已實作）
+
+須先依序執行 migration 007、008。所有管理員端點皆使用 `requireAdmin`，從 session 驗證身分。
+不接受 body 指定管理員、會員、訂單金額或核准後的訂單狀態。
+
+### `GET /api/admin/order-applications`
+
+回傳所有申請的 `data.applications`，依送出時間與編號由新到舊排序。
+每筆包含會員端申請欄位，另加 `member_id`、`member_nickname`、`member_approval_status`、
+`member_account_status`、`payment_id`（目前最後一筆回報的 bigint 字串）、
+`reviewed_by_admin_id`、`reviewed_at`（未審核為 null）。
+前端以狀態篩選待審及歷史紀錄；不回傳密碼、電話或 LINE 資料。
+
+### `POST /api/admin/order-applications/:id/approve`
+### `POST /api/admin/order-applications/:id/reject`
+### `POST /api/admin/order-applications/:id/request-revision`
+
+`:id` 為 `APP001` 這類申請編號。核准 body：`{ "payment_id": "1" }`。
+拒絕與請會員補正 body：`{ "payment_id": "1", "reason": "匯款金額不符，請重新確認" }`；原因 trim 後為 1～500 字。
+請會員補正另需 migration 011，將狀態改為 `Revision_Required`，保存目前提示與被要求補正的回報稽核資料，不建立訂單。
+Body 上限 4 KiB。付款編號必須與目前最後一筆回報相同，防止審核舊資料。
+
+只允許審核 Pending 申請。核准時確認會員為 Approved / Active、批次未取消，
+且最後一筆回報金額等於應付金額；訂購期間截止後仍可審核之前送出的申請。
+總額依申請的 `draw_cnt / 批次單位抽數 * unit_price_snapshot` 計算，
+採申請當時單價，避免批次後續改價影響舊申請。
+
+在同一 Transaction 鎖定申請，建立一筆 Pending_Draw 正式訂單，並保存核准時間、
+最近管理員回覆時間與實際審核管理員。拒絕只更新狀態、原因與審核時間，不建立訂單。
+申請列鎖與 `orders.application_id` Unique 約束防止重複建單；任何一步失敗都回滾。
+並行審核只有一個成功，其他請求回傳 409。回應未確認時，前端應重新整理列表查核結果。
+
+成功回傳 200：
+
+```json
+{
+  "application_id": "APP001",
+  "status": "Approved",
+  "order_id": "O001"
+}
+```
+
+拒絕時 `status` 為 `Rejected`，請會員補正為 `Revision_Required`，兩者 `order_id` 均為 null。
+
+| HTTP | 錯誤碼 | 說明 |
+|---|---|---|
+| 400 | `VALIDATION_ERROR` | JSON、申請／付款編號或拒絕原因無效 |
+| 401／403 | `LOGIN_REQUIRED`／`FORBIDDEN` | 未登入或非管理員 |
+| 404 | `APPLICATION_NOT_FOUND` | 申請不存在 |
+| 409 | `APPLICATION_REVIEWED` | 已審核或目前狀態不允許審核 |
+| 409 | `PAYMENT_CHANGED` | 付款回報已更新，須重新整理 |
+| 409 | `PAYMENT_MISMATCH` | 回報金額與應付金額不同 |
+| 409 | `MEMBER_UNAVAILABLE`／`BATCH_CANCELLED` | 會員已停用／未核准，或批次已取消 |
+| 409 | `INVALID_APPLICATION` | 申請抽數或計價資料不一致 |
+
+### `GET /api/me/orders`
+
+需有效會員 session，SQL 限制為該會員自己的訂單，不接受 query 指定另一位會員。
+回傳 `data.orders`，依建立時間與編號由新到舊排序；空集合為 `[]`，失敗回傳錯誤。
+每筆包含 `id`（O001）、`batch_id`、`batch_name`、`series_number`、`draw_count`、`drawn_count`、
+`total_price`、`unit_price_snapshot`、`status`、`created_at`、
+`source_application_id`（APP001 或 null）與 `results`。
+`drawn_count` 與 `results` 只統計已發布的實體卡，不回傳草稿或草稿占用張數。
+結果包含 `id`、`drawn_at`、`published: true` 及以實體卡聚合的 `items`（catalog_id、catalog_name、quantity）。
+共用型別見 `shared/src/orders.ts`。
+
+### `GET /api/admin/orders`
+
+需有效管理員 session，回傳 `data.orders`；欄位同會員端，另加 `member_id`、`member_nickname`、`recorded_count`、`created_by_admin_id`。
+`recorded_count` 包含草稿及已發布的總登錄張數，剩餘可登錄張數為 `draw_count - recorded_count`。
+手動訂單的 `created_by_admin_id` 為建單管理員，舊資料及會員申請訂單可為 null；此欄不回傳會員端。
+
+### `POST /api/admin/orders`
+
+需有效管理員 session 與 migration 010。Body 上限 4 KiB：
+
+```json
+{
+  "submission_key": "8f558c48-6a67-419c-9c8c-bdc636607a2d",
+  "member_id": "1",
+  "batch_id": "B001",
+  "draw_count": 15,
+  "expected_unit_price": 333,
+  "expected_unit_draw_count": 10
+}
+```
+
+會員須 Approved / Active；批次不可 Cancelled，但可補登已截止或其他非取消批次。
+抽數為 1～2,147,483,647 的整數。後端鎖定批次與會員，以實際批次單價按抽數比例計算，
+非負金額四捨五入至整數元，總額不得超過 PostgreSQL integer。
+例如每 10 抽 333 元，15 抽為 500 元。使用 BigInt 計算避免大數乘法失真。
+前端的 expected 欄位僅檢查確認過的報價是否已更新，不作為實際收費資料來源。
+
+建立 Pending_Draw 正式訂單，application_id 為 null，保存單價、總額與實際登入管理員；不建立申請或付款回報。
+建立時間為伺服器目前時間；目前不支援自訂歷史單價或回填建立日期。
+不採用 body 指定的總額、快照、狀態、來源申請或管理員身分。
+同一管理員同一 UUID v4 與相同內容重試，回傳原訂單；不同內容回傳 409。
+核對與插入在同一交易，序列化相同 UUID，避免並行重複建單。
+
+新訂單回傳 201 的 `data: { order, already_created: false }`；重試既有訂單回傳 200，already_created 為 true。
+order 欄位同管理員查詢。會員查詢仍只回傳自己的訂單，不含管理員稽核欄位與送出識別碼。
+
+| HTTP | 錯誤碼 | 說明 |
+|---|---|---|
+| 400 | `VALIDATION_ERROR` | JSON、識別碼、整數欄位或金額範圍無效 |
+| 401／403 | `LOGIN_REQUIRED`／`FORBIDDEN` | 未登入或非管理員 |
+| 404 | `MEMBER_NOT_FOUND`／`BATCH_NOT_FOUND` | 會員或批次不存在 |
+| 409 | `MEMBER_UNAVAILABLE`／`BATCH_CANCELLED` | 會員無效或批次已取消 |
+| 409 | `BATCH_PRICE_CHANGED` | 單價或單位抽數已更新，需重讀價格後確認 |
+| 409 | `SUBMISSION_CONFLICT` | 同識別碼卻有不同建單內容 |
+
+## 抽卡草稿、發布與收藏（已實作）
+
+先執行 migration 009。管理員寫入端點使用 `requireAdmin`，Body 上限 64 KiB；
+草稿、發布、刪除皆鎖定同一訂單，避免並行超抽或重複建立實體卡。
+
+### `POST /api/admin/draw-results`
+
+建立未發布草稿，回傳 201 的 `data.result`。範例：
+
+```json
+{
+  "submission_key": "a38580b4-1cbf-43d6-b053-2f434ac609cb",
+  "order_id": "O001",
+  "drawn_at": "2026-11-18T12:00:00+08:00",
+  "items": [{ "catalog_id": "C005", "quantity": 2 }]
+}
+```
+
+時間須含時區且不晚於目前時間五分鐘。數量為正整數，單筆總數最多 1,000 張，
+相同卡面先合併。所有卡面須屬於訂單批次系列；總張數不能超過含草稿占用後的剩餘抽數。
+同一管理員同一 UUID v4 重試回傳既有結果；同識別碼改內容回傳 409。
+新草稿不建立實體卡，不更新會員的抽卡進度；草稿暫存 JSONB，不另建 DRAW_RESULT_ITEMS。
+
+### `GET /api/admin/draw-results`
+
+回傳 `data.results` 陣列，包含 Draft 與 Published，依結果編號由新到舊排序。
+每筆有 `id`（DR001）、`order_id`、`member_id`、`member_nickname`、`batch_name`、
+`drawn_at`、`published_at`、`status`、`card_count`、`items`。
+items 欄位為 catalog_id、catalog_name、quantity；草稿讀暫存明細，已發布結果由 CARD_INSTANCES 聚合。
+
+### `POST /api/admin/draw-results/:id/publish`
+
+發布指定草稿（不需 body），在單一交易中再驗證內容與系列、建立 N 張獨立實體卡、
+更新結果為 Published 並清除草稿內容，再更新訂單 Drawing／Completed。
+每張新卡的 original_owner_id、current_owner_id 都是訂單會員，exchange_status 為 Available。
+任何一步失敗都回滾，重複發布不重建卡片。
+
+回傳 `data: { result_id, order_id, published: true, created_cards, already_published }`。
+再次發布同一結果時 created_cards 為 0、already_published 為 true。
+
+### `DELETE /api/admin/draw-results/:id`
+
+僅可刪除 Draft，回傳 `data: { deleted: true }`，並釋出占用抽數；Published 不可刪除。
+
+### `GET /api/me/cards`
+
+需有效會員 session，只查詢 current_owner_id 為當前會員且結果已發布的實體卡。
+可帶 `exchange_status=Available|Locked|Exchanged`；其他值回傳 400。不接受 query 指定會員身分。
+回傳 `data.cards`，依取得時間與實體卡編號由新到舊排序。
+每張包含 `id`（I001）、`catalog_id`、`card_code`、`result_id`、`name`、`character_name`、
+`rarity`、`part`、`image_url`、`series_number`、`batch_id`、`batch_name`、
+`exchange_status`、`original_owner_id`、`current_owner_id`、`acquired_at`。
+狀態 Available 並不取代交換 API 的原始所有權、出貨與期間檢查。
+共用型別見 `shared/src/draw-results.ts`。
+
+| HTTP | 錯誤碼 | 說明 |
+|---|---|---|
+| 400 | `VALIDATION_ERROR`／`CATALOG_NOT_FOUND` | 輸入、時間、狀態或卡面編號不正確 |
+| 401／403 | `LOGIN_REQUIRED`／`FORBIDDEN` | 未登入或非管理員 |
+| 404 | `ORDER_NOT_FOUND`／`RESULT_NOT_FOUND` | 訂單或結果不存在 |
+| 409 | `SUBMISSION_CONFLICT` | 相同送出識別碼卻有不同內容 |
+| 409 | `SERIES_MISMATCH` | 卡面不屬於訂單系列 |
+| 409 | `DRAW_LIMIT_EXCEEDED` | 超過剩餘抽數 |
+| 409 | `INVALID_DRAFT` | 草稿內容或張數不一致 |
+| 409 | `RESULT_PUBLISHED` | 已發布結果不能刪除 |
+
+照片資料表已預留，R2 上傳端點尚未實作。CSV 目前在管理員畫面完整驗證後，
+套用單一訂單的選取清單，再透過同一個建立草稿端點送出；沒有額外的批次 CSV 寫入端點。
+
 ## 規劃中（草案，尚未實作）
 
 ```text
-POST   /api/order-applications
-GET    /api/me/order-applications
-GET    /api/admin/order-applications
-POST   /api/admin/order-applications/:id/approve
-POST   /api/admin/order-applications/:id/reject
-GET    /api/me/orders
-GET    /api/admin/orders
-POST   /api/admin/orders
-GET    /api/card-series
 POST   /api/admin/catalog
-GET    /api/me/cards
-POST   /api/admin/draw-results
-POST   /api/admin/draw-results/:id/publish
 GET    /api/exchange-posts
 POST   /api/exchange-posts
 GET    /api/exchange-requests
