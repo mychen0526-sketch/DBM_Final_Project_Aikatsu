@@ -1,0 +1,5 @@
+-- 僅示意。完整測試集請改跑：npm run seed:yuto-batch1
+-- （需 Admin=1、member_id 位移、007～011 schema、匯款／訂單／實體卡）
+
+\echo '請改用：npm run seed:yuto-batch1'
+\quit

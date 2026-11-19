@@ -82,6 +82,16 @@ npm.cmd run catalog:import
 `npm run db:seed` 會清空系列與批次，並透過 CASCADE 清空卡面；
 更新正式圖鑑請使用 `catalog:import`，避免將圖鑑重設為初始示範狀態。
 
+## 第一彈喊單測試集
+
+完成 007～011 與圖鑑後，可匯入截圖整理的會員／匯款／訂單／部分實體卡：
+
+```powershell
+npm run seed:yuto-batch1
+```
+
+說明與帳密見 `yuto_seed_members_orders/yuto_seed_readme.md`。
+
 ## 代抽申請初始化
 
 完成會員及批次初始化後，在根目錄執行一次：

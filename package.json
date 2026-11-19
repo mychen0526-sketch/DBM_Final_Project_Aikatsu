@@ -21,6 +21,7 @@
     "db:seed": "docker compose exec -T db psql -U yuto -d yuto_aikatsu -f /database/seed.sql",
     "catalog:check": "node backend/scripts/import-catalog.mjs --dry-run --check-images",
     "catalog:import": "node backend/scripts/import-catalog.mjs --replace-demo",
+    "seed:yuto-batch1": "node backend/scripts/seed-yuto-batch1.mjs",
     "build": "npm run build --workspace=shared && npm run build --workspace=frontend && npm run build --workspace=backend",
     "typecheck": "npm run typecheck --workspaces --if-present"
   },
