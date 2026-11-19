@@ -3,6 +3,8 @@ import { cors } from 'hono/cors'
 import { authRoutes } from './routes/auth.js'
 import { adminRegistrationRoutes } from './routes/admin-registrations.js'
 import { adminMemberRoutes } from './routes/admin-members.js'
+import { adminShippingRoutes } from './routes/admin-shipments.js'
+import { adminDashboardRoutes } from './routes/admin-dashboard.js'
 import { adminDrawBatchRoutes } from './routes/admin-draw-batches.js'
 import { catalogRoutes } from './routes/catalog.js'
 import { cardSeriesRoutes } from './routes/card-series.js'
@@ -48,7 +50,8 @@ app.use('/api/*', async (c, next) => {
 app.route('/api/auth', authRoutes)
 app.route('/api/admin/registrations', adminRegistrationRoutes)
 app.route('/api/admin/members', adminMemberRoutes)
-
+app.route('/api/admin/shipping', adminShippingRoutes)
+app.route('/api/admin/dashboard', adminDashboardRoutes)
 app.route('/api/health', healthRoutes)
 app.route('/api/me', meRoutes)
 app.route('/api/order-applications', orderApplicationRoutes)

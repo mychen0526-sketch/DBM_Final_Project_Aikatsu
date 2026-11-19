@@ -114,7 +114,7 @@ export function AdminDrawResultsPage() {
     try {
       if (dialog.action === 'publish') {
         const response = await publishDrawResult(dialog.result.id)
-        setMessage(response.already_published ? `${dialog.result.id} 已經發布，不會重複建立卡片` : `已發布 ${dialog.result.id}，建立 ${response.created_cards} 張實體卡片`)
+        setMessage(response.already_published ? `${dialog.result.id} 已經發布，不會重複建立卡片` : `已發布 ${dialog.result.id}，共 ${dialog.result.card_count} 張實體卡片`)
       } else { await deleteDrawResult(dialog.result.id); setMessage('草稿已刪除，登錄抽數已釋出') }
       setDialog(null); await load()
     } catch (err) { setError(err instanceof Error ? err.message : '操作結果未確認，請重新整理') }

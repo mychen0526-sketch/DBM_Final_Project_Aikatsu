@@ -12,6 +12,16 @@ test('validated card data resolves to official front and back image URLs', () =>
     Array.from({ length: 85 }, (_, index) => index + 1))
   assert.equal(result.cards[0].image_url, 'https://dcd.aikatsu.com/encore/images/cardlist/card/E1-01_PR.webp')
   assert.equal(result.cards[0].source_url, 'https://dcd.aikatsu.com/encore/images/cardlist/card/E1-01_PR_b.webp')
+  assert.equal(result.cards[0].attribute, 'cute')
+  assert.equal(result.cards[32].attribute, 'cool')
+  assert.equal(result.cards[50].attribute, 'sexy')
+  assert.equal(result.cards[70].attribute, 'pop')
+})
+
+test('invalid attribute values are rejected', () => {
+  const input = structuredClone(source)
+  input.cards[0].attribute = 'encore'
+  assert.throws(() => parseCatalogData(input), /屬性必須為/)
 })
 
 test('duplicate source card codes are rejected before database writes', () => {

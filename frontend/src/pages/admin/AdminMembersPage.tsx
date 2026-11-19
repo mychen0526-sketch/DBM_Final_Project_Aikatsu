@@ -6,6 +6,7 @@ import {
   getAdminMembers,
   setMemberAccountStatus,
 } from '../../services/api/admin-members'
+import { filterAdminMembers, MEMBER_SEARCH_PLACEHOLDER } from './member-search'
 import './admin.css'
 
 const approvalLabels = {
@@ -51,15 +52,7 @@ export function AdminMembersPage() {
     void load()
   }, [load])
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    return members.filter((m) =>
-      [m.id, m.username, m.name, m.nickname, m.phone]
-        .join(' ')
-        .toLowerCase()
-        .includes(q),
-    )
-  }, [members, query])
+  const filtered = useMemo(() => filterAdminMembers(members, query), [members, query])
 
   const detail = members.find((m) => m.id === detailId)
 
@@ -108,7 +101,7 @@ export function AdminMembersPage() {
           <input
             className="adm-input"
             aria-label="搜尋會員"
-            placeholder="搜尋帳號、暱稱、本名、編號、電話"
+            placeholder={MEMBER_SEARCH_PLACEHOLDER}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />

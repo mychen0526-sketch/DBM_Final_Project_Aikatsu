@@ -70,28 +70,35 @@ export async function publishResult(env: DbEnv, resultId: string): Promise<DrawR
     if (!result) throw new DrawResultError(404, 'RESULT_NOT_FOUND', '草稿已刪除，請重新整理')
     const response = { result_id: format('DR', resultId), order_id: format('O', String(order.order_id)), published: true as const }
     if (result.status === 'Published') return { ...response, created_cards: 0, already_published: true }
-    let validated: DraftInput
-    try {
-      validated = parseDraftInput({ submission_key: result.submission_key, order_id: format('O', String(order.order_id)),
-        drawn_at: new Date(result.drawn_at).toISOString(),
-        items: (result.draft_items as DraftItem[]).map(item => ({ catalog_id: format('C', item.catalog_id), quantity: item.quantity })),
-      })
-    } catch { throw new DrawResultError(409, 'INVALID_DRAFT', '草稿內容不正確，請刪除後重新登錄') }
-    if (validated.hash !== result.request_hash) throw new DrawResultError(409, 'INVALID_DRAFT', '草稿內容與原始登錄不一致')
-    const items = validated.items
+    // Migrated drafts already have card instances and predate request hashes.
+    const legacy = result.request_hash === 'legacy'
+    let items = result.draft_items as DraftItem[]
+    if (!legacy) {
+      let validated: DraftInput
+      try {
+        validated = parseDraftInput({ submission_key: result.submission_key, order_id: format('O', String(order.order_id)),
+          drawn_at: new Date(result.drawn_at).toISOString(),
+          items: items.map(item => ({ catalog_id: format('C', item.catalog_id), quantity: item.quantity })),
+        })
+      } catch { throw new DrawResultError(409, 'INVALID_DRAFT', '草稿內容不正確，請刪除後重新登錄') }
+      if (validated.hash !== result.request_hash) throw new DrawResultError(409, 'INVALID_DRAFT', '草稿內容與原始登錄不一致')
+      items = validated.items
+    }
     const [batch] = await tx`SELECT series_id::text FROM draw_batches WHERE batch_id = ${order.batch_id} FOR SHARE`
     await checkCatalog(tx, batch.series_id, items)
     const count = items.reduce((sum, item) => sum + item.quantity, 0)
     if (count !== result.card_count) throw new DrawResultError(409, 'INVALID_DRAFT', '草稿張數不一致，請刪除後重新登錄')
     const [published] = await tx`SELECT count(*)::int AS count FROM card_instances i JOIN draw_results r ON r.result_id = i.result_id WHERE r.order_id = ${order.order_id} AND r.status = 'Published'`
     if (published.count + count > order.draw_cnt) throw new DrawResultError(409, 'DRAW_LIMIT_EXCEEDED', '發布張數超過訂單抽數')
-    await tx`INSERT INTO card_instances (catalog_id, result_id, current_owner_id, original_owner_id)
-      SELECT item.catalog_id, ${resultId}, ${order.member_id}, ${order.member_id}
-      FROM jsonb_to_recordset(${tx.json(items)}) AS item(catalog_id bigint, quantity int)
-      CROSS JOIN LATERAL generate_series(1, item.quantity)`
+    if (!legacy) {
+      await tx`INSERT INTO card_instances (catalog_id, result_id, current_owner_id, original_owner_id)
+        SELECT item.catalog_id, ${resultId}, ${order.member_id}, ${order.member_id}
+        FROM jsonb_to_recordset(${tx.json(items)}) AS item(catalog_id bigint, quantity int)
+        CROSS JOIN LATERAL generate_series(1, item.quantity)`
+    }
     await tx`UPDATE draw_results SET status = 'Published', published_at = clock_timestamp(), draft_items = NULL WHERE result_id = ${resultId}`
     await tx`UPDATE orders SET status = ${published.count + count === order.draw_cnt ? 'Completed' : 'Drawing'} WHERE order_id = ${order.order_id}`
-    return { ...response, created_cards: count, already_published: false }
+    return { ...response, created_cards: legacy ? 0 : count, already_published: false }
   }))
 }
 

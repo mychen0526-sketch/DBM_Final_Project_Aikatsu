@@ -1,5 +1,56 @@
-import type { MemberProfile } from '@yuto-aikatsu/shared'
-import { withDb, type DbEnv } from '../db/client.js'
+import type { AdminMember, MemberProfile, MemberStatsResponse } from '@yuto-aikatsu/shared'
+import { withDb, type DbEnv, type Sql } from '../db/client.js'
+
+export function memberStatsQuery(sql: Sql) {
+  return sql<MemberStatsResponse[]>`
+    SELECT COUNT(*)::int AS total_members,
+      COUNT(*) FILTER (WHERE m.approval_status = 'Pending' AND m.role = 'User'
+        AND EXISTS (SELECT 1 FROM member_credentials cr WHERE cr.member_id = m.member_id))::int AS pending_registrations
+    FROM members m
+  `
+}
+
+type AdminMemberRow = {
+  id: string
+  name: string
+  nickname: string
+  phone: string
+  username: string | null
+  role: AdminMember['role']
+  approval_status: AdminMember['approval_status']
+  account_status: AdminMember['account_status']
+}
+
+export async function listAdminMembers(env: DbEnv): Promise<AdminMember[]> {
+  return withDb(env, async (sql) => {
+    const rows = await sql`
+      SELECT
+        m.member_id::text AS id,
+        m.name,
+        m.nickname,
+        m.phone,
+        m.role,
+        m.approval_status,
+        m.account_status,
+        cr.username
+      FROM members m
+      LEFT JOIN member_credentials cr ON cr.member_id = m.member_id
+      ORDER BY m.member_id ASC
+    `
+
+    return (rows as unknown as AdminMemberRow[]).map((row) => ({
+      id: String(row.id),
+      name: String(row.name),
+      nickname: String(row.nickname),
+      phone: String(row.phone),
+      username: row.username == null ? null : String(row.username),
+      role: row.role,
+      approval_status: row.approval_status,
+      account_status: row.account_status,
+      avatar_emoji: row.role === 'Admin' ? '🛠️' : '🌸',
+    }))
+  })
+}
 
 export async function findMemberByLineUserId(
   env: DbEnv,

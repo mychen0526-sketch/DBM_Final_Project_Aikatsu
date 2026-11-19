@@ -3,7 +3,6 @@ import { useAuth } from './AuthContext'
 import type { OrderApplicationMock, FormalOrderMock } from '../mocks/orders'
 import type { CardInstanceMock } from '../mocks/cards'
 import type { ExchangeRequestMock } from '../mocks/exchange-requests'
-import type { ShipmentMock } from '../mocks/shipments'
 
 /**
  * Personal business APIs/tables are not implemented yet. Never use shared demo
@@ -18,6 +17,5 @@ export function useMemberRecords() {
     orders: [] as FormalOrderMock[],
     cards: [] as CardInstanceMock[],
     exchangeRequests: [] as ExchangeRequestMock[],
-    shipments: [] as ShipmentMock[],
   }), [member?.id])
 }

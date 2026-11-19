@@ -90,6 +90,44 @@ JSON body：`{ "username": "sakura", "password": "..." }`。
 停權與刪除該會員全部 session 在同一個 Transaction 完成。
 恢復後必須重新登入，不復活舊 session。不可透過此端點變更角色或審核結果。
 
+### `GET /api/admin/shipping/available-cards?member_id=:id`
+
+需管理員登入。只回傳指定會員已發布抽卡結果中的卡片，且目前持有、交換狀態為 `Available`、未加入有效出貨單。
+
+### `GET /api/admin/dashboard`
+
+需管理員登入。回傳 `total_members`、`pending_registrations`、`total_orders`、`pending_payment_review`、`incomplete_orders`、`pending_shipments`，以及最近 10 筆訂單的 `recent_orders`。
+待審付款計入已有匯款回報的 `Pending` 申請。抽卡進度只計入已發布結果。待出貨單計入 `Pending` 出貨單。
+
+### `GET /api/admin/shipping/settings`、`PATCH /api/admin/shipping/settings`
+
+需管理員登入。查詢或儲存共用的 `fee_per_card`，以非負整數新台幣表示。修改費率後，出貨頁重新載入時會使用新費率試算，已建立的出貨單保留原運費。
+
+### `GET /api/me/shipments`
+
+需登入。依 session 中的會員編號回傳自己的 `data.shipments`，由新到舊排序。
+每筆含狀態、建立與出貨／取消時間、取消原因、實際國際運費及卡片明細。包含已取消紀錄，無資料時回傳空陣列。
+
+### `GET /api/admin/shipping/shipments`
+
+需管理員登入。回傳所有狀態的出貨單及保留的卡片明細歷史。
+
+### `POST /api/admin/shipping/shipments`
+
+需管理員登入。建立出貨單；`member_id`、`card_instance_ids`、`international_shipping_fee` 為必填。後台依每張費率及所選張數試算，管理員可調整後送出非負整數新台幣金額。交易會重新驗證會員、卡片持有權、交換鎖定及有效出貨重複。
+
+### `POST /api/admin/shipping/shipments/:id/cancel`
+
+需管理員登入。Body 為 `{ "cancellation_reason": "..." }`。只允許取消 Pending 出貨單，保留原明細，取消後卡片可再次分配。
+
+### `PATCH /api/admin/shipping/shipments/:id/status`
+
+需管理員登入。只接受 `{ "status": "Shipped" }`，記錄實際出貨時間；已出貨單不可取消。
+
+### 管理員訂單與抽卡前置 API
+
+`GET/POST /api/admin/orders` 查詢／建立手動訂單；`POST /api/admin/draw-results` 儲存草稿；`GET /api/admin/draw-results` 查詢結果；`POST /api/admin/draw-results/:id/publish` 發布結果。只有已發布結果的實體卡可出貨。
+
 ### `POST /api/admin/registrations/:id/approve`
 ### `POST /api/admin/registrations/:id/reject`
 
@@ -180,12 +218,14 @@ JSON body：`{ "username": "sakura", "password": "..." }`。
 
 取得卡面圖鑑列表，依系列編號、官方卡號排序，無官方卡號的卡面以內部編號排序。資料來自 PostgreSQL 的
 `card_catalog` JOIN `card_series`；須先設定 `DATABASE_URL` 並執行
-`database/migrations/005_create_card_catalog.sql` 與 `006_catalog_sources.sql`。
+`database/migrations/005_create_card_catalog.sql`、`006_catalog_sources.sql`
+與 `014_catalog_attribute.sql`。
 
-共用型別：`CatalogCard`、`CatalogListResponse`（`shared/src/catalog.ts`）。
+共用型別：`CatalogCard`、`CatalogListResponse`、`CardAttribute`（`shared/src/catalog.ts`）。
 `catalog_id` 由資料庫的數字編號轉成 `C001` 這類字串；`series_number` 為系列的彈數，
 對應 `card_series.series_no`。圖片網址尚未設定時為 `null`。
 `card_code` 為官方卡號，`source_url` 為查核來源；未設定時均為 `null`。
+`attribute` 為 `cute` / `cool` / `sexy` / `pop`；尚未回填時為 `null`。
 匯入資料時以「系列 + 官方卡號」識別同一款式，`catalog_id` 仍為資料庫內部編號。
 圖鑑、收藏、抽卡選單與 CSV 以 `card_code` 作為使用者看到及輸入的卡號；內部關聯不變。
 
@@ -202,6 +242,7 @@ JSON body：`{ "username": "sakura", "password": "..." }`。
       "rarity": "PR",
       "outfit_name": "極光之吻",
       "part": "上衣",
+      "attribute": "cute",
       "image_url": "https://dcd.aikatsu.com/encore/images/cardlist/card/E1-01_PR.webp",
       "source_url": "https://dcd.aikatsu.com/encore/images/cardlist/card/E1-01_PR_b.webp"
     }
