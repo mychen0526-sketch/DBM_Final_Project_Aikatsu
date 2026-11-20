@@ -24,8 +24,8 @@ function PreviewList({ items }: { items: ExchangePostItem[] }) {
     {items.length === 0 ? <p className="post-preview-none">未指定</p> : <ul className="post-preview-list">
       {shown.map((item) => <li key={item.catalog_id}>
         <CardThumb item={item} />
-        <span><strong>{cardName(item)}</strong><small>{item.card.part}</small><ExchangedBadge item={item} /></span>
-        <b>× {item.quantity}</b>
+        <span><strong>{cardName(item)}</strong><small>{item.card.part}</small></span>
+        <span className="post-preview-card-status"><b>× {item.quantity}</b><ExchangedBadge item={item} /></span>
       </li>)}
     </ul>}
     <p className="post-preview-more">{extra > 0 ? `另外 ${extra} 張` : '\u00a0'}</p>
