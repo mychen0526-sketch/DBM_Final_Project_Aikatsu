@@ -617,6 +617,7 @@
 
 .shipping-member-results {
   display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
   gap: 6px;
   max-height: 210px;
   overflow: auto;
@@ -630,6 +631,19 @@
 .shipping-member-results label:has(input:checked) {
   border-color: var(--pink);
   background: var(--pale);
+}
+
+.shipping-checkout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.shipping-checkout .micro-note {
+  margin: 4px 0 0;
 }
 
 .admin-cards {
