@@ -10,6 +10,14 @@ async function fetchPosts(sql: Sql, query: PostQuery, id: string | null = null):
       (SELECT COUNT(*)::int FROM exchange_post_comments c WHERE c.post_id = p.post_id) AS comment_count,
       (SELECT jsonb_agg(jsonb_build_object(
         'catalog_id', c.catalog_id::text, 'item_type', i.item_type, 'quantity', i.quantity,
+        'exchanged_quantity', CASE WHEN i.item_type = 'Offer' THEN (
+          SELECT COUNT(DISTINCT ci.instance_id)::int
+          FROM exchange_requests er
+          JOIN exchange_request_items eri ON eri.request_id = er.request_id
+          JOIN card_instances ci ON ci.instance_id = eri.card_instance_id
+          WHERE er.source_post_id = p.post_id AND er.status = 'Approved'
+            AND ci.original_owner_id = p.member_id AND ci.catalog_id = i.catalog_id
+        ) ELSE 0 END,
         'card_code', c.card_code, 'series_number', s.series_no, 'character_name', c.character_name,
         'rarity', c.rarity, 'attribute', c.attribute, 'brand', c.brand, 'outfit_name', c.outfit_name, 'part', c.part, 'image_url', c.image_url, 'source_url', c.source_url
       ) ORDER BY i.post_item_id) FROM exchange_post_items i
@@ -34,7 +42,8 @@ async function fetchPosts(sql: Sql, query: PostQuery, id: string | null = null):
       const card: CatalogCard = { catalog_id: catalogId, card_code: item.card_code,
         series_number: Number(item.series_number), character_name: item.character_name,
         rarity: item.rarity, attribute: item.attribute, brand: item.brand, outfit_name: item.outfit_name, part: item.part, image_url: item.image_url, source_url: item.source_url }
-      const value = { catalog_id: catalogId, quantity: Number(item.quantity), card }
+      const value = { catalog_id: catalogId, quantity: Number(item.quantity), card,
+        exchanged_quantity: Number(item.exchanged_quantity) }
       if (item.item_type === 'Offer') offer.push(value)
       else want.push(value)
     }
@@ -151,7 +160,9 @@ async function visiblePost(sql: Sql, postId: string) {
   return row as { post_id: string; member_id: string }
 }
 
-function mapComment(row: { id: string; post_id: string; member_id: string; nickname: string; body: string; created_at: string }): ExchangePostComment {
+type CommentRow = { id: string; post_id: string; member_id: string; nickname: string; body: string; created_at: string }
+
+function mapComment(row: CommentRow): ExchangePostComment {
   return {
     id: row.id, post_id: row.post_id, member_id: row.member_id, member_nickname: row.nickname,
     body: row.body, created_at: new Date(row.created_at).toISOString(),
@@ -162,7 +173,7 @@ export async function listPostComments(env: DbEnv, postId: string): Promise<Exch
   return withDb(env, async (sql) => {
     await visiblePost(sql, postId)
     const [count] = await sql`SELECT COUNT(*)::int AS n FROM exchange_post_comments WHERE post_id = ${postId}`
-    const rows = await sql`
+    const rows = await sql<CommentRow[]>`
       SELECT c.comment_id::text AS id, c.post_id::text, c.member_id::text, m.nickname, c.body, c.created_at
       FROM exchange_post_comments c JOIN members m ON m.member_id = c.member_id
       WHERE c.post_id = ${postId}
@@ -177,7 +188,7 @@ export async function addPostComment(env: DbEnv, memberId: string, postId: strin
   return withDb(env, (sql) => sql.begin(async (tx) => {
     const post = await visiblePost(tx as unknown as Sql, postId)
     if (!post) throw new ExchangePostError(404, 'POST_NOT_FOUND', '找不到交換貼文')
-    const [row] = await tx`
+    const [row] = await tx<Omit<CommentRow, 'nickname'>[]>`
       INSERT INTO exchange_post_comments (post_id, member_id, body)
       VALUES (${postId}, ${memberId}, ${body})
       RETURNING comment_id::text AS id, post_id::text, member_id::text, body, created_at

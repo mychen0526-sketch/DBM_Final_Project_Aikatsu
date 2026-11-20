@@ -538,3 +538,16 @@
 @media (max-width: 560px) { .exchange-item-row > .exchange-item-card-field { grid-column: 1 / -1; } }
 .exchange-post-editor .exchange-item-row { align-items: start; }
 .exchange-post-editor .exchange-item-row > button { margin-top: 24px; }
+.exchange-exchanged-badge {
+  display: inline-block;
+  width: fit-content;
+  margin-top: 5px;
+  padding: 3px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--pale);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.5;
+}

@@ -16,6 +16,7 @@ export interface ExchangePostInput {
 }
 export interface ExchangePostItem extends ExchangePostInputItem {
   card: CatalogCard
+  exchanged_quantity?: number
 }
 export interface ExchangePost {
   id: string
