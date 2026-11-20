@@ -96,6 +96,25 @@ try {
  const second=await request(`${api}?mine=true&limit=2&offset=2`,{cookie:cookies[0]})
  assert.equal(first.body.data.has_more,true);assert.equal(second.body.data.has_more,false)
  assert.equal(new Set([...first.body.data.posts,...second.body.data.posts].map(p=>p.id)).size,4)
+ // Only approved exchanges originating from this post count as exchanged offers.
+ const trackedPost=first.body.data.posts.find(p=>p.offer[0].catalog_id===ids[0])
+ const held=await sql`SELECT instance_id FROM card_instances WHERE result_id=${result.result_id} AND catalog_id=${cards[0].catalog_id} ORDER BY instance_id LIMIT 2`
+ const [exchange]=await sql`INSERT INTO exchange_requests (initiator_id,recipient_id,submission_key,request_hash,source_post_id,status,reply_deadline_at)
+   VALUES (${members[1]},${members[0]},${randomUUID()},${'0'.repeat(64)},${trackedPost.id},'Pending_Admin',NOW()+INTERVAL '1 day') RETURNING request_id`
+ await sql`INSERT INTO exchange_request_items (request_id,card_instance_id) VALUES (${exchange.request_id},${held[0].instance_id})`
+ const exchanged=async()=> (await request(`${api}/${trackedPost.id}`,{cookie:cookies[1]})).body.data.post
+ assert.equal((await exchanged()).offer[0].exchanged_quantity,0)
+ await sql`UPDATE exchange_requests SET status='Rejected' WHERE request_id=${exchange.request_id}`
+ assert.equal((await exchanged()).offer[0].exchanged_quantity,0)
+ await sql`UPDATE exchange_requests SET status='Approved',approved_at=NOW() WHERE request_id=${exchange.request_id}`
+ assert.equal((await exchanged()).offer[0].exchanged_quantity,1)
+ assert.equal((await exchanged()).want[0].exchanged_quantity,0)
+ assert.equal((await request(path,{cookie:cookies[1]})).body.data.post.offer[0].exchanged_quantity,0)
+ await sql`INSERT INTO exchange_request_items (request_id,card_instance_id) VALUES (${exchange.request_id},${held[1].instance_id})`
+ assert.equal((await exchanged()).offer[0].exchanged_quantity,2)
+ const listed=(await request(`${api}?mine=true`,{cookie:cookies[0]})).body.data.posts.find(p=>p.id===trackedPost.id)
+ assert.equal(listed.offer[0].exchanged_quantity,2)
+ await sql`DELETE FROM exchange_requests WHERE request_id=${exchange.request_id}`
  const textOnly=await request(api,{method:'POST',cookie:cookies[1],body:{...input,title:`${tag}_text`,description:'只寫條件',offer:[],want:[]}})
  assert.equal(textOnly.status,201,JSON.stringify(textOnly.body))
  assert.deepEqual(textOnly.body.data.post.offer,[])
@@ -130,6 +149,7 @@ try {
  assert.deepEqual([...unchanged],[...snapshot])
  console.log('PASS: CRUD, author/session enforcement, owned/available/original card quantities, rejection of unowned/locked/transferred offers, stats, rollback, search, pagination, no card locks or ownership changes')
 } finally {
+ await sql`DELETE FROM exchange_requests WHERE initiator_id IN ${sql(members)} OR recipient_id IN ${sql(members)}`
  for(const id of fixtureOrders) {
    await sql`DELETE FROM draw_results WHERE order_id=${id}`
    await sql`DELETE FROM orders WHERE order_id=${id}`

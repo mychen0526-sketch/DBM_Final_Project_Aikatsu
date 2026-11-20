@@ -26,11 +26,17 @@ function PreviewList({ items }: { items: ExchangePostItem[] }) {
       {shown.map((item) => <li key={item.catalog_id}>
         <CardThumb item={item} />
         <span><strong>{cardName(item)}</strong><small>{item.card.part}</small></span>
-        <b>× {item.quantity}</b>
+        <span className="post-preview-card-status"><b>× {item.quantity}</b><ExchangedBadge item={item} /></span>
       </li>)}
     </ul>}
     <p className="post-preview-more">{extra > 0 ? `另外 ${extra} 張` : '\u00a0'}</p>
   </div>
+}
+
+function ExchangedBadge({ item }: { item: ExchangePostItem }) {
+  const count = item.exchanged_quantity ?? 0
+  if (count === 0) return null
+  return <span className="exchange-exchanged-badge">{count >= item.quantity ? '已換出' : `已換出 ${count}／${item.quantity} 張`}</span>
 }
 
 export function PostPreview({ post }: { post: ExchangePost }) {
@@ -58,6 +64,7 @@ function DetailCards({ label, items, wanted = false }: { label: ReactNode; items
         <strong>{cardName(item)}</strong>
         <small>{item.card.part} · {item.card.rarity} · {item.card.card_code}</small>
         <b>× {item.quantity}</b>
+        <ExchangedBadge item={item} />
       </article>)}
     </div>}
   </section>
