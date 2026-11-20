@@ -9,9 +9,10 @@ export interface ExchangeRequestCard { id:string; catalog_id:string; name:string
 export interface ExchangeRequest {
  id:string; initiator:ExchangeMember; recipient:ExchangeMember; status:ExchangeRequestStatus;
  created_at:string; updated_at:string; reply_deadline_at:string; approved_at:string|null; rejection_reason:string|null;
- source_post_title:string|null; offer:ExchangeRequestCard[]; reply:ExchangeRequestCard[];
+ source_post_title:string|null; initiator_message:string; recipient_message:string;
+ offer:ExchangeRequestCard[]; reply:ExchangeRequestCard[];
 }
-export interface ExchangeRequestInput { recipient_id:string; card_ids:string[]; submission_key:string; source_post_id?:string }
+export interface ExchangeRequestInput { recipient_id:string; card_ids:string[]; submission_key:string; source_post_id?:string; message?:string }
 export interface ExchangeRequestResponse { request:ExchangeRequest; already_created?:boolean }
 export interface ExchangeRequestListResponse { requests:ExchangeRequest[]; has_more:boolean }
 export interface ExchangeEligibleCardsResponse { cards:CardInstance[]; empty_message?:string }

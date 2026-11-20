@@ -12,6 +12,13 @@ function Cards({title,cards}:{title:string;cards:ExchangeRequestCard[]}){
   {card.image_url&&<img src={card.image_url} alt="" loading="lazy"/>}<span><b>{card.name}</b><small>{card.id} · {card.batch_id}</small></span>
  </div>):<p className="note">尚未選擇卡片</p>}</div>
 }
+function Messages({request}:{request:ExchangeRequest}){
+ if(!request.initiator_message&&!request.recipient_message)return null
+ return <div className="exchange-message-list">
+  {request.initiator_message&&<section className="exchange-message"><h4>{request.initiator.nickname} 的留言</h4><p>{request.initiator_message}</p></section>}
+  {request.recipient_message&&<section className="exchange-message"><h4>{request.recipient.nickname}{request.status==='Renegotiating'?' 上次回覆的留言':' 的留言'}</h4><p>{request.recipient_message}</p></section>}
+ </div>
+}
 export function ExchangeRequestPanel({admin=false,refresh=0,highlightId,initialScope='all',initialStatus}:{admin?:boolean;refresh?:number;highlightId?:string;initialScope?:string;initialStatus?:string}){
  const {member}=useAuth()
  const [requests,setRequests]=useState<ExchangeRequest[]>([]),[scope,setScope]=useState(initialScope),[status,setStatus]=useState(initialStatus??(admin?'Pending_Admin':'active'))
@@ -81,6 +88,7 @@ export function ExchangeRequestPanel({admin=false,refresh=0,highlightId,initialS
    <div className="exchange-request-heading"><div><small>交換申請 #{request.id}</small><strong>{request.initiator.nickname} ↔ {request.recipient.nickname}</strong></div>
     <span className={`rstatus ${request.status==='Approved'?'done':'wait'}`}>{EXCHANGE_REQUEST_STATUS_LABEL[request.status]}</span></div>
    {request.source_post_title&&<p className="note">來自貼文：{request.source_post_title}</p>}
+   <Messages request={request}/>
    <div className="exchange-request-sides"><Cards title={request.initiator.nickname+' 提供'} cards={request.offer}/><Cards title={request.recipient.nickname+' 提供'} cards={request.reply}/></div>
    {active.includes(request.status)&&request.status!=='Pending_Admin'&&<p className="note">回覆期限：{new Date(request.reply_deadline_at).toLocaleString('zh-TW')}</p>}
    {request.status==='Pending_Admin'&&<p className="note">雙方已確認，等待管理員審核。</p>}
@@ -92,6 +100,7 @@ export function ExchangeRequestPanel({admin=false,refresh=0,highlightId,initialS
   {reply&&<ExchangeRequestComposer recipient={reply.initiator} request={reply} onClose={()=>setReply(null)} onSaved={()=>{setReply(null);setVersion(n=>n+1);setMessage('已回覆並鎖定選中的卡片，等待發起人確認')}}/>}
   <Modal open={!!detail} onClose={()=>setDetail(null)}>{detail&&<><div className="modalhead"><h2>交換申請 #{detail.id}</h2><button type="button" className="close" aria-label="關閉申請詳情" onClick={()=>setDetail(null)}>×</button></div>
    <p>{EXCHANGE_REQUEST_STATUS_LABEL[detail.status]} · 建立於 {new Date(detail.created_at).toLocaleString('zh-TW')}</p>
+   <Messages request={detail}/>
    <div className="exchange-request-sides"><Cards title={detail.initiator.nickname+' 提供'} cards={detail.offer}/><Cards title={detail.recipient.nickname+' 提供'} cards={detail.reply}/></div>
    {detail.rejection_reason&&<p>原因：{detail.rejection_reason}</p>}
   </>}</Modal>

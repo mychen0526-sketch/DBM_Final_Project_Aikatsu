@@ -18,6 +18,11 @@ export function exchangeReason(value:unknown):string {
  if(typeof value!=='string'||!value.trim()||value.trim().length>500) throw new ExchangeRequestError(400,'VALIDATION_ERROR','請填寫 1–500 字的原因')
  return value.trim()
 }
+export function exchangeMessage(value:unknown):string {
+ if(value===undefined)return ''
+ if(typeof value!=='string'||value.length>1000)throw new ExchangeRequestError(400,'VALIDATION_ERROR','留言最多 1,000 個字元')
+ return value.trim()
+}
 export function exchangeBody(value:unknown):Record<string,unknown>{
  if(!value||typeof value!=='object'||Array.isArray(value)) throw new ExchangeRequestError(400,'VALIDATION_ERROR','資料格式不正確')
  return value as Record<string,unknown>

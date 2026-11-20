@@ -93,6 +93,7 @@ async function loadRequests(sql:Sql,actor:string,admin:boolean,id:string|null,sc
  return rows.map((r):ExchangeRequest=>({id:r.id,initiator:{id:r.initiator,nickname:r.initiator_nickname},recipient:{id:r.recipient,nickname:r.recipient_nickname},
   status:r.status,created_at:new Date(r.created_at).toISOString(),updated_at:new Date(r.updated_at).toISOString(),reply_deadline_at:new Date(r.reply_deadline_at).toISOString(),
   approved_at:r.approved_at?new Date(r.approved_at).toISOString():null,rejection_reason:r.rejection_reason,source_post_title:r.source_post_title,
+  initiator_message:r.initiator_message,recipient_message:r.recipient_message,
   offer:r.cards.filter((c:{original_owner_id:string})=>c.original_owner_id===r.initiator),reply:r.cards.filter((c:{original_owner_id:string})=>c.original_owner_id===r.recipient)}))
 }
 export async function listExchangeRequests(env:DbEnv,actor:string,admin:boolean,scope:string,status:string,offset:number):Promise<ExchangeRequestListResponse>{
@@ -108,7 +109,7 @@ export async function getExchangeRequest(env:DbEnv,actor:string,admin:boolean,id
   return request
  })
 }
-export async function createExchangeRequest(env:DbEnv,actor:string,recipient:string,ids:string[],key:string,hash:string,postId?:string){
+export async function createExchangeRequest(env:DbEnv,actor:string,recipient:string,ids:string[],key:string,hash:string,postId?:string,message=''){
  return withDb(env,sql=>sql.begin(async tx=>{
   const db=tx as unknown as Sql
   await tx`SELECT pg_advisory_xact_lock(hashtextextended(${actor+':'+key},0))`
@@ -120,14 +121,14 @@ export async function createExchangeRequest(env:DbEnv,actor:string,recipient:str
    if(!post)throw new E(409,'POST_UNAVAILABLE','來源貼文已不存在或不是此會員的貼文');title=post.title}
   const rows=await cardsForUpdate(db,ids)
   if(rows.some(r=>r.current_owner_id!==actor||r.exchange_status!=='Available'))throw new E(409,'CARD_UNAVAILABLE','只能選擇自己未鎖定的卡片')
-  const [r]=await tx`INSERT INTO exchange_requests(initiator_id,recipient_id,submission_key,request_hash,source_post_id,source_post_title,reply_deadline_at)
-   VALUES(${actor},${recipient},${key},${hash},${postId??null},${title},${deadline()}) RETURNING request_id::text AS id`
+  const [r]=await tx`INSERT INTO exchange_requests(initiator_id,recipient_id,submission_key,request_hash,source_post_id,source_post_title,reply_deadline_at,initiator_message)
+   VALUES(${actor},${recipient},${key},${hash},${postId??null},${title},${deadline()},${message}) RETURNING request_id::text AS id`
   for(const id of ids)await tx`INSERT INTO exchange_request_items(request_id,card_instance_id)VALUES(${r.id},${id})`
   await tx`UPDATE card_instances SET exchange_status='Locked' WHERE instance_id IN ${tx(ids)}`
   return {id:r.id,already_created:false}
  }))
 }
-export async function actOnExchangeRequest(env:DbEnv,actor:string,admin:boolean,id:string,action:ExchangeAction,replyIds:string[],reason:string|null){
+export async function actOnExchangeRequest(env:DbEnv,actor:string,admin:boolean,id:string,action:ExchangeAction,replyIds:string[],reason:string|null,message=''){
  return withDb(env,sql=>sql.begin(async tx=>{
   const db=tx as unknown as Sql
   const [r]=await tx`SELECT *,initiator_id::text AS initiator,recipient_id::text AS recipient FROM exchange_requests WHERE request_id=${id} FOR UPDATE`
@@ -162,7 +163,7 @@ export async function actOnExchangeRequest(env:DbEnv,actor:string,admin:boolean,
    if(added.some(c=>c.current_owner_id!==actor||c.exchange_status!=='Available')||replyIds.some(card=>oldIds.includes(card)))throw new E(409,'CARD_UNAVAILABLE','只能選擇自己未鎖定的卡片')
    for(const card of replyIds)await tx`INSERT INTO exchange_request_items(request_id,card_instance_id)VALUES(${id},${card})`
    await tx`UPDATE card_instances SET exchange_status='Locked' WHERE instance_id IN ${tx(replyIds)}`
-   await tx`UPDATE exchange_requests SET status='Pending_Initiator',reply_deadline_at=${deadline()},updated_at=clock_timestamp() WHERE request_id=${id}`
+   await tx`UPDATE exchange_requests SET status='Pending_Initiator',recipient_message=${message},reply_deadline_at=${deadline()},updated_at=clock_timestamp() WHERE request_id=${id}`
   }else if(action==='renegotiate'){
    const remove=existing.filter(c=>c.original_owner_id===r.recipient).map(c=>c.id)
    if(remove.length){await tx`DELETE FROM exchange_request_items WHERE request_id=${id} AND card_instance_id IN ${tx(remove)}`

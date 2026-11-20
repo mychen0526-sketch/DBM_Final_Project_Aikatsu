@@ -240,3 +240,13 @@
 .exchange-compose-status { color: var(--pink); font-size: 13px; line-height: 1.7; font-weight: 700; }
 .exchange-request-new { border-color: var(--pink); }
 .exchange-request-new:focus { outline: 2px solid var(--pink); outline-offset: 3px; }
+
+.exchange-message-field { display: grid; gap: 7px; font-size: 13px; font-weight: 700; }
+.exchange-message-field textarea { width: 100%; box-sizing: border-box; resize: vertical; min-height: 100px; font-weight: 400; }
+.exchange-message-field small { color: var(--muted); font-weight: 400; line-height: 1.7; }
+.exchange-message-list { display: grid; gap: 10px; }
+.exchange-message { min-width: 0; border: 1px solid var(--border); border-radius: 13px; padding: 12px 14px; background: var(--pale); }
+.exchange-message h3, .exchange-message h4 { margin: 0 0 7px; font-size: 13px; color: var(--pink); }
+.exchange-message p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; line-height: 1.8; }
+.exchange-message-field textarea:focus-visible { outline: 2px solid var(--pink); outline-offset: 3px; }
+.exchange-request-entry { grid-template-columns: minmax(0, 1fr); align-items: stretch; }

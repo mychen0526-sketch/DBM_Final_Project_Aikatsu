@@ -46,12 +46,12 @@ npm run dev:frontend
 也可從 `/register` 註冊一般會員；管理員在 `/admin/approvals` 核准後即可登入。
 
 登入後首頁會顯示自己的訂單與收藏摘要、目前開放的批次。完整代抽與抽卡流程
-需依 [本機 DB 說明](database/README.md) 依序執行 migration 005–017 並匯入卡面，
+需依 [本機 DB 說明](database/README.md) 依序執行 migration 005–018 並匯入卡面，
 已執行過的環境不需要重建或清空資料庫。
 營運總覽與出貨功能另需套用 migration 012–013，步驟見 [出貨與運費初始化](database/README.md#出貨與運費初始化)。
 
 交換申請已提供會員發起、回覆、確認、重新協商，以及管理員審核／取消。
-套用 migration 017 後可至 `/exchange/requests` 操作，設定與測試見 [本機 DB 說明](database/README.md#正式交換申請初始化)。
+套用 migration 017–018 後可至 `/exchange/requests` 操作，設定與測試見 [本機 DB 說明](database/README.md#正式交換申請初始化)。
 
 ## 本機資料庫操作（給組員）
 

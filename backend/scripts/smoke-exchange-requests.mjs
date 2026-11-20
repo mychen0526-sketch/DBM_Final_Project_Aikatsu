@@ -118,7 +118,34 @@ try{
  await sql`DELETE FROM exchange_posts WHERE post_id=${post.post_id}`
  assert.equal((await state(fromPost.request.id)).source_post_title,tag)
  await check(await action(fromPost.request.id,'cancel'),200)
- console.log('PASS: create/reply/confirm/approve, privacy/roles, original ownership, cancellation/rejection, renegotiation unlocks, suspended members, reply expiry, window closure with existing requests, no admin expiry, exchanged-card shipping, shipment eligibility, concurrent double-lock prevention, idempotency, approval once, atomic reply rollback, shipping race, pagination, post snapshot after deletion')
+ const note='想用這張換你的鞋子。\n<script>請當作一般文字顯示</script>'
+ const noteKey=randomUUID(),noteInput={recipient_id:members[1],card_ids:[fmt(cards[0][25])],submission_key:noteKey,message:'  '+note+'  '}
+ const withNote=await check(await req(api,{method:'POST',cookie:cookies[0],body:{...noteInput,recipient_message:'不能冒充對方留言'}}),201)
+ assert.equal(withNote.request.initiator_message,note);assert.equal(withNote.request.recipient_message,'')
+ assert.equal((await check(await req(api,{method:'POST',cookie:cookies[0],body:noteInput}),200)).request.id,withNote.request.id)
+ await check(await req(api,{method:'POST',cookie:cookies[0],body:{...noteInput,message:'不同留言'}}),409)
+ for(const message of ['a'.repeat(1001),null,{}]) {
+  await check(await req(api,{method:'POST',cookie:cookies[0],body:{...noteInput,submission_key:randomUUID(),message}}),400)
+  await check(await action(withNote.request.id,'reply',1,{card_ids:[fmt(cards[1][25])],message}),400)
+ }
+ assert.equal((await card(cards[1][25])).exchange_status,'Available')
+ const incomingNotes=await check(await req(api+'?scope=incoming',{cookie:cookies[1]}),200)
+ assert.equal(incomingNotes.requests.find(r=>r.id===withNote.request.id).initiator_message,note)
+ const replyNote='我可以提供鞋子，也想討論其他搭配。\n下一行留言'
+ await check(await action(withNote.request.id,'reply',1,{card_ids:[fmt(cards[1][25])],message:replyNote,initiator_message:'不能修改對方留言'}),200)
+ const noted=await state(withNote.request.id);assert.equal(noted.initiator_message,note);assert.equal(noted.recipient_message,replyNote)
+ await check(await req(`${api}/${withNote.request.id}`,{cookie:cookies[2]}),404)
+ await check(await action(withNote.request.id,'renegotiate'),200)
+ assert.equal((await state(withNote.request.id)).recipient_message,replyNote)
+ await check(await action(withNote.request.id,'reply',1,{card_ids:[fmt(cards[1][26])],message:'改提供另一張'}),200)
+ assert.equal((await state(withNote.request.id)).recipient_message,'改提供另一張')
+ assert.equal((await state(withNote.request.id)).initiator_message,note)
+ await check(await action(withNote.request.id,'confirm'),200)
+ const reviewNote=await check(await req(`/api/admin/exchange-requests/${withNote.request.id}`,{cookie:cookies[3]}),200)
+ assert.equal(reviewNote.request.initiator_message,note)
+ await check(await action(withNote.request.id,'approve',3,{},true),200)
+ assert.equal((await state(withNote.request.id)).recipient_message,'改提供另一張')
+ console.log('PASS: create/reply/confirm/approve, privacy/roles, original ownership, cancellation/rejection, renegotiation unlocks, suspended members, reply expiry, window closure with existing requests, no admin expiry, exchanged-card shipping, shipment eligibility, concurrent double-lock prevention, idempotency, approval once, atomic reply rollback, shipping race, pagination, post snapshot after deletion, bilateral messages, validation, message idempotency, privacy, renegotiation retention, approval history')
 }finally{
  if(members.length){
   await sql`DELETE FROM exchange_requests WHERE initiator_id IN ${sql(members)} OR recipient_id IN ${sql(members)}`

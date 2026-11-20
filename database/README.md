@@ -226,3 +226,15 @@ node backend/scripts/smoke-exchange-requests.mjs
 
 整合測試會建立並清除臨時會員、批次、訂單與卡片；涵蓋完整流程、鎖卡解鎖、出貨競爭、
 期限、重新協商、重複送出、重複核准、權限與交易回滾，不修改既有業務資料。
+
+## 交換申請留言
+
+完成 017 後執行：
+
+```bash
+docker compose exec -T db psql -U yuto -d yuto_aikatsu -v ON_ERROR_STOP=1 -f /database/migrations/018_exchange_messages.sql
+```
+
+新增 initiator_message／recipient_message（各最多 1,000 字元、預設空字串），保留所有既有資料。
+發起申請、回覆選卡時可附留言，對方、當事人及管理員可在列表與詳情查看。
+留言不影響卡片篩選，不依對方貼文的想求限制選卡。

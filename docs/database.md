@@ -265,6 +265,7 @@ MEMBERS ←SHIP_TO─ SHIPMENTS ──CONTAINS──> SHIPMENT_ITEMS → CARD_IN
 
 已實作於 migration 017。另有 submission_key／request_hash 供冪等送出，
 updated_at、source_post_id（刪貼文時 Set Null）及 source_post_title 歷史快照。
+Migration 018 新增 initiator_message／recipient_message，各 varchar(1000) NOT NULL DEFAULT 空字串。
 回覆與確認各 48 小時，Pending_Admin 不自動逾期。
 
 | Column | Meaning | Type | Key / Constraint |

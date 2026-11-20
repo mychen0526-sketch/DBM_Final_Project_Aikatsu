@@ -309,3 +309,12 @@ node backend/scripts/smoke-exchange-requests.mjs
 成功訊息使用 API 回傳的申請 ID，列表重設為「我發起的／全部狀態／第一頁」，
 並高亮、定位新申請，避免先前的歷史／收到的申請篩選將新紀錄藏起來。
 交換窗口未開放或截止時，選卡視窗會顯示原因並保持送出停用，不顯示成功訊息。
+
+### 選卡留言
+
+先套用 migration 018。ExchangeRequestComposer 在選卡下方提供選填留言與確認預覽，
+發起申請寫入 initiator_message；接受人選卡時先顯示發起人留言，回覆寫入 recipient_message。
+列表、詳情及管理員審核顯示雙方留言；文字以 React 純文字渲染，保留換行，不解析 HTML。
+重新協商保留接受人上次留言並標示，下一次回覆更新該欄。初始發起留言不被對方改寫。
+API 驗證選填字串與 1,000 字元上限，留言與選卡在同一 Transaction 寫入。
+`smoke-exchange-requests.mjs` 覆蓋留言儲存、重讀、長度、型別、權限、冪等與協商後保留。

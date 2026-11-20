@@ -691,6 +691,9 @@ ID 為 bigint 十進位字串，實體卡使用 `/api/me/cards` 的 `I001` 格�
 選卡 API 回傳 `{ cards, empty_message? }`；沒有可選卡片時說明是交換期間未開放／截止、已列入出貨，或沒有可用原始卡。
 列表每頁 20 筆，依建立時間／ID 新到舊排序；回應 `{ requests, has_more }`。
 詳情回應 `{ request }`；完整型別見 `shared/src/exchange-request.ts`。
+申請包含 initiator_message、recipient_message；僅當事人與管理員可讀。回覆者在選卡前可看到發起人留言。
+重新協商保留上次回覆留言，下一次成功回覆時更新 recipient_message，發起人留言不被覆寫。
+留言與本次選卡／申請狀態在同一交易寫入，失敗不留下部分留言或部分鎖卡。
 
 ### `POST /api/exchange-requests`
 
@@ -699,11 +702,14 @@ ID 為 bigint 十進位字串，實體卡使用 `/api/me/cards` 的 `I001` 格�
   "recipient_id": "3",
   "card_ids": ["I001", "I002"],
   "submission_key": "84362416-01b0-4df7-87a5-d399491d56cd",
-  "source_post_id": "1"
+  "source_post_id": "1",
+  "message": "希望交換你的鞋子，也可以討論其他搭配。"
 }
 ```
 
 source_post_id 可省略；帶入時貼文作者須為接受人，保存標題快照，貼文刪除不刪申請。
+message 為選填字串，最多 1,000 字元，trim 後儲存；省略或全空白時為空字串，超長或非字串回傳 400。
+非空留言納入 submission_key 的內容比對，不允許同一識別碼改寫留言。
 卡片限 1–100 張，不得重複。驗證會員、卡片、期間、出貨後，鎖卡與寫入申請在同一 Transaction。
 成功回傳 201 `{ request, already_created: false }`。同一會員／submission_key 的相同內容重試回傳 200，
 不重複建單；不同內容回傳 409。初始為 Pending_Recipient，發起人的卡片變為 Locked。
@@ -712,7 +718,7 @@ source_post_id 可省略；帶入時貼文作者須為接受人，保存標題�
 
 | 路徑尾碼 | 執行人／允許狀態 | Body 與結果 |
 |---|---|---|
-| `/:id/reply` | 接受人；Pending_Recipient / Renegotiating | `{ card_ids: ["I003"] }`，驗證並鎖定接受人的卡，轉 Pending_Initiator |
+| `/:id/reply` | 接受人；Pending_Recipient / Renegotiating | `{ card_ids: ["I003"], message?: "留言" }`，留言限制同上；驗證並鎖定接受人的卡，儲存回覆留言後轉 Pending_Initiator |
 | `/:id/confirm` | 發起人；Pending_Initiator | `{}`，再次驗證雙方卡片，轉 Pending_Admin |
 | `/:id/renegotiate` | 發起人；Pending_Initiator | `{}`，解鎖並移除接受人本次選卡，保留發起人鎖卡，轉 Renegotiating |
 | `/:id/reject` | 接受人；Pending_Recipient / Renegotiating | `{ reason: "原因" }`，轉 Rejected，雙方解鎖 |
