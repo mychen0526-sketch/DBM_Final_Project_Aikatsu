@@ -165,9 +165,7 @@ export function MyOrdersPage() {
                 <article key={`${member?.id}:${app.id}`} className="order-card" data-application-id={app.id}>
                   <div className="order-card-head">
                     <div>
-                      <strong>
-                        {app.id} · {app.batch_name}
-                      </strong>
+                      <strong>{app.batch_name}</strong>
                       <small>
                         {app.draw_count} 抽 · 應付 {money(app.amount)} · 已匯合計{' '}
                         {money(app.actual_amount)}
@@ -226,13 +224,11 @@ export function MyOrdersPage() {
                   <article key={order.id} className="order-card">
                     <div className="order-card-head">
                       <div>
-                        <strong>
-                          {order.id} · {order.batch_name}
-                        </strong>
+                        <strong>{order.batch_name}</strong>
                         <small>
                           {order.draw_count} 抽 · {money(order.total_price)}
                           {order.source_application_id
-                            ? ` · 來源申請 ${order.source_application_id}`
+                            ? ' · 來自代抽申請'
                             : ' · 管理員建立'}
                           <br />
                           成立時間 {formatDate(order.created_at)}
@@ -262,9 +258,7 @@ export function MyOrdersPage() {
                           .filter((r) => r.published)
                           .map((result) => (
                             <div key={result.id} className="result-block">
-                              <small>
-                                {result.id} · 抽卡日 {result.drawn_at}
-                              </small>
+                              <small>抽卡日 {result.drawn_at}</small>
                               <div className="result-items">
                                 {result.items.map((item) => (
                                   <span
@@ -303,9 +297,7 @@ export function MyOrdersPage() {
                 <article key={order.id} className="order-card">
                   <div className="order-card-head">
                     <div>
-                      <strong>
-                        {order.id} · {order.batch_name}
-                      </strong>
+                      <strong>{order.batch_name}</strong>
                       <small>
                         {order.draw_count} 抽 · {money(order.total_price)} · 成立{' '}
                         {formatDate(order.created_at)}
@@ -337,9 +329,7 @@ export function MyOrdersPage() {
                         .filter((r) => r.published)
                         .map((result) => (
                           <div key={result.id} className="result-block">
-                            <small>
-                              {result.id} · 抽卡日 {result.drawn_at}
-                            </small>
+                            <small>抽卡日 {result.drawn_at}</small>
                             <div className="result-items">
                               {result.items.map((item) => (
                                 <span

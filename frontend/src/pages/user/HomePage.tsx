@@ -135,10 +135,10 @@ export function HomePage() {
                 {summary.recentOrders.map(order => (
                   <article className="home-order" key={order.id} data-order-id={order.id}>
                     <div className="home-item-head">
-                      <strong>{order.id} · {order.batch_name}</strong>
+                      <strong>{order.batch_name}</strong>
                       <StatusBadge status={order.status} label={ORDER_STATUS_LABEL[order.status]} tone={order.status === 'Completed' ? 'ok' : 'wait'} />
                     </div>
-                    <progress aria-label={`${order.id} 抽卡進度`} max={Math.max(1, order.draw_count)} value={Math.min(order.drawn_count, order.draw_count)} />
+                    <progress aria-label={`${order.batch_name} 抽卡進度`} max={Math.max(1, order.draw_count)} value={Math.min(order.drawn_count, order.draw_count)} />
                     <p className="note">已發布 {order.drawn_count} / {order.draw_count} 抽 · NT$ {order.total_price.toLocaleString('zh-TW')}</p>
                   </article>
                 ))}

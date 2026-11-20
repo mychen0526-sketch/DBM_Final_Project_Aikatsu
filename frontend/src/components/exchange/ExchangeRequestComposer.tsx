@@ -46,17 +46,17 @@ export function ExchangeRequestComposer({recipient,request,postId,onClose,onSave
    {cards.length===0&&!error&&<div className="empty">{emptyMessage}</div>}
    <div className="checklist">{cards.map(card=><label className="check" key={card.id}>
     <input type="checkbox" checked={selected.includes(card.id)} disabled={busy||(!selected.includes(card.id)&&selected.length>=100)}
-     onChange={()=>setSelected(prev=>prev.includes(card.id)?prev.filter(id=>id!==card.id):[...prev,card.id])} aria-label={`選擇 ${card.id}`}/>
+     onChange={()=>setSelected(prev=>prev.includes(card.id)?prev.filter(id=>id!==card.id):[...prev,card.id])} aria-label={`選擇 ${card.name}`}/>
     {card.image_url&&<img className="exchange-choice-image" src={card.image_url} alt="" loading="lazy"/>}
-    <span><strong>{card.name}</strong><small>{card.id} · {card.batch_name}</small></span>
+    <span><strong>{card.name}</strong><small>{card.batch_name}</small></span>
    </label>)}</div>
-   <p className="note">已選 {selected.length} 張，每張實體卡有獨立編號。</p>
+   <p className="note">已選 {selected.length} 張。</p>
    <label className="exchange-message-field">給對方的留言（選填）
     <textarea className="field" rows={4} aria-label="給對方的留言（選填）" maxLength={1000} value={message} disabled={busy} aria-describedby="exchange-message-hint"
      placeholder="例如：希望用這幾張換你的上衣，也可以討論其他搭配。" onChange={event=>setMessage(event.target.value)}/>
     <small id="exchange-message-hint">送出後對方可在申請中查看，選卡時作為參考。{message.length}／1,000</small>
    </label>
-  </>:<><div className="exchange-confirm-cards">{chosen.map(card=><p key={card.id}><b>{card.name}</b><small>{card.id} · {card.batch_name}</small></p>)}</div>
+  </>:<><div className="exchange-confirm-cards">{chosen.map(card=><p key={card.id}><b>{card.name}</b><small>{card.batch_name}</small></p>)}</div>
    <section className="exchange-message"><h3>給對方的留言</h3><p>{message.trim()||'未填寫留言'}</p></section></>}
   {error&&<div role="alert" className="exchange-error">{error}<button type="button" className="btn soft" disabled={busy} onClick={()=>setVersion(n=>n+1)}>重新載入卡片</button></div>}
   <div className="actions"><button type="button" className="btn outline" disabled={busy} onClick={step===2?()=>setStep(1):onClose}>{step===2?'上一步':'取消'}</button>

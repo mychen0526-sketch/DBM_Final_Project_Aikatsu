@@ -20,7 +20,6 @@ interface CollectionCardProps {
 }
 
 export function CollectionCard({
-  id,
   name,
   imageUrl,
   cardCode,
@@ -61,8 +60,7 @@ export function CollectionCard({
       <strong>{name}</strong>
       <small>{cardCode ? `官方卡號 ${cardCode}` : '官方卡號尚未設定'}</small>
       <small>
-        實體編號 {id}
-        {' · '}{seriesText}
+        {seriesText}
         {attribute ? ` · ${ATTRIBUTE_META[attribute].labelEn}` : ''}
         {brand ? ` · ${brand}` : ''}
       </small>

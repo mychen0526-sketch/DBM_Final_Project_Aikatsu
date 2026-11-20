@@ -200,7 +200,6 @@ export function OrderApplyPage() {
 
       {step === 3 && receipt && <div className="order-panel order-success" role="status">
         <h3>③ 申請已送出，等待審核</h3>
-        <p>申請編號：<strong>{receipt.id}</strong></p>
         <dl className="order-dl">
           <dt>代抽批次</dt><dd>{receipt.batch_name}</dd>
           <dt>申請抽數</dt><dd>{receipt.draw_count} 抽</dd>
