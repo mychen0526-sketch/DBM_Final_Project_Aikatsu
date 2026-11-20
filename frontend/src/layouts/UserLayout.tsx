@@ -31,7 +31,7 @@ const TITLE_MAP: Record<string, { title: string; subtitle: string }> = {
   },
   '/cards': {
     title: '我的卡片',
-    subtitle: '實體卡片收藏、交換狀態與同款數量',
+    subtitle: '持有卡片、交換狀態與同款數量',
   },
   '/catalog': {
     title: '卡面圖鑑',

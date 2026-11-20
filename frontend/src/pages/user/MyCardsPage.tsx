@@ -140,7 +140,7 @@ export function MyCardsPage() {
     <section className="page-shell">
       <div className="sectiontop">
         <div>
-          <h2>我的卡片收藏</h2>
+          <h2>我的卡片</h2>
           <p>依彈數、屬性、品牌、角色、稀有度、部位與交換狀態查詢持有卡片。</p>
         </div>
         <Link className="btn soft" to="/exchange">
