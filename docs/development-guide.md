@@ -147,6 +147,14 @@ node backend/scripts/smoke-admin-members.mjs
 node backend/scripts/smoke-shipping.mjs
 ```
 
+一次跑完已實作 API 的情境（需後端與資料庫已啟動，不會清空既有會員或訂單）：
+
+```bash
+npm run test:api
+```
+
+涵蓋登入、註冊審核、會員、系列、圖鑑校正、系統設定、批次、代抽申請與審核、匯款補正、手動建單、抽卡、出貨、交換貼文與交換申請。各腳本只清除自己建立的暫存資料；系統設定若有改動會在該腳本結束前還原。
+
 實作參考：[OWASP Session Management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)。
 
 ## HTML 原型
@@ -187,7 +195,7 @@ node backend/scripts/smoke-shipping.mjs
 前端每份申請使用 UUID；連線結果不明時保留相同資料及 UUID 重試，並提供「我的訂單」查核入口。
 `/orders` 的申請與正式訂單列表讀真實 API，支援載入、錯誤重試及空列表，並顯示已發布的抽卡結果。
 管理員於 `/admin/approvals` 核准、拒絕或請會員補正 Pending 申請；拒絕與補正皆需填原因。
-核准須付款回報金額符合應付金額、會員有效、批次未取消；訂購期間已截止仍可處理之前送出的申請。
+回報合計與應付不同時仍可核准，訂單金額用申請時的單價快照；會員須有效、批次不可已取消。訂購期間已截止仍可處理之前送出的申請。
 審核攜帶當時看到的付款編號；付款更新或已被其他管理員審核時回傳 409，應重新整理確認。
 申請列鎖與來源申請 Unique 約束避免重複建單；更新審核狀態與建立訂單在同一交易，失敗一起回滾。
 正式訂單顯示在 `/admin/orders` 和會員自己的 `/orders`，金額採申請時的單價快照。
