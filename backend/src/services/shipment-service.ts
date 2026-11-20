@@ -10,7 +10,11 @@ import {
 
 export class ShipmentValidationError extends Error {}
 export class ShipmentNotFoundError extends Error {}
-export class ShipmentConflictError extends Error {}
+export class ShipmentConflictError extends Error {
+  constructor(message: string, public readonly code = 'CONFLICT') {
+    super(message)
+  }
+}
 
 export async function getAvailableShipmentCards(env: DbEnv, memberId: string) {
   const parsedMemberId = parseDatabaseId(memberId, 'M')
@@ -33,11 +37,11 @@ export async function createAdminShipment(
     throw new ShipmentValidationError('會員編號無效')
   }
   if (
-    !Number.isInteger(input?.international_shipping_fee) ||
-    input.international_shipping_fee < 0 ||
-    input.international_shipping_fee > MAX_SHIPPING_FEE
+    !Number.isInteger(input.expected_fee_per_card) ||
+    input.expected_fee_per_card < 0 ||
+    input.expected_fee_per_card > MAX_SHIPPING_FEE
   ) {
-    throw new ShipmentValidationError('國際運費必須為非負整數')
+    throw new ShipmentValidationError('請提供試算使用的每張費率')
   }
   if (!Array.isArray(input.card_instance_ids) || input.card_instance_ids.length === 0) {
     throw new ShipmentValidationError('請至少選擇一張卡片')
@@ -52,7 +56,7 @@ export async function createAdminShipment(
     memberId,
     createdByAdminId,
     cardIds as number[],
-    input.international_shipping_fee,
+    input.expected_fee_per_card,
   )
   if (result.kind === 'member_unavailable') {
     throw new ShipmentConflictError('收件會員不存在、未通過審核或帳號未啟用')
@@ -62,6 +66,12 @@ export async function createAdminShipment(
   }
   if (result.kind === 'card_already_assigned') {
     throw new ShipmentConflictError('至少一張卡片已在其他有效出貨單中')
+  }
+  if (result.kind === 'fee_changed') {
+    throw new ShipmentConflictError('每張運費已變更，請重新確認金額', 'SHIPPING_FEE_CHANGED')
+  }
+  if (result.kind === 'fee_overflow') {
+    throw new ShipmentValidationError('國際運費總額超出可處理範圍')
   }
   return { id: `S${String(result.shipment_id).padStart(3, '0')}` }
 }

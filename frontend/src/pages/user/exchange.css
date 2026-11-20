@@ -333,3 +333,55 @@
     padding: 17px;
   }
 }
+
+.exchange-post-editor { display: grid; gap: 14px; }
+.exchange-post-editor > label, .exchange-item-row label { display: grid; gap: 6px; min-width: 0; }
+.exchange-post-editor .field { width: 100%; min-width: 0; box-sizing: border-box; }
+.exchange-item-fieldset { border: 1px solid var(--border); border-radius: 12px; padding: 12px; min-width: 0; }
+.exchange-item-fieldset legend { font-weight: 700; padding: 0 6px; }
+.exchange-item-row { display: grid; grid-template-columns: minmax(0, 1fr) 85px auto; align-items: end; gap: 8px; margin-bottom: 12px; }
+.exchange-description { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.7; }
+.post h3, .cardsline .mini { overflow-wrap: anywhere; }
+.exchange-post-actions, .exchange-pagination { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.exchange-pagination { justify-content: center; margin-top: 20px; }
+.exchange-error { color: #a52c48; padding: 12px; background: #fff4f6; border-radius: 10px; }
+@media (max-width: 560px) {
+  .exchange-item-row { grid-template-columns: minmax(0, 1fr) 80px; }
+  .exchange-item-row > label:first-child { grid-column: 1 / -1; }
+  .exchange-item-row > button { justify-self: end; }
+  .exchange-toolbar > label { flex-basis: 100%; }
+}
+
+/* Keep the exchange feed aligned with the original pastel post layout. */
+.exchange-page .post-author { flex: 1; min-width: 0; }
+.exchange-page .post-author strong { overflow-wrap: anywhere; }
+.exchange-page .post-head .avatar { flex-shrink: 0; }
+.exchange-page .post-foot { flex-wrap: wrap; gap: 9px; }
+.exchange-page .post-foot > small { flex: 1; min-width: 120px; font-size: 12px; }
+.exchange-page .post-foot .exchange-post-actions { width: 100%; justify-content: flex-end; }
+.exchange-page .mini .exchange-card-label { font-size: 12px; line-height: 1.6; }
+.exchange-page .mini .exchange-card-icon { font-size: 19px; flex-shrink: 0; }
+.exchange-page .exchange-mine-filter { display: inline-flex; align-items: center; gap: 7px; padding: 10px 13px; border: 1px solid var(--border); border-radius: 12px; background: #fff; color: var(--muted); font-size: 13px; font-weight: 700; }
+.exchange-page .exchange-mine-filter input { accent-color: var(--pink); }
+.exchange-page .exchange-empty-collection { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.exchange-page .exchange-error { border: 1px solid var(--border); background: var(--pale); color: var(--ink); }
+.exchange-page .exchange-error .btn { margin-left: 8px; }
+.exchange-item-hint { margin: 0 0 12px; font-size: 12px; line-height: 1.7; }
+.exchange-post-editor > label, .exchange-item-row label { font-size: 13px; font-weight: 700; }
+.exchange-post-editor .field { font-weight: 400; }
+.exchange-post-editor .actions { padding-top: 14px; border-top: 1px dashed var(--border); margin-top: 4px; }
+.exchange-page .btn:disabled { cursor: not-allowed; opacity: .55; transform: none; }
+@media (max-width: 560px) {
+  .exchange-page .exchange-stat { padding: 13px 10px; }
+  .exchange-page .exchange-stat strong { font-size: 22px; }
+  .exchange-page .sectiontop { align-items: flex-start; flex-wrap: wrap; }
+  .exchange-page .post { padding: 16px; }
+}
+.exchange-page .field:focus-visible,
+.exchange-page .btn:focus-visible,
+.exchange-post-editor .field:focus-visible,
+.exchange-post-editor .btn:focus-visible,
+.exchange-post-editor .close:focus-visible {
+  outline: 2px solid var(--pink);
+  outline-offset: 3px;
+}

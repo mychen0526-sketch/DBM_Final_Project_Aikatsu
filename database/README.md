@@ -181,10 +181,61 @@ docker compose exec -T db psql -U yuto -d yuto_aikatsu -v ON_ERROR_STOP=1 -f /da
 008 和 009 會升級既有資料表，保留訂單、出貨紀錄及實體卡編號，並回填未發布草稿的卡面與張數。
 
 管理員在 `/admin/shipping` 可選取已發布且尚未分配出貨的卡片，會員可從 `/shipments` 查看自己的紀錄。
-013 初始費率為每張 NT$ 5。管理員可在「系統設定」儲存共用費率，既有出貨單繼續顯示建立時的實際運費。
+013 初始費率為每張 NT$ 5。管理員可在「系統設定」儲存共用費率，建立出貨單時會依費率與卡片張數自動計算。既有出貨單繼續顯示建立時的實際運費。
 014 為 `card_catalog.attribute`（cute/cool/sexy/pop）。
 015 為 `card_catalog.brand`（NOT NULL；沒有官方品牌寫「無品牌」）。套用後請重跑
 `npm run catalog:import`（與需要時 `npm run seed:classic-series`）回填屬性、品牌與初代佔位彈。
 初代佔位：`npm run catalog:build-classic` 後 `npm run seed:classic-series`
 （2012 第1彈／2014シリーズ第1彈／2016シリーズ第1彈）。
 啟動本機 API 後，可執行 `npm run smoke:shipping --workspace=backend` 驗證統計、發布、出貨流程與會員紀錄權限。
+
+## 交換貼文初始化
+
+在完成 001–015 後執行：
+
+```bash
+docker compose exec -T db psql -U yuto -d yuto_aikatsu -v ON_ERROR_STOP=1 -f /database/migrations/016_exchange_posts.sql
+```
+
+建立 `exchange_posts`、`exchange_post_items`，不清空既有資料，也不建立示範貼文。
+會員登入後可在 `/exchange` 刊登、搜尋、查看、修改及刪除自己的貼文。
+貼文明細引用圖鑑款式，僅表達意願；想出從原始持有且可交換的卡片選擇，數量不得超過持有量；刊登不鎖卡，正式交換流程另行實作。
+登入 API 啟動後可執行 `node backend/scripts/smoke-exchange-posts.mjs` 驗證；使用臨時會員並自動清除。
+
+交換貼文 migration 已由 `012_exchange_posts.sql` 改編為 `016_exchange_posts.sql`，避免與出貨編號重複。
+若本機曾跑過舊檔，仍可執行新版 016；使用 IF NOT EXISTS，會保留既有貼文與明細。
+
+## 正式交換申請初始化
+
+完成 001–016 後執行（不清空任何既有資料）：
+
+```bash
+docker compose exec -T db psql -U yuto -d yuto_aikatsu -v ON_ERROR_STOP=1 -f /database/migrations/017_exchange_requests.sql
+```
+
+建立 exchange_requests／exchange_request_items。會員在 `/exchange/requests` 搜尋會員發起，
+或從交換貼文按「發起交換」。接受人回覆後，由發起人確認，再到 `/admin/approvals` 核准。
+若沒有可選卡片，請確認卡片為原始抽得、未鎖定、未列入有效出貨，並且批次交換期間目前開放。
+不要為測試重跑 seed／重置資料庫；可由管理員在批次管理設定測試用交換期間。
+
+後端設定了每 5 分鐘 Cron 清理逾期；本機存取交換 API 也會清理逾期申請。
+會員回覆／確認期限為 48 小時，已送管理員審核不會因管理員延遲逾期。
+
+```bash
+node backend/scripts/smoke-exchange-requests.mjs
+```
+
+整合測試會建立並清除臨時會員、批次、訂單與卡片；涵蓋完整流程、鎖卡解鎖、出貨競爭、
+期限、重新協商、重複送出、重複核准、權限與交易回滾，不修改既有業務資料。
+
+## 交換申請留言
+
+完成 017 後執行：
+
+```bash
+docker compose exec -T db psql -U yuto -d yuto_aikatsu -v ON_ERROR_STOP=1 -f /database/migrations/018_exchange_messages.sql
+```
+
+新增 initiator_message／recipient_message（各最多 1,000 字元、預設空字串），保留所有既有資料。
+發起申請、回覆選卡時可附留言，對方、當事人及管理員可在列表與詳情查看。
+留言不影響卡片篩選，不依對方貼文的想求限制選卡。
