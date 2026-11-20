@@ -39,6 +39,7 @@ export interface AdminAvailableCard {
   member_id: string
   name: string
   rarity: string
+  image_url: string | null
   series_number: number
   batch_id: string
   order_id: string

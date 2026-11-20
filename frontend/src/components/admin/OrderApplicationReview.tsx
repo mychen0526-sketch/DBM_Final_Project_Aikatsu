@@ -57,7 +57,7 @@ export function OrderApplicationReview() {
         <option value="">全部狀態</option>
         {Object.entries(ORDER_APPLICATION_STATUS_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
       </select>
-      <button type="button" onClick={() => { setReviewError(''); void load() }} disabled={loading || busy}>重新整理申請</button>
+      <button type="button" className="adm-button alt" onClick={() => { setReviewError(''); void load() }} disabled={loading || busy}>重新整理申請</button>
       <Link className="adm-link-btn" to="/admin/orders">查看正式訂單 →</Link>
     </div>
     {message && <p role="status">{message}</p>}
@@ -79,9 +79,9 @@ export function OrderApplicationReview() {
             <td><span className={`adm-badge ${app.status === 'Approved' ? 'ok' : app.status === 'Rejected' ? 'fail' : 'wait'}`}>{ORDER_APPLICATION_STATUS_LABEL[app.status]}</span>
               {app.rejection_reason && <small className="small">原因：{app.rejection_reason}</small>}</td>
             <td>{app.status === 'Pending' ? <div className="adm-actions">
-              <button type="button" disabled={busy || app.actual_amount !== app.amount || !memberAvailable} onClick={() => open(app, 'approve')}>付款確認、成立訂單</button>
-              <button type="button" className="secondary" disabled={busy} onClick={() => open(app, 'request-revision')}>請會員補正</button>
-              <button type="button" className="secondary" disabled={busy} onClick={() => open(app, 'reject')}>拒絕</button>
+              <button type="button" className="adm-button alt" disabled={busy || app.actual_amount !== app.amount || !memberAvailable} onClick={() => open(app, 'approve')}>付款確認、成立訂單</button>
+              <button type="button" className="adm-button alt" disabled={busy} onClick={() => open(app, 'request-revision')}>請會員補正</button>
+              <button type="button" className="adm-button alt" disabled={busy} onClick={() => open(app, 'reject')}>拒絕</button>
             </div> : <span>{app.status === 'Revision_Required' ? '等待會員補正' : '已審核'}</span>}</td>
           </tr>
         })}
@@ -101,7 +101,7 @@ export function OrderApplicationReview() {
               value={reason} onChange={e => setReason(e.target.value)} /></label>}
         {reviewError && <p role="alert">{reviewError}</p>}
         <div className="adm-actions" style={{ marginTop: 18 }}>
-          <button type="button" className="secondary" disabled={busy} onClick={() => setDialog(null)}>取消</button>
+          <button type="button" className="adm-button alt" disabled={busy} onClick={() => setDialog(null)}>取消</button>
           <button type="submit" className="adm-button" disabled={busy || (dialog.action !== 'approve' && !reason.trim())}>
             {busy ? '處理中…' : dialog.action === 'approve' ? '確認核准並建立訂單' : dialog.action === 'request-revision' ? '確認請會員補正' : '確認拒絕申請'}
           </button>

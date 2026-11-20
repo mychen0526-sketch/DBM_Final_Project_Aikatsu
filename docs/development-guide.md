@@ -230,7 +230,7 @@ node backend/scripts/smoke-shipping.mjs
 管理員可從訂單管理的「登錄／查看結果」進入 `/admin/draw-results?order=O001`。
 正式訂單欄位可直接打字搜尋訂單編號、會員暱稱與批次名稱，也可點箭頭查看全部訂單。
 支援 O032、O32、32 等編號輸入、大小寫與全形字元；上下鍵＋Enter 選取，Esc 或離開欄位可回到原訂單。
-搜尋時保留尚未儲存的卡面清單，未確認訂單時暫停登錄；選定不同訂單後才清空清單與 CSV，依新訂單系列與剩餘抽數重新填寫。
+搜尋時保留尚未儲存的卡面清單，未確認訂單時暫停登錄；選定不同訂單後才清空清單，依新訂單系列與剩餘抽數重新填寫。
 卡面只能選訂單系列，數量不能超過剩餘抽數，單次最多 1,000 張。
 卡面使用同一個可輸入的下拉欄位：輸入卡號、角色或服裝可篩選；點右側箭頭可展開目前系列的全部卡面。
 支援官方卡號（E1-01_PR、E1-01PR、唯一的 E1-01），不分大小寫並接受全形字元；C 開頭內部編號不再作為選單輸入。
@@ -245,13 +245,7 @@ Enter 選取後移到張數，不會儲存草稿；Escape 收合選單，切換�
 出貨管理和會員出貨紀錄使用 migration 012，共用每張費率使用 migration 013。
 照片 R2 上傳待串接。
 
-CSV 第一行固定 `order_id,card_code,quantity`，卡面填完整官方卡號（例如 E1-01_PR），最多 64 KiB。
-一次套用目前選取的單一訂單，依該系列圖鑑將官方卡號解析為內部關聯，完整檢查每行後才替換清單；相同卡面自動合併。
-卡號接受大小寫、全形與省略底線的差異；不接受僅有 E1-01 的省略卡號、其他系列、未設定或有歧義的卡號，也不接受舊的 catalog_id 欄位格式。
-套用不寫 DB，儲存仍走同一草稿 API；會員訂單與管理員草稿／發布結果皆附上官方卡號。
-資料庫主鍵、既有關聯與實體編號 I001 等均保留，不需要 migration 或重新匯入卡片。
-
-測試：`node backend/scripts/smoke-draw-results.mjs`；CSV 單元測試：`node --test backend/scripts/draw-result-csv.test.mjs`。
+測試：`node backend/scripts/smoke-draw-results.mjs`。
 整合測試自建並清除專用會員、訂單、卡面及結果，不改既有會員的結果。
 
 ## 會員首頁摘要（組員 A）
@@ -278,9 +272,10 @@ Vite 透過 alias 指向 `shared/src`；若異常可重啟 `dev:frontend`。
 套用 `database/migrations/016_exchange_posts.sql` 後，開啟 `/exchange`。
 資料型別在 `shared/src/exchange-post.ts`，前端 API 入口在 `services/api/exchange-posts.ts`。
 新會員初始沒有自己的貼文，但可瀏覽其他有效會員刊登的公開貼文。
-刊登與編輯的想出僅可從自己的原始持有且 Available 卡片選擇，數量不超過可提供張數；想求從圖鑑選擇。
-兩側各 1–20 種、數量 1–999，同側不可重複卡面。後端再次核對持有量，前端不能繞過。
+刊登與編輯的想出、想求都可以不選。有選想出時，僅可從自己的原始持有且 Available 卡片選擇，數量不超過可提供張數；想求從圖鑑選擇。
+兩側各 0–20 種、數量 1–999，同側不可重複卡面。後端再次核對持有量，前端不能繞過。
 後端依 session 驗證作者，主表與明細在同一 Transaction 寫入；不鎖實體卡。
+貼文留言在 `exchange_post_comments`（migration 021）。詳情視窗可新增留言；留言者與貼文作者可刪除。
 
 ```bash
 node backend/scripts/smoke-exchange-posts.mjs

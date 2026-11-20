@@ -12,6 +12,7 @@ import { AdminSettingsPage } from '../pages/admin/AdminSettingsPage'
 import { AdminShippingPage } from '../pages/admin/AdminShippingPage'
 import { CatalogPage } from '../pages/user/CatalogPage'
 import { ExchangePage } from '../pages/user/ExchangePage'
+import { ExchangePostPage } from '../pages/user/ExchangePostPage'
 import { ExchangeRequestsPage } from '../pages/user/ExchangeRequestsPage'
 import { HelpPage } from '../pages/user/HelpPage'
 import { HomePage } from '../pages/user/HomePage'
@@ -39,6 +40,7 @@ export function App() {
         <Route path="cards" element={<MyCardsPage />} />
         <Route path="exchange" element={<ExchangePage />} />
         <Route path="exchange/requests" element={<ExchangeRequestsPage />} />
+        <Route path="exchange/:postId" element={<ExchangePostPage />} />
         <Route path="shipments" element={<ShipmentsPage />} />
         <Route path="help" element={<HelpPage />} />
         <Route path="theme-preview" element={<Navigate to="/settings" replace />} />

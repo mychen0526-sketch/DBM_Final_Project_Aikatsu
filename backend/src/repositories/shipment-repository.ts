@@ -52,6 +52,7 @@ export async function listAvailableShipmentCards(
         c.character_name,
         c.outfit_name,
         c.rarity,
+        c.image_url,
         s.series_no,
         b.batch_id,
         o.order_id
@@ -82,6 +83,7 @@ export async function listAvailableShipmentCards(
       character_name: string
       outfit_name: string
       rarity: string
+      image_url: string | null
       series_no: string
       batch_id: number | string
       order_id: number | string
@@ -90,6 +92,7 @@ export async function listAvailableShipmentCards(
       member_id: String(row.current_owner_id),
       name: `${row.character_name}・${row.outfit_name}`,
       rarity: row.rarity,
+      image_url: row.image_url,
       series_number: Number(row.series_no),
       batch_id: formatId('B', row.batch_id),
       order_id: formatId('O', row.order_id),

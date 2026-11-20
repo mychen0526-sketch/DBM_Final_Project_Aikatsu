@@ -44,13 +44,14 @@ try {
  }
 
  const snapshot=await sql`SELECT instance_id::text,current_owner_id::text,original_owner_id::text,exchange_status FROM card_instances ORDER BY instance_id`
- const input={title:tag,description:'想交換喜歡的款式',offer:[{catalog_id:ids[0],quantity:2}],want:[{catalog_id:ids[1],quantity:1}]}
+ const input={title:tag,description:'想交換喜歡的款式',contact_mode:'request',offer:[{catalog_id:ids[0],quantity:2}],want:[{catalog_id:ids[1],quantity:1}]}
  assert.equal((await request(api)).status,401)
  assert.equal((await request(api,{method:'POST',body:input,headers:{'X-Demo-Role':'admin'}})).status,401)
  const created=await request(api,{method:'POST',cookie:cookies[0],body:{...input,member_id:members[1]}})
  assert.equal(created.status,201,JSON.stringify(created.body))
  const post=created.body.data.post
  assert.equal(post.member_id,members[0]);assert.equal(post.offer[0].quantity,2)
+ assert.equal(post.contact_mode,'request');assert.equal(post.contact_url,null)
  assert.equal(post.offer[0].card.catalog_id,ids[0])
  const stats=(await request(`${api}/stats`,{cookie:cookies[0]})).body.data
  assert.equal(stats.my_posts,1)
@@ -72,7 +73,7 @@ try {
   assert.equal((await request(path,{method:'PATCH',cookie,body:input})).status,403)
   assert.equal((await request(path,{method:'DELETE',cookie})).status,403)
  }
- for(const invalid of [{...input,title:'  '},{...input,offer:[]},{...input,want:[{catalog_id:ids[1],quantity:0}]},
+ for(const invalid of [{...input,title:'  '},{...input,want:[{catalog_id:ids[1],quantity:0}]},
   {...input,offer:[{catalog_id:ids[0],quantity:1.5}]},{...input,offer:[...input.offer,...input.offer]},
   {...input,offer:[{catalog_id:'C../../1',quantity:1}]},{...input,offer:Array.from({length:21},()=>input.offer[0])}]) {
   assert.equal((await request(api,{method:'POST',cookie:cookies[0],body:invalid})).status,400)
@@ -85,13 +86,32 @@ try {
  assert.equal(after[0].n,before[0].n)
  const preserved=(await request(path,{cookie:cookies[0]})).body.data.post
  assert.equal(preserved.title,input.title);assert.equal(preserved.offer[0].quantity,2)
- const updated=await request(path,{method:'PATCH',cookie:cookies[0],body:{...input,title:`${tag}_edited`,offer:[{catalog_id:ids[2],quantity:3}],want:[{catalog_id:ids[0],quantity:5}]}})
+ const updated=await request(path,{method:'PATCH',cookie:cookies[0],body:{...input,title:`${tag}_edited`,contact_mode:'link',contact_url:'facebook.com/yuto.test/card',offer:[{catalog_id:ids[2],quantity:3}],want:[{catalog_id:ids[0],quantity:5}]}})
  assert.equal(updated.status,200);assert.equal(updated.body.data.post.offer[0].catalog_id,ids[2]);assert.equal(updated.body.data.post.offer[0].quantity,3)
+ assert.equal(updated.body.data.post.contact_mode,'link');assert.equal(updated.body.data.post.contact_url,'https://facebook.com/yuto.test/card')
+ assert.equal((await sql`SELECT contact_url FROM members WHERE member_id=${members[0]}`)[0].contact_url,'https://facebook.com/yuto.test/card')
+ assert.equal((await request(api,{method:'POST',cookie:cookies[0],body:{...input,contact_mode:'link',contact_url:'javascript:alert(1)'}})).status,400)
  for(let i=0;i<3;i++) assert.equal((await request(api,{method:'POST',cookie:cookies[0],body:{...input,title:`${tag}_${i}`}})).status,201)
  const first=await request(`${api}?mine=true&limit=2`,{cookie:cookies[0]})
  const second=await request(`${api}?mine=true&limit=2&offset=2`,{cookie:cookies[0]})
  assert.equal(first.body.data.has_more,true);assert.equal(second.body.data.has_more,false)
  assert.equal(new Set([...first.body.data.posts,...second.body.data.posts].map(p=>p.id)).size,4)
+ const textOnly=await request(api,{method:'POST',cookie:cookies[1],body:{...input,title:`${tag}_text`,description:'只寫條件',offer:[],want:[]}})
+ assert.equal(textOnly.status,201,JSON.stringify(textOnly.body))
+ assert.deepEqual(textOnly.body.data.post.offer,[])
+ assert.deepEqual(textOnly.body.data.post.want,[])
+ const commented=await request(`${path}/comments`,{method:'POST',cookie:cookies[1],body:{body:'  想換小莓  '}})
+ assert.equal(commented.status,201,JSON.stringify(commented.body))
+ assert.equal(commented.body.data.comment.body,'想換小莓')
+ assert.equal(commented.body.data.comment.member_id,members[1])
+ const thread=await request(`${path}/comments`,{cookie:cookies[0]})
+ assert.equal(thread.status,200)
+ assert.equal(thread.body.data.comments.length,1)
+ assert.equal(thread.body.data.comment_count,1)
+ assert.equal((await request(`${path}/comments`,{method:'POST',cookie:cookies[0],body:{body:'   '}})).status,400)
+ assert.equal((await request(`${path}/comments/${commented.body.data.comment.id}`,{method:'DELETE',cookie:cookies[2]})).status,403)
+ assert.equal((await request(`${path}/comments/${commented.body.data.comment.id}`,{method:'DELETE',cookie:cookies[0]})).status,200)
+ assert.equal((await request(`${path}/comments`,{cookie:cookies[0]})).body.data.comment_count,0)
  for(const query of ['limit=999','offset=-1','series=bad','mine=bad']) assert.equal((await request(`${api}?${query}`,{cookie:cookies[0]})).status,400)
  assert.equal((await request(`${api}/not-an-id`,{cookie:cookies[0]})).status,400)
  assert.equal((await request(`${api}/999999999999999999`,{cookie:cookies[0]})).status,404)
@@ -99,10 +119,13 @@ try {
  assert.equal((await request(path,{cookie:cookies[1]})).status,404)
  assert.equal((await request(api,{method:'POST',cookie:cookies[0],body:input})).status,403)
  await sql`UPDATE members SET account_status='Active' WHERE member_id=${members[0]}`
+ assert.equal((await request(`${path}/comments`,{method:'POST',cookie:cookies[1],body:{body:'刪貼文時一起消失'}})).status,201)
  assert.equal((await request(path,{method:'DELETE',cookie:cookies[0]})).status,200)
  assert.equal((await request(path,{cookie:cookies[0]})).status,404)
  const items=await sql`SELECT COUNT(*)::int AS n FROM exchange_post_items WHERE post_id=${post.id}`
  assert.equal(items[0].n,0)
+ const commentsLeft=await sql`SELECT COUNT(*)::int AS n FROM exchange_post_comments WHERE post_id=${post.id}`
+ assert.equal(commentsLeft[0].n,0)
  const unchanged=await sql`SELECT instance_id::text,current_owner_id::text,original_owner_id::text,exchange_status FROM card_instances ORDER BY instance_id`
  assert.deepEqual([...unchanged],[...snapshot])
  console.log('PASS: CRUD, author/session enforcement, owned/available/original card quantities, rejection of unowned/locked/transferred offers, stats, rollback, search, pagination, no card locks or ownership changes')

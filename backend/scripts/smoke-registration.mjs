@@ -18,7 +18,7 @@ async function req(path, body, cookie) {
   return { status: response.status, body: await response.json(), cookie: response.headers.get('set-cookie')?.split(';')[0] }
 }
 const data = { username: `${prefix}_user`, password, name: '註冊測試', nickname: `${prefix}_nick`,
-  phone: `09${String(parseInt(tag,16)).padStart(12,'0')}` }
+  phone: `09${String(parseInt(tag,16)).padStart(12,'0')}`, contact_url: 'facebook.com/regtest' }
 try {
   const salt = randomBytes(16).toString('hex')
   const hash = `pbkdf2-sha256$600000$${salt}$${pbkdf2Sync(password,salt,600000,32,'sha256').toString('hex')}`
@@ -31,6 +31,7 @@ try {
   const baseline = (await req('/api/admin/members/stats',undefined,adminLogin.cookie)).body.data
   assert.equal((await req('/api/auth/register',{...data,password:'short'})).status,400)
   assert.equal((await req('/api/auth/register',{...data,phone:'invalid'})).status,400)
+  assert.equal((await req('/api/auth/register',{...data,contact_url:'notaurl'})).status,400)
   const registered = await req('/api/auth/register',{...data,role:'Admin',approval_status:'Approved',line_user_id:'spoofed'})
   assert.equal(registered.status,201)
   assert.equal(registered.cookie,undefined)
@@ -38,6 +39,7 @@ try {
   assert.equal(member.role,'User')
   assert.equal(member.approval_status,'Pending')
   assert.equal(member.line_user_id,null)
+  assert.equal(member.contact_url,'https://facebook.com/regtest')
   const stats = (await req('/api/admin/members/stats',undefined,adminLogin.cookie)).body.data
   assert.equal(stats.total_members, baseline.total_members + 1)
   assert.equal(stats.pending_registrations, baseline.pending_registrations + 1)
@@ -66,6 +68,7 @@ try {
   const login = await req('/api/auth/login',data)
   assert.equal(login.status,200)
   assert.equal((await req('/api/me',undefined,login.cookie)).body.data.member.role,'User')
+  assert.equal((await req('/api/me',undefined,login.cookie)).body.data.member.contact_url,'https://facebook.com/regtest')
   assert.equal((await req('/api/admin/registrations',undefined,login.cookie)).status,403)
   assert.equal((await req('/api/admin/members',undefined,login.cookie)).status,403)
   assert.equal((await req('/api/admin/members/stats',undefined,login.cookie)).status,403)

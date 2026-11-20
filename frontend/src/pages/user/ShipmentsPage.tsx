@@ -134,7 +134,7 @@ function MemberShipments() {
           <div className="empty" role="status">載入出貨紀錄中…</div>
         ) : error ? (
           <div className="empty" role="alert">
-            {error} <button type="button" onClick={() => setAttempt((n) => n + 1)}>重新載入</button>
+            {error} <button type="button" className="btn soft" onClick={() => setAttempt((n) => n + 1)}>重新載入</button>
           </div>
         ) : list.length === 0 ? (
           <div className="empty">這個分類目前沒有出貨單 ♡</div>

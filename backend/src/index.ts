@@ -9,6 +9,7 @@ import { adminMemberRoutes } from './routes/admin-members.js'
 import { adminShippingRoutes } from './routes/admin-shipments.js'
 import { adminDashboardRoutes } from './routes/admin-dashboard.js'
 import { adminCatalogRoutes } from './routes/admin-catalog.js'
+import { adminSiteSettingsRoutes, siteSettingsRoutes } from './routes/site-settings.js'
 import { adminDrawBatchRoutes } from './routes/admin-draw-batches.js'
 import { catalogRoutes } from './routes/catalog.js'
 import { exchangePostRoutes } from './routes/exchange-posts.js'
@@ -71,6 +72,8 @@ app.route('/api/admin/exchange-requests', adminExchangeRequestRoutes)
 app.route('/api/card-series', cardSeriesRoutes)
 app.route('/api/admin/draw-batches', adminDrawBatchRoutes)
 app.route('/api/admin/catalog', adminCatalogRoutes)
+app.route('/api/site-settings', siteSettingsRoutes)
+app.route('/api/admin/settings', adminSiteSettingsRoutes)
 
 app.notFound((c) =>
   fail(c, 404, 'NOT_FOUND', `找不到路徑：${c.req.path}`),

@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { DRAW_RESULT_MAX_CARDS, parseDrawResultCsv, type AdminDrawResult, type AdminOrder, type CatalogCard, type DrawResultCreateRequest } from '@yuto-aikatsu/shared'
+import { DRAW_RESULT_MAX_CARDS, type AdminDrawResult, type AdminOrder, type CatalogCard, type DrawResultCreateRequest } from '@yuto-aikatsu/shared'
 import { fetchAdminOrders } from '../../services/api/orders'
 import { fetchCatalog } from '../../services/api/catalog'
 import { createDrawResult, deleteDrawResult, fetchDrawResults, publishDrawResult } from '../../services/api/draw-results'
 import { ApiError } from '../../services/api/client'
 import { Modal } from '../../components/common/Modal'
-import { CatalogCardSelect } from '../../components/admin/CatalogCardSelect'
 import { OrderSelect } from '../../components/admin/OrderSelect'
 import './admin.css'
 import './draw-results.css'
@@ -28,10 +27,7 @@ export function AdminDrawResultsPage() {
   const drawnAtRef = useRef<HTMLInputElement>(null)
   const [drawnAt, setDrawnAt] = useState(localTime)
   const [quantities, setQuantities] = useState<Record<string, number>>({})
-  const [catalogId, setCatalogId] = useState<string | null>(null)
-  const quantityRef = useRef<HTMLInputElement>(null)
-  const [quantity, setQuantity] = useState('1')
-  const [csv, setCsv] = useState('')
+  const [cardQuery, setCardQuery] = useState('')
   const [key, setKey] = useState(() => crypto.randomUUID())
   const [pending, setPending] = useState<DrawResultCreateRequest | null>(null)
   const [loading, setLoading] = useState(true)
@@ -59,7 +55,13 @@ export function AdminDrawResultsPage() {
   useEffect(() => { void load(); return () => { loadVersion.current++ } }, [load])
   const selected = orders.find(order => order.id === orderId)
   const batchCatalog = useMemo(() => catalog.filter(card => card.series_number === selected?.series_number), [catalog, selected?.series_number])
-  const chosenCatalogId = catalogId ?? batchCatalog[0]?.catalog_id ?? ''
+  const cardTerm = cardQuery.normalize('NFKC').trim().toUpperCase().replace(/\s|_/g, '')
+  const visibleCatalog = useMemo(() => batchCatalog.filter(card => {
+    if (!cardTerm) return true
+    const text = [card.card_code, card.character_name, card.outfit_name, card.part, card.rarity, card.brand, card.catalog_id]
+      .filter(Boolean).join(' ').normalize('NFKC').toUpperCase().replace(/\s|_/g, '')
+    return text.includes(cardTerm)
+  }), [batchCatalog, cardTerm])
   const remaining = selected ? selected.draw_count - selected.recorded_count : 0
   const items = Object.entries(quantities).map(([catalog_id, quantity]) => ({ catalog_id, quantity }))
   const total = items.reduce((sum, item) => sum + item.quantity, 0)
@@ -69,25 +71,23 @@ export function AdminDrawResultsPage() {
   function selectOrder(id: string) {
     setOrderQueryValid(true)
     if (id === orderId) return
-    setOrderId(id); setQuantities({}); setCatalogId(null); setCsv(''); setError(''); setMessage(''); setKey(crypto.randomUUID())
+    setOrderId(id); setQuantities({}); setCardQuery(''); setError(''); setMessage(''); setKey(crypto.randomUUID())
   }
 
-  function addCard() {
+  function setCardQuantity(id: string, next: number) {
     if (!orderQueryValid || !selected) { setError('請先從選單確認正式訂單'); return }
-    const id = chosenCatalogId
-    const count = Number(quantity)
-    if (!id || !Number.isInteger(count) || count < 1) { setError('請選擇卡面並填寫正整數數量'); return }
-    if (total + count > Math.min(remaining, DRAW_RESULT_MAX_CARDS)) { setError('所選數量超過剩餘抽數或單次 1,000 張上限'); return }
-    setQuantities(current => ({ ...current, [id]: (current[id] ?? 0) + count })); setError('')
-  }
-  function applyCsv() {
-    try {
-      if (!orderQueryValid || !selected) throw new Error('請先從選單確認正式訂單')
-      const parsed = parseDrawResultCsv(csv, orderId, batchCatalog)
-      if (parsed.reduce((sum, item) => sum + item.quantity, 0) > remaining) throw new Error('CSV 張數超過剩餘可登錄抽數')
-      setQuantities(Object.fromEntries(parsed.map(item => [item.catalog_id, item.quantity]))); setError('')
-      setMessage('CSV 已套用到選取清單，確認後再儲存草稿。')
-    } catch (err) { setError(err instanceof Error ? err.message : 'CSV 格式不正確') }
+    const current = quantities[id] ?? 0
+    const others = total - current
+    const cap = Math.max(0, Math.min(remaining, DRAW_RESULT_MAX_CARDS) - others)
+    const requested = Number.isFinite(next) ? Math.trunc(next) : current
+    const clamped = Math.max(0, Math.min(cap, requested))
+    setError(requested > cap ? '所選數量超過剩餘抽數或單次 1,000 張上限' : '')
+    setQuantities(prev => {
+      const copy = { ...prev }
+      if (clamped <= 0) delete copy[id]
+      else copy[id] = clamped
+      return copy
+    })
   }
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -99,7 +99,7 @@ export function AdminDrawResultsPage() {
     setPending(input); busyRef.current = true; setBusy(true); setError(''); setMessage('')
     try {
       const response = await createDrawResult(input)
-      setPending(null); setQuantities({}); setCsv(''); setKey(crypto.randomUUID())
+      setPending(null); setQuantities({}); setKey(crypto.randomUUID())
       setMessage(`已儲存 ${response.result.id}；發布後會員才能看到卡片。`)
       await load()
     } catch (err) {
@@ -138,30 +138,31 @@ export function AdminDrawResultsPage() {
             <fieldset className="draw-order-details" disabled={!orderQueryValid}>
             {orderQueryValid && selected && <p className="draw-remaining">總抽數 {selected.draw_count} · 已發布 {selected.drawn_count} · 草稿 {selected.recorded_count - selected.drawn_count} · 剩餘可登錄 <b>{remaining}</b></p>}
             <label htmlFor="drawn-at">實際抽卡時間<input ref={drawnAtRef} id="drawn-at" className="adm-input" type="datetime-local" required value={drawnAt} onChange={e => setDrawnAt(e.target.value)} /></label>
-            <div className="draw-selection">
-              <div className="draw-card-field"><label htmlFor="draw-catalog">卡面</label>
-                <CatalogCardSelect key={orderId} id="draw-catalog" cards={batchCatalog} value={chosenCatalogId} disabled={frozen || !orderQueryValid}
-                  onChange={setCatalogId} onConfirm={() => quantityRef.current?.focus()} />
-              </div>
-              <label htmlFor="draw-quantity">張數<input ref={quantityRef} id="draw-quantity" className="adm-input" type="number" min={1} max={DRAW_RESULT_MAX_CARDS} step={1} value={quantity} onChange={e => setQuantity(e.target.value)} /></label>
-              <button type="button" className="adm-button" disabled={!chosenCatalogId || remaining <= 0} onClick={addCard}>加入清單</button>
-            </div>
-            {!batchCatalog.length && <p>此訂單系列尚無卡面，請先準備對應圖鑑。</p>}
-            <div className="admin-table-scroll"><table className="admin-table"><thead><tr><th>已選卡面</th><th>數量</th><th>操作</th></tr></thead>
-              <tbody>{items.length ? items.map(item => <tr key={item.catalog_id}><td>{catalog.find(card => card.catalog_id === item.catalog_id) ? cardName(catalog.find(card => card.catalog_id === item.catalog_id)!) : '找不到卡面，請重新選取'}</td><td>{item.quantity}</td>
-                <td><button type="button" onClick={() => setQuantities(current => { const next = { ...current }; delete next[item.catalog_id]; return next })}>移除</button></td></tr>) : <tr><td colSpan={3}>尚未選取卡面</td></tr>}</tbody></table></div>
-            <details><summary>以 CSV 載入選取清單</summary>
-              <p>一次處理目前選取的訂單，卡面使用完整官方卡號；相同卡號會合併數量。套用後取代目前清單，不會立即儲存。</p>
-              <pre className="draw-csv-example">{`order_id,card_code,quantity\n${orderId},${batchCatalog.find(card => card.card_code)?.card_code ?? 'E1-01_PR'},1`}</pre>
-              <label htmlFor="draw-csv">CSV 內容<textarea id="draw-csv" className="adm-input" rows={5} maxLength={65536} value={csv} onChange={e => setCsv(e.target.value)} /></label>
-              <label htmlFor="draw-csv-file">或讀取 CSV 檔<input id="draw-csv-file" type="file" accept=".csv,text/csv" onChange={async e => {
-                const file = e.target.files?.[0]; if (!file) return
-                try { if (file.size > 65536) throw new Error('CSV 超過 64 KiB'); setCsv(await file.text()); setError('') }
-                catch (err) { setError(err instanceof Error ? err.message : '無法讀取檔案') }
-              }} /></label>
-              <button type="button" className="adm-button secondary" onClick={applyCsv} disabled={!csv || !selected}>套用 CSV</button>
-            </details>
-            </fieldset>
+            <label htmlFor="draw-card-search">搜尋這個系列的卡面
+              <input id="draw-card-search" className="adm-input" type="search" value={cardQuery} placeholder="卡號、角色、服裝、部位、品牌" onChange={e => setCardQuery(e.target.value)} />
+            </label>
+            {!batchCatalog.length ? <p>此訂單系列尚無卡面，請先準備對應圖鑑。</p> : <>
+              <p className="draw-remaining">顯示 {visibleCatalog.length} / {batchCatalog.length} 張{items.length ? ` · 已填數量 ${items.length} 種` : ''}</p>
+              {visibleCatalog.length ? <div className="draw-qty-list" role="list" aria-label="批次卡面數量">
+                {visibleCatalog.map(card => {
+                  const qty = quantities[card.catalog_id] ?? 0
+                  const cap = Math.max(0, Math.min(remaining, DRAW_RESULT_MAX_CARDS) - (total - qty))
+                  return <div className={`draw-qty-row${qty ? ' has-qty' : ''}`} role="listitem" key={card.catalog_id}>
+                    <span className="draw-qty-card">
+                      {card.image_url ? <img className="draw-qty-thumb" src={card.image_url} alt="" loading="lazy" onError={event => { event.currentTarget.style.visibility = 'hidden' }} /> : <span className="draw-qty-thumb" aria-hidden="true" />}
+                      <span>{cardName(card)}</span>
+                    </span>
+                    <div className="draw-qty-stepper">
+                      <button type="button" aria-label={`減少 ${cardName(card)}`} disabled={frozen || !orderQueryValid || qty <= 0} onClick={() => setCardQuantity(card.catalog_id, qty - 1)}>－</button>
+                      <input aria-label={`${cardName(card)} 數量`} inputMode="numeric" min={0} max={cap} value={qty} disabled={frozen || !orderQueryValid}
+                        onChange={e => setCardQuantity(card.catalog_id, e.target.value === '' ? 0 : Number(e.target.value))} />
+                      <button type="button" aria-label={`增加 ${cardName(card)}`} disabled={frozen || !orderQueryValid || qty >= cap} onClick={() => setCardQuantity(card.catalog_id, qty + 1)}>＋</button>
+                    </div>
+                  </div>
+                })}
+              </div> : <p>沒有符合搜尋的卡面。</p>}
+            </>}
+          </fieldset>
           </fieldset>
           <div className="adm-actions"><strong>本次共 {total} 張（單次最多 1,000 張）</strong>
             <button type="submit" className="adm-button" disabled={busy || !orderQueryValid || (!pending && (!total || total > remaining || total > DRAW_RESULT_MAX_CARDS))}>{busy ? '處理中…' : pending ? '重試相同草稿' : '儲存未發布草稿'}</button>
@@ -186,7 +187,7 @@ export function AdminDrawResultsPage() {
         <p>{dialog.result.id} · {dialog.result.card_count} 張</p>
         <p>{dialog.action === 'publish' ? '發布後會建立實體卡片，會員即可在「我的卡片」與訂單結果中查看。' : '刪除後會釋出占用的登錄抽數，可以重新填寫。'}</p>
         {error && <p role="alert">{error}</p>}
-        <div className="adm-actions"><button type="button" disabled={busy} onClick={() => setDialog(null)}>取消</button>
+        <div className="adm-actions"><button type="button" className="adm-button alt" disabled={busy} onClick={() => setDialog(null)}>取消</button>
           <button type="submit" className="adm-button" disabled={busy}>{busy ? '處理中…' : dialog.action === 'publish' ? '確認發布' : '確認刪除草稿'}</button></div>
       </form>}
     </Modal>

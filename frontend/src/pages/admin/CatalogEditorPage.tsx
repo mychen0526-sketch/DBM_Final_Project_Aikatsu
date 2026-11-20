@@ -298,11 +298,11 @@ export function CatalogEditorPage() {
                     <button className="adm-button" type="submit" disabled={!dirty || saving}>
                       {saving ? '儲存中…' : '儲存這張'}
                     </button>
-                    <button className="btn soft" type="button" disabled={selectedIndex <= 0} onClick={() => move(-1)}>
+                    <button className="adm-button alt" type="button" disabled={selectedIndex <= 0} onClick={() => move(-1)}>
                       上一張
                     </button>
                     <button
-                      className="btn soft"
+                      className="adm-button alt"
                       type="button"
                       disabled={selectedIndex < 0 || selectedIndex >= filtered.length - 1}
                       onClick={() => move(1)}

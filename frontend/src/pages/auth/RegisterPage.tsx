@@ -52,6 +52,11 @@ export function RegisterPage() {
           <input id="register-phone" type="tel" autoComplete="tel" required pattern="\+?[0-9]{8,15}" maxLength={16}
             aria-describedby="phone-hint" value={fields.phone} disabled={busy} onChange={(e) => change('phone', e.target.value)} />
           <small id="phone-hint">8–15 碼數字，可加國碼 +，不含空白或連字號。</small>
+          <label htmlFor="register-contact">聯絡方式連結（選填）</label>
+          <input id="register-contact" type="text" inputMode="url" autoComplete="url" maxLength={500}
+            placeholder="例如 Facebook 個人頁網址" aria-describedby="contact-hint" value={fields.contact_url ?? ''}
+            disabled={busy} onChange={(e) => change('contact_url', e.target.value)} />
+          <small id="contact-hint">Facebook 或其他可聯絡的社群連結。刊登交換貼文時可以選擇要不要公開。</small>
           <label htmlFor="register-username">帳號</label>
           <input id="register-username" autoComplete="username" autoCapitalize="none" required pattern="[A-Za-z0-9_]{3,32}"
             minLength={3} maxLength={32} aria-describedby="username-hint" value={fields.username}

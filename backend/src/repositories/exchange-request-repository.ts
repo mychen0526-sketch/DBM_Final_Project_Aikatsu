@@ -2,6 +2,7 @@ import type { ExchangeRequest, ExchangeRequestListResponse, ExchangeMember, Exch
 import {withDb,type Sql,type DbEnv} from '../db/client.js'
 import {listMemberCards} from './card-instance-repository.js'
 import {ExchangeRequestError as E, ACTIVE_EXCHANGE_STATUSES as ACTIVE} from '../utils/exchange-request-validation.js'
+import {nextReplyDeadline} from './site-settings-repository.js'
 
 export async function searchExchangeMembers(env:DbEnv,actor:string,q:string,id?:string):Promise<ExchangeMember[]>{
  return withDb(env,async sql=>{
@@ -50,7 +51,6 @@ async function cardsForUpdate(sql:Sql,ids:string[],windowIds=ids){
  }
  return rows
 }
-function deadline(){return new Date(Date.now()+48*3600000).toISOString()}
 async function unlock(sql:Sql,id:string){
  const items=await sql`SELECT ci.instance_id FROM exchange_request_items i JOIN card_instances ci ON ci.instance_id=i.card_instance_id
   WHERE i.request_id=${id} ORDER BY ci.instance_id FOR UPDATE OF ci`
@@ -121,8 +121,9 @@ export async function createExchangeRequest(env:DbEnv,actor:string,recipient:str
    if(!post)throw new E(409,'POST_UNAVAILABLE','來源貼文已不存在或不是此會員的貼文');title=post.title}
   const rows=await cardsForUpdate(db,ids)
   if(rows.some(r=>r.current_owner_id!==actor||r.exchange_status!=='Available'))throw new E(409,'CARD_UNAVAILABLE','只能選擇自己未鎖定的卡片')
+  const deadline=await nextReplyDeadline(db)
   const [r]=await tx`INSERT INTO exchange_requests(initiator_id,recipient_id,submission_key,request_hash,source_post_id,source_post_title,reply_deadline_at,initiator_message)
-   VALUES(${actor},${recipient},${key},${hash},${postId??null},${title},${deadline()},${message}) RETURNING request_id::text AS id`
+   VALUES(${actor},${recipient},${key},${hash},${postId??null},${title},${deadline},${message}) RETURNING request_id::text AS id`
   for(const id of ids)await tx`INSERT INTO exchange_request_items(request_id,card_instance_id)VALUES(${r.id},${id})`
   await tx`UPDATE card_instances SET exchange_status='Locked' WHERE instance_id IN ${tx(ids)}`
   return {id:r.id,already_created:false}
@@ -163,12 +164,12 @@ export async function actOnExchangeRequest(env:DbEnv,actor:string,admin:boolean,
    if(added.some(c=>c.current_owner_id!==actor||c.exchange_status!=='Available')||replyIds.some(card=>oldIds.includes(card)))throw new E(409,'CARD_UNAVAILABLE','只能選擇自己未鎖定的卡片')
    for(const card of replyIds)await tx`INSERT INTO exchange_request_items(request_id,card_instance_id)VALUES(${id},${card})`
    await tx`UPDATE card_instances SET exchange_status='Locked' WHERE instance_id IN ${tx(replyIds)}`
-   await tx`UPDATE exchange_requests SET status='Pending_Initiator',recipient_message=${message},reply_deadline_at=${deadline()},updated_at=clock_timestamp() WHERE request_id=${id}`
+   await tx`UPDATE exchange_requests SET status='Pending_Initiator',recipient_message=${message},reply_deadline_at=${await nextReplyDeadline(db)},updated_at=clock_timestamp() WHERE request_id=${id}`
   }else if(action==='renegotiate'){
    const remove=existing.filter(c=>c.original_owner_id===r.recipient).map(c=>c.id)
    if(remove.length){await tx`DELETE FROM exchange_request_items WHERE request_id=${id} AND card_instance_id IN ${tx(remove)}`
     await tx`UPDATE card_instances SET exchange_status='Available' WHERE instance_id IN ${tx(remove)}`}
-   await tx`UPDATE exchange_requests SET status='Renegotiating',reply_deadline_at=${deadline()},updated_at=clock_timestamp() WHERE request_id=${id}`
+   await tx`UPDATE exchange_requests SET status='Renegotiating',reply_deadline_at=${await nextReplyDeadline(db)},updated_at=clock_timestamp() WHERE request_id=${id}`
   }else{
    if(!existing.some(c=>c.original_owner_id===r.initiator)||!existing.some(c=>c.original_owner_id===r.recipient))throw new E(409,'MISSING_CARDS','雙方都必須提供至少一張卡片')
    if(action==='confirm')await tx`UPDATE exchange_requests SET status='Pending_Admin',updated_at=clock_timestamp() WHERE request_id=${id}`

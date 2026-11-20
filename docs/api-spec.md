@@ -55,12 +55,14 @@ JSON body：`{ "username": "sakura", "password": "..." }`。
   "password": "a-long-password-2026",
   "name": "王小明",
   "nickname": "星光收藏家",
-  "phone": "0912345678"
+  "phone": "0912345678",
+  "contact_url": "https://facebook.com/example"
 }
 ```
 
 帳號正規化為小寫，限 3–32 個英文、數字或底線；密碼限 12–128 字元。
 本名／暱稱 trim 後限 1–100 字元；電話限 8–15 碼數字，可加前置 +。
+`contact_url` 可省略。有填時接受 http／https 網址，沒有協定會補上 `https://`，最多 500 字元，寫入 `members.contact_url`。
 成功回傳 201：`data: { "approval_status": "Pending" }`，不建立 session。
 會員固定為 User / Pending / Active；LINE 識別碼暫為 NULL。
 重複帳號、暱稱或電話回傳 409；格式不符回傳 400。
@@ -69,7 +71,8 @@ JSON body：`{ "username": "sakura", "password": "..." }`。
 ### `GET /api/admin/registrations`
 
 需有效管理員 session。回傳 `data.members`，包含待審核一般會員的
-`id`、`username`、`name`、`nickname`、`phone`，不回傳密碼雜湊。
+`id`、`username`、`name`、`nickname`、`phone`、`contact_url`，不回傳密碼雜湊。
+`contact_url` 沒有填寫時為 null。
 
 ### `GET /api/admin/members/stats`
 
@@ -79,9 +82,9 @@ JSON body：`{ "username": "sakura", "password": "..." }`。
 
 ### `GET /api/admin/members`
 
-需管理員登入。回傳 `data.members`，包含會員摘要、`name`、`phone`、
+需管理員登入。回傳 `data.members`，包含會員摘要、`name`、`phone`、`contact_url`、
 `username`（未設定時為 null）、`approval_status`、`account_status`。
-不回傳密碼雜湊或 LINE 識別碼。
+不回傳密碼雜湊或 LINE 識別碼。`contact_url` 只出現在會員自己的 session 與管理員名單。
 
 ### `PATCH /api/admin/members/:id/account-status`
 
@@ -92,7 +95,7 @@ JSON body：`{ "username": "sakura", "password": "..." }`。
 
 ### `GET /api/admin/shipping/available-cards?member_id=:id`
 
-需管理員登入。只回傳指定會員目前持有、已發布抽卡結果中的卡片。可出貨卡片的交換狀態為 `Available` 或 `Exchanged`，且尚未加入有效出貨單。
+需管理員登入。只回傳指定會員目前持有、已發布抽卡結果中的卡片。可出貨卡片的交換狀態為 `Available` 或 `Exchanged`，且尚未加入有效出貨單。每張含 `image_url`，沒有圖片時為 `null`。
 
 ### `GET /api/admin/dashboard`
 
@@ -103,6 +106,16 @@ JSON body：`{ "username": "sakura", "password": "..." }`。
 ### `GET /api/admin/shipping/settings`、`PATCH /api/admin/shipping/settings`
 
 需管理員登入。查詢或儲存共用的 `fee_per_card`，以非負整數新台幣表示。修改費率後，出貨頁重新載入時會使用新費率試算，已建立的出貨單保留原運費。
+
+### `GET /api/admin/settings`、`PATCH /api/admin/settings`
+
+需管理員登入。讀寫全站唯一一列系統設定：`bank`、`bank_code`、`account`、`recipient`、`reply_hours`。
+文字欄位去空白後不可空白，長度上限分別為 50、20、40、50。`reply_hours` 為 1 到 720 的整數小時。
+會員代抽下單會顯示這組收款帳戶。新的交換申請、對方回覆與重新協商會用目前的 `reply_hours` 計算截止時間；已存在的申請不改期。
+
+### `GET /api/site-settings`
+
+需已通過審核的登入會員。回傳與管理員設定相同的收款帳戶與 `reply_hours`，不含其他管理資料。
 
 ### `GET /api/me/shipments`
 
@@ -231,7 +244,7 @@ JSON body：`{ "username": "sakura", "password": "..." }`。
 `attribute` 為 `cute` / `cool` / `sexy` / `pop`；尚未回填時為 `null`。
 `brand` 為品牌名稱，NOT NULL；沒有官方品牌時為「無品牌」。
 匯入資料時以「系列 + 官方卡號」識別同一款式，`catalog_id` 仍為資料庫內部編號。
-圖鑑、收藏、抽卡選單與 CSV 以 `card_code` 作為使用者看到及輸入的卡號；內部關聯不變。
+圖鑑、收藏與抽卡畫面以 `card_code` 作為使用者看到的卡號；內部關聯不變。
 
 **回應 `data` 範例**
 
@@ -611,15 +624,13 @@ items 欄位為 catalog_id、card_code、catalog_name、quantity；card_code 為
 | 409 | `INVALID_DRAFT` | 草稿內容或張數不一致 |
 | 409 | `RESULT_PUBLISHED` | 已發布結果不能刪除 |
 
-照片資料表已預留，R2 上傳端點尚未實作。CSV 目前在管理員畫面完整驗證後，
-CSV 欄位為 `order_id,card_code,quantity`，用官方卡號（如 E1-01_PR）套用單一訂單的選取清單，
-依訂單系列圖鑑解析成 catalog_id，再透過同一個建立草稿端點送出；沒有額外的批次 CSV 寫入端點。
+照片資料表已預留，R2 上傳端點尚未實作。
 
 ## 交換貼文（已實作）
 
 需有效會員 session，且審核 Approved／帳號 Active。只公開暱稱與會員 ID，不公開本名或電話。
-公開貼文是交換意願，使用「卡面」ID，不指定實體卡；想出需為自己的原始持有、已發布且 Available 卡片，數量不得超過可提供張數；不鎖卡、不建立交換申請。
-實際交換時須另行驗證持有、原始抽得、出貨與交換窗口資格。
+公開貼文是交換意願，可以不選卡，只寫標題與說明。有選卡時使用「卡面」ID，不指定實體卡；想出需為自己的原始持有、已發布且 Available 卡片，數量不得超過可提供張數；不鎖卡、不建立交換申請。
+選到的卡片只是供給與需求的說明，不代表只能交換這些卡。實際交換時須另行驗證持有、原始抽得、出貨與交換窗口資格。
 
 ### `GET /api/exchange-posts`
 
@@ -650,13 +661,18 @@ CSV 欄位為 `order_id,card_code,quantity`，用官方卡號（如 E1-01_PR）�
 {
   "title": "想交換星宮莓的卡面",
   "description": "同系列款式優先，歡迎討論。",
+  "contact_mode": "link",
+  "contact_url": "https://facebook.com/example",
   "offer": [{ "catalog_id": "C001", "quantity": 2 }],
   "want": [{ "catalog_id": "C002", "quantity": 1 }]
 }
 ```
 
 標題 trim 後為 1–200 字元，說明最多 1000 字元（可省略）。
-想出／想求各 1–20 種卡面，每種數量為 1–999 整數，同一側不能重複同一卡面。
+`contact_mode` 必填：`link` 公開這則貼文的聯絡連結，`comment` 顯示「請留言」，`request` 顯示「請直接發起交換申請」。
+`link` 時 `contact_url` 必填，規則與註冊相同；成功後同時更新會員自己的預設聯絡連結。另外兩種模式不保存、也不回傳連結。
+`comment` 會在貼文顯示「請留言」，會員可在貼文詳情留下討論，見下方貼文留言。
+想出／想求可以是空陣列，最多各 20 種卡面，每種數量為 1–999 整數，同一側不能重複同一卡面。
 `catalog_id` 使用圖鑑 API 的 `C001` 格式，卡面必須存在。想出數量不得超過 session 會員目前原始持有、已發布、Available 的張數；不足回傳 409 `OFFER_UNAVAILABLE`。
 作者一律取自 session，忽略 body 的 member_id。
 成功回傳 201：`data: { post: ExchangePost }`。
@@ -664,7 +680,7 @@ CSV 欄位為 `order_id,card_code,quantity`，用官方卡號（如 E1-01_PR）�
 ### `PATCH /api/exchange-posts/:id`
 
 作者限定，非作者（含其他管理員）回傳 403。提交與 POST 相同的完整表單，
-必填 title、offer、want；更新時以提交內容取代原明細，不提供增量修改。
+必填 title、offer、want；offer 與 want 可以是空陣列。更新時以提交內容取代原明細，不提供增量修改。
 更新主表與替換所有明細在同一 Transaction，失敗完整回滾；保留 created_at，更新 updated_at。
 
 ### `DELETE /api/exchange-posts/:id`
@@ -672,10 +688,18 @@ CSV 欄位為 `order_id,card_code,quantity`，用官方卡號（如 E1-01_PR）�
 作者限定。成功回傳 `data: { deleted: true }`，並連帶刪除貼文明細。
 不修改實體卡或其他交易紀錄。正式交換申請以 source_post_title 保存標題快照，貼文刪除後 source_post_id 設為 NULL，歷史不受影響。
 
-`ExchangePost` 欄位：id、member_id、member_nickname、title、description、created_at、updated_at、offer、want。
+`ExchangePost` 欄位：id、member_id、member_nickname、title、description、contact_mode、contact_url、created_at、updated_at、offer、want、comment_count。
+`contact_url` 只有 `contact_mode` 為 `link` 時是網址，否則為 null。
 每個 offer／want 項目含 catalog_id、quantity 與完整 `card: CatalogCard`，格式見 `shared/src/exchange-post.ts`。
 錯誤：400（格式／卡面不存在）、401（未登入）、403（帳號停用／非作者）、404（貼文不存在）。
 寫入需帶 `X-Requested-With: YutoApp`，沿用全站來源與 session 驗證。
+
+### 貼文留言
+
+`GET /api/exchange-posts/:id/comments` 回傳 `{ comments, comment_count }`，由舊到新，最多 200 則。
+`POST` 同一路徑，JSON `{ "body": "想再確認比例" }`，trim 後 1–1000 字，成功 201：`{ comment, comment_count }`。
+`DELETE /api/exchange-posts/:id/comments/:commentId` 僅留言者本人或貼文作者可刪，成功 `{ deleted: true, comment_count }`。
+貼文不存在或作者已停用回傳 404。其他人刪除回傳 403。留言不鎖卡、不建立交換申請；刪除貼文時一併刪除留言。
 
 ## 交換申請（已實作）
 
@@ -745,7 +769,7 @@ message 為選填字串，最多 1,000 字元，trim 後儲存；省略或全空
 
 ### 期間、逾期與並發
 
-- 每次等待接受人回覆或發起人確認限 48 小時；重新協商後重新計時。
+- 每次等待接受人回覆或發起人確認的時限讀取 `site_settings.reply_hours`；重新協商後重新計時。已存在的截止時間不會因之後修改設定而改變。
 - 交換窗口只限制**新選入**的卡片。已選卡的有效申請可在窗口結束後繼續確認／審核。
 - Pending_Admin 不因管理員延遲而逾期；截止時間欄位在此階段不作為逾期依據。
 - Cron 每 5 分鐘清理逾期的 Pending_Recipient／Pending_Initiator／Renegotiating，轉 Expired 並解鎖。

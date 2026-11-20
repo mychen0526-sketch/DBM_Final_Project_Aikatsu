@@ -111,7 +111,7 @@ MEMBERS ←SHIP_TO─ SHIPMENTS ──CONTAINS──> SHIPMENT_ITEMS → CARD_IN
 | nickname | 暱稱 | varchar(100) | NOT NULL, **Unique** |
 | line_user_id | LINE 識別 | varchar(100) | **Unique**；帳密註冊未綁定時為 NULL |
 | phone | 電話 | varchar(20) | NOT NULL, **Unique** |
-| contact_url | 其他聯絡連結 | varchar(500) | |
+| contact_url | 其他聯絡連結 | varchar(500) | 選填；註冊與貼文公開連結時寫入 |
 | approval_status | 註冊審核 | varchar(20) | 審核中／通過／拒絕 |
 | account_status | 帳號狀態 | varchar(20) | 正常／違規停權／黑名單 |
 | role | 身分 | varchar(10) | User / Admin |
@@ -241,6 +241,8 @@ MEMBERS ←SHIP_TO─ SHIPMENTS ──CONTAINS──> SHIPMENT_ITEMS → CARD_IN
 | member_id | 發布會員 | bigint | FK → MEMBERS, Cascade |
 | title | 標題 | varchar(200) | NOT NULL |
 | description | 說明 | varchar(1000) | |
+| contact_mode | 聯絡方式 | varchar(20) | link／comment／request；既有貼文為 request |
+| contact_url | 這則貼文的聯絡連結 | varchar(500) | 只有 link 有值 |
 | created_at | 建立時間 | timestamp | NOT NULL |
 | updated_at | 更新時間 | timestamp | NOT NULL |
 
@@ -256,10 +258,15 @@ MEMBERS ←SHIP_TO─ SHIPMENTS ──CONTAINS──> SHIPMENT_ITEMS → CARD_IN
 | item_type | Offer / Want | varchar(10) | NOT NULL |
 | quantity | 數量 | int | NOT NULL, > 0 |
 
-交換貼文已實作於 migration 016。想出與想求各 1–20 種卡面，數量限 1–999，
+交換貼文已實作於 migration 016。想出與想求各 0–20 種卡面，數量限 1–999，
 同一貼文的 `(post_id, item_type, catalog_id)` 唯一。明細保存卡面種類與數量；寫入時檢查想出卡片的持有量、原始持有人、Available 狀態與已發布結果，不鎖卡。
 發布／修改主表與明細以 Transaction 完成，作者身分取自 session，只有作者可編輯或刪除。
-貼文刪除時連帶刪除意願明細，不影響卡片或其他交易。
+貼文刪除時連帶刪除意願明細與留言，不影響卡片或其他交易。
+
+### 12.1 EXCHANGE_POST_COMMENTS
+
+已實作於 migration 021。`comment_id`、`post_id`（刪貼文時 Cascade）、`member_id`（刪會員時 Cascade）、`body` varchar(1000)、`created_at`。
+留言 1–1000 字，由舊到新顯示。留言者本人與貼文作者可刪除。留言不鎖卡、不建立交換申請。
 
 ### 13. EXCHANGE_REQUESTS
 

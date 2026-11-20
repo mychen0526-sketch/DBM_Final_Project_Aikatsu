@@ -36,10 +36,6 @@ export function AdminLayout() {
           </div>
         </header>
 
-        <div className="demo-banner">
-          管理員專區 · 部分業務頁面仍使用示範資料。
-        </div>
-
         <div className="admin-shell">
           <nav className="admin-menu">
             {ADMIN_NAV.map((item) => (
@@ -55,7 +51,7 @@ export function AdminLayout() {
           </nav>
           <div className="admin-content">
             {loading ? <p role="status">正在載入會員資料…</p> : error ? (
-              <div role="alert">{error} <button type="button" onClick={retry}>重試</button></div>
+              <div role="alert">{error} <button type="button" className="adm-button alt" onClick={retry}>重試</button></div>
             ) : member?.role === 'Admin' ? <Outlet /> : <p role="alert">需要管理員權限</p>}
           </div>
         </div>

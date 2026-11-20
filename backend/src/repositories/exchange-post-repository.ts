@@ -1,11 +1,13 @@
-import type { CatalogCard, ExchangePost, ExchangePostInput, ExchangePostItem, ExchangePostListResponse, ExchangePostStatsResponse } from '@yuto-aikatsu/shared'
+import type { CatalogCard, ExchangePost, ExchangePostComment, ExchangePostCommentListResponse, ExchangePostInput, ExchangePostItem, ExchangePostListResponse, ExchangePostStatsResponse } from '@yuto-aikatsu/shared'
 import { withDb, type DbEnv, type Sql } from '../db/client.js'
 import { ExchangePostError, parseCatalogId, type PostQuery } from '../utils/exchange-post-validation.js'
 
 async function fetchPosts(sql: Sql, query: PostQuery, id: string | null = null): Promise<ExchangePost[]> {
   const pattern = `%${query.q.replace(/[\\%_]/g, '\\$&')}%`
   const rows = await sql`
-    SELECT p.post_id::text AS id, p.member_id::text, m.nickname, p.title, p.description, p.created_at, p.updated_at,
+    SELECT p.post_id::text AS id, p.member_id::text, m.nickname, p.title, p.description,
+      p.contact_mode, p.contact_url, p.created_at, p.updated_at,
+      (SELECT COUNT(*)::int FROM exchange_post_comments c WHERE c.post_id = p.post_id) AS comment_count,
       (SELECT jsonb_agg(jsonb_build_object(
         'catalog_id', c.catalog_id::text, 'item_type', i.item_type, 'quantity', i.quantity,
         'card_code', c.card_code, 'series_number', s.series_no, 'character_name', c.character_name,
@@ -37,8 +39,10 @@ async function fetchPosts(sql: Sql, query: PostQuery, id: string | null = null):
       else want.push(value)
     }
     return { id: row.id, member_id: row.member_id, member_nickname: row.nickname,
-      title: row.title, description: row.description, created_at: new Date(row.created_at).toISOString(),
-      updated_at: new Date(row.updated_at).toISOString(), offer, want }
+      title: row.title, description: row.description,
+      contact_mode: row.contact_mode, contact_url: row.contact_url,
+      created_at: new Date(row.created_at).toISOString(),
+      updated_at: new Date(row.updated_at).toISOString(), offer, want, comment_count: Number(row.comment_count) }
   })
 }
 const defaultQuery: PostQuery = { q: '', series: null, memberId: null, limit: 1, offset: 0 }
@@ -71,13 +75,14 @@ export async function getExchangePost(env: DbEnv, id: string): Promise<ExchangeP
 
 async function writeItems(sql: Sql, postId: string, memberId: string, input: ExchangePostInput) {
   const ids = [...new Set([...input.offer, ...input.want].map((item) => parseCatalogId(item.catalog_id)))]
+  if (ids.length === 0) return
   // Hold referenced catalog rows until commit, so a concurrent delete cannot invalidate this write.
   const cards = await sql`SELECT catalog_id FROM card_catalog WHERE catalog_id IN ${sql(ids)} FOR KEY SHARE`
   if (cards.length !== ids.length) throw new ExchangePostError(400, 'CATALOG_NOT_FOUND', '部分卡面已不存在，請重新選擇')
   const offerIds = input.offer.map((item) => parseCatalogId(item.catalog_id))
   // A shared row lock keeps availability stable within this transaction only;
   // posting never changes exchange_status or reserves cards for a request.
-  const owned = await sql`
+  const owned = offerIds.length === 0 ? [] : await sql`
     SELECT i.catalog_id::text FROM card_instances i
     JOIN draw_results r ON r.result_id = i.result_id
     WHERE i.current_owner_id = ${memberId} AND i.original_owner_id = ${memberId}
@@ -107,15 +112,20 @@ export async function saveExchangePost(env: DbEnv, memberId: string, input: Exch
       const [existing] = await tx`SELECT member_id::text FROM exchange_posts WHERE post_id = ${id} FOR UPDATE`
       if (!existing) throw new ExchangePostError(404, 'POST_NOT_FOUND', '找不到交換貼文')
       if (existing.member_id !== memberId) throw new ExchangePostError(403, 'POST_FORBIDDEN', '只能修改自己的貼文')
-      await tx`UPDATE exchange_posts SET title = ${input.title}, description = ${input.description}, updated_at = clock_timestamp() WHERE post_id = ${id}`
+      await tx`UPDATE exchange_posts SET title = ${input.title}, description = ${input.description},
+        contact_mode = ${input.contact_mode}, contact_url = ${input.contact_url ?? null}, updated_at = clock_timestamp()
+        WHERE post_id = ${id}`
       await tx`DELETE FROM exchange_post_items WHERE post_id = ${id}`
       postId = id
     } else {
-      const [row] = await tx`INSERT INTO exchange_posts (member_id, title, description)
-        VALUES (${memberId}, ${input.title}, ${input.description}) RETURNING post_id::text`
+      const [row] = await tx`INSERT INTO exchange_posts (member_id, title, description, contact_mode, contact_url)
+        VALUES (${memberId}, ${input.title}, ${input.description}, ${input.contact_mode}, ${input.contact_url ?? null}) RETURNING post_id::text`
       postId = row.post_id
     }
     await writeItems(db, postId, memberId, input)
+    if (input.contact_mode === 'link' && input.contact_url) {
+      await tx`UPDATE members SET contact_url = ${input.contact_url} WHERE member_id = ${memberId}`
+    }
     const [post] = await fetchPosts(db, defaultQuery, postId)
     return post
   }))
@@ -126,5 +136,72 @@ export async function deleteExchangePost(env: DbEnv, memberId: string, id: strin
     if (!row) throw new ExchangePostError(404, 'POST_NOT_FOUND', '找不到交換貼文')
     if (row.member_id !== memberId) throw new ExchangePostError(403, 'POST_FORBIDDEN', '只能刪除自己的貼文')
     await tx`DELETE FROM exchange_posts WHERE post_id = ${id}`
+  }))
+}
+
+const COMMENT_LIMIT = 200
+
+async function visiblePost(sql: Sql, postId: string) {
+  const [row] = await sql`
+    SELECT p.post_id::text, p.member_id::text
+    FROM exchange_posts p JOIN members m ON m.member_id = p.member_id
+    WHERE p.post_id = ${postId} AND m.account_status = 'Active' AND m.approval_status = 'Approved'
+  `
+  if (!row) throw new ExchangePostError(404, 'POST_NOT_FOUND', '找不到交換貼文')
+  return row as { post_id: string; member_id: string }
+}
+
+function mapComment(row: { id: string; post_id: string; member_id: string; nickname: string; body: string; created_at: string }): ExchangePostComment {
+  return {
+    id: row.id, post_id: row.post_id, member_id: row.member_id, member_nickname: row.nickname,
+    body: row.body, created_at: new Date(row.created_at).toISOString(),
+  }
+}
+
+export async function listPostComments(env: DbEnv, postId: string): Promise<ExchangePostCommentListResponse> {
+  return withDb(env, async (sql) => {
+    await visiblePost(sql, postId)
+    const [count] = await sql`SELECT COUNT(*)::int AS n FROM exchange_post_comments WHERE post_id = ${postId}`
+    const rows = await sql`
+      SELECT c.comment_id::text AS id, c.post_id::text, c.member_id::text, m.nickname, c.body, c.created_at
+      FROM exchange_post_comments c JOIN members m ON m.member_id = c.member_id
+      WHERE c.post_id = ${postId}
+      ORDER BY c.created_at ASC, c.comment_id ASC
+      LIMIT ${COMMENT_LIMIT}
+    `
+    return { comments: rows.map(mapComment), comment_count: count.n }
+  })
+}
+
+export async function addPostComment(env: DbEnv, memberId: string, postId: string, body: string): Promise<{ comment: ExchangePostComment; comment_count: number }> {
+  return withDb(env, (sql) => sql.begin(async (tx) => {
+    const post = await visiblePost(tx as unknown as Sql, postId)
+    if (!post) throw new ExchangePostError(404, 'POST_NOT_FOUND', '找不到交換貼文')
+    const [row] = await tx`
+      INSERT INTO exchange_post_comments (post_id, member_id, body)
+      VALUES (${postId}, ${memberId}, ${body})
+      RETURNING comment_id::text AS id, post_id::text, member_id::text, body, created_at
+    `
+    const [member] = await tx`SELECT nickname FROM members WHERE member_id = ${memberId}`
+    const [count] = await tx`SELECT COUNT(*)::int AS n FROM exchange_post_comments WHERE post_id = ${postId}`
+    return { comment: mapComment({ ...row, nickname: member.nickname }), comment_count: count.n }
+  }))
+}
+
+export async function deletePostComment(env: DbEnv, memberId: string, postId: string, commentId: string): Promise<number> {
+  return withDb(env, (sql) => sql.begin(async (tx) => {
+    const [row] = await tx`
+      SELECT c.member_id::text AS author_id, p.member_id::text AS post_author_id
+      FROM exchange_post_comments c JOIN exchange_posts p ON p.post_id = c.post_id
+      WHERE c.comment_id = ${commentId} AND c.post_id = ${postId}
+      FOR UPDATE OF c
+    `
+    if (!row) throw new ExchangePostError(404, 'COMMENT_NOT_FOUND', '找不到留言')
+    if (row.author_id !== memberId && row.post_author_id !== memberId) {
+      throw new ExchangePostError(403, 'COMMENT_FORBIDDEN', '只能刪除自己的留言，或自己貼文上的留言')
+    }
+    await tx`DELETE FROM exchange_post_comments WHERE comment_id = ${commentId}`
+    const [count] = await tx`SELECT COUNT(*)::int AS n FROM exchange_post_comments WHERE post_id = ${postId}`
+    return count.n as number
   }))
 }

@@ -13,7 +13,7 @@
 - 代抽批次、卡片系列與卡面圖鑑查詢（第 1 彈 85 種卡面）
 - 代抽申請、付款審核與正式訂單；管理員亦可手動建單
 - 匯款資料補正與重新審核，保留歷次付款回報
-- 抽卡草稿、CSV 匯入、發布結果與個人卡片收藏
+- 抽卡草稿、發布結果與個人卡片收藏
 - 後台出貨管理，包含選卡、運費、出貨及取消紀錄
 - 會員查詢自己的出貨紀錄與卡片明細
 - 營運總覽顯示會員、待審付款、訂單、抽卡進度與待出貨統計
@@ -212,7 +212,7 @@ docker-compose.yml   本機 Postgres
 | 項目 | 內容 |
 |---|---|
 | **負責頁面** | 代抽下單、我的訂單、卡面圖鑑、我的卡片；後台「訂單管理」「抽卡結果」 |
-| **主要工作** | 代抽申請→付款審核→正式訂單；抽卡結果登錄／CSV／發布後建立 `CARD_INSTANCES`；圖鑑與個人收藏查詢 |
+| **主要工作** | 代抽申請→付款審核→正式訂單；抽卡結果登錄／發布後建立 `CARD_INSTANCES`；圖鑑與個人收藏查詢 |
 | **注意事項** | 金額以後端重算為準；抽卡不可超過訂單剩餘抽數；卡面須屬於訂單對應系列；發布結果才應對會員可見；前端只透過 `services/api/` 呼叫 |
 | **需要的 API** | `POST /api/order-applications`；`GET /api/me/order-applications`；`GET /api/admin/order-applications`；`POST .../approve`、`.../reject`；`GET /api/me/orders`；`GET/POST /api/admin/orders`；`GET /api/card-series`；`GET /api/catalog`；`GET /api/me/cards`；`POST /api/admin/draw-results`；`POST /api/admin/draw-results/:id/publish`（照片可接 R2） |
 

@@ -48,7 +48,7 @@ export function AdminDashboardPage() {
       </div>
 
       {error && <p role="alert">{error}</p>}
-      <button type="button" onClick={() => setAttempt((n) => n + 1)} disabled={loading}>更新統計</button>
+      <button type="button" className="adm-button alt" onClick={() => setAttempt((n) => n + 1)} disabled={loading}>更新統計</button>
       <div className="admin-kpis">
         <div className="admin-kpi">
           <small>已註冊會員</small>

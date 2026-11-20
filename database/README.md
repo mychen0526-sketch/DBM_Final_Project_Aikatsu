@@ -44,6 +44,7 @@ DATABASE_URL=postgresql://yuto:yuto_dev@127.0.0.1:5433/yuto_aikatsu
 - `draw_results`、`card_instances`、`draw_result_photos`（009 建立抽卡結果、實體卡及照片表）
 - `shipments`、`shipment_items`（012 建立出貨紀錄與明細）
 - `shipping_settings`（013 建立共用的每張運費）
+- `site_settings`（019 建立收款帳戶與交換回覆時限）
 
 會員登入初始化方式見 [開發指南](../docs/development-guide.md#會員登入與權限)。
 帳密註冊另需執行 `004_password_registration.sql`，允許未綁定 LINE 的會員註冊。
@@ -133,8 +134,7 @@ docker compose exec -T db psql -U yuto -d yuto_aikatsu -v ON_ERROR_STOP=1 -f /da
 docker compose exec -T db psql -U yuto -d yuto_aikatsu -v ON_ERROR_STOP=1 -f /database/migrations/009_draw_results.sql
 ```
 
-管理員在 `/admin/draw-results` 選正式訂單，以選取清單或單一訂單 CSV 儲存草稿。
-畫面與 CSV 使用官方卡號（如 `E1-01_PR`）；CSV 欄位是 `order_id,card_code,quantity`。
+管理員在 `/admin/draw-results` 選正式訂單，直接調整該系列卡面數量後儲存草稿。
 草稿先占用剩餘抽數，會員不可見；確認發布後才建立逐張實體卡並更新訂單進度。
 會員可於 `/orders` 看已發布結果，並在 `/cards` 查看獨立實體編號與同款數量。
 未發布草稿可刪除重填，已發布結果不可刪除；重複發布不會重複產生卡片。
@@ -239,3 +239,35 @@ docker compose exec -T db psql -U yuto -d yuto_aikatsu -v ON_ERROR_STOP=1 -f /da
 新增 initiator_message／recipient_message（各最多 1,000 字元、預設空字串），保留所有既有資料。
 發起申請、回覆選卡時可附留言，對方、當事人及管理員可在列表與詳情查看。
 留言不影響卡片篩選，不依對方貼文的想求限制選卡。
+
+## 系統設定初始化
+
+完成 001 後執行（不清空既有資料）：
+
+```bash
+docker compose exec -T db psql -U yuto -d yuto_aikatsu -v ON_ERROR_STOP=1 -f /database/migrations/019_site_settings.sql
+```
+
+建立 `site_settings` 一列，預設收款帳戶為展示用文字、交換回覆時限 48 小時。
+管理員在 `/admin/settings` 儲存後，會員下單頁會顯示帳戶；之後新建立或重新計時的交換申請會採用新的時限。
+
+## 交換貼文聯絡方式
+
+完成 016 後執行（不清空既有資料）：
+
+```bash
+docker compose exec -T db psql -U yuto -d yuto_aikatsu -v ON_ERROR_STOP=1 -f /database/migrations/020_exchange_post_contact.sql
+```
+
+`exchange_posts` 新增 `contact_mode` 與 `contact_url`。既有貼文變成 `request`，不公開會員的 `members.contact_url`。
+會員註冊的聯絡連結沿用 `members.contact_url`，不需要新的會員欄位。
+
+## 交換貼文留言
+
+完成 016 後執行（不清空既有資料）：
+
+```bash
+docker compose exec -T db psql -U yuto -d yuto_aikatsu -v ON_ERROR_STOP=1 -f /database/migrations/021_exchange_post_comments.sql
+```
+
+建立 `exchange_post_comments`。既有貼文不會產生留言。刪除貼文時留言一併刪除。

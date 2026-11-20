@@ -24,7 +24,7 @@ authRoutes.post('/register', async (c) => {
     return fail(c, 400, 'VALIDATION_ERROR', '註冊資料格式不正確')
   }
   const input = parseRegistration(body)
-  if (!input) return fail(c, 400, 'VALIDATION_ERROR', '請檢查註冊欄位：帳號 3–32 個英文、數字或底線，密碼 12–128 字元，電話 8–15 碼數字（可加國碼 +）')
+  if (!input) return fail(c, 400, 'VALIDATION_ERROR', '請檢查註冊欄位：帳號 3–32 個英文、數字或底線，密碼 12–128 字元，電話 8–15 碼數字（可加國碼 +）。聯絡連結可留空，有填時需為網站網址')
   try {
     await registerMember(c.env, input)
   } catch (error) {

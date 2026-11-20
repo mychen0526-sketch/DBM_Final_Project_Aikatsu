@@ -110,8 +110,8 @@ export function ManualOrderCreate({ onCreated }: { onCreated: (order: AdminOrder
         </>}
         {error && <p role="alert">{error}</p>}
         <div className="adm-actions" style={{ marginTop: 18 }}>
-          <button type="button" className="secondary" disabled={busy} onClick={() => setOpen(false)}>取消</button>
-          <button type="button" className="secondary" disabled={busy || loading || !!pending} onClick={() => void loadOptions(false)}>重新讀取名單與價格</button>
+          <button type="button" className="adm-button alt" disabled={busy} onClick={() => setOpen(false)}>取消</button>
+          <button type="button" className="adm-button alt" disabled={busy || loading || !!pending} onClick={() => void loadOptions(false)}>重新讀取名單與價格</button>
           <button type="submit" className="adm-button" disabled={busy || loading || !!loadError || !memberId || !selected || total === null}>
             {busy ? '建立中…' : pending ? '重試建立相同訂單' : '確認建立正式訂單'}
           </button>

@@ -15,6 +15,7 @@ type AdminMemberRow = {
   name: string
   nickname: string
   phone: string
+  contact_url: string | null
   username: string | null
   role: AdminMember['role']
   approval_status: AdminMember['approval_status']
@@ -29,6 +30,7 @@ export async function listAdminMembers(env: DbEnv): Promise<AdminMember[]> {
         m.name,
         m.nickname,
         m.phone,
+        m.contact_url,
         m.role,
         m.approval_status,
         m.account_status,
@@ -43,6 +45,7 @@ export async function listAdminMembers(env: DbEnv): Promise<AdminMember[]> {
       name: String(row.name),
       nickname: String(row.nickname),
       phone: String(row.phone),
+      contact_url: row.contact_url == null ? null : String(row.contact_url),
       username: row.username == null ? null : String(row.username),
       role: row.role,
       approval_status: row.approval_status,
@@ -58,7 +61,7 @@ export async function findMemberByLineUserId(
 ): Promise<MemberProfile | null> {
   return withDb(env, async (sql) => {
     const rows = await sql`
-      SELECT member_id::text AS id, nickname, role, approval_status, account_status
+      SELECT member_id::text AS id, nickname, role, approval_status, account_status, contact_url
       FROM members WHERE line_user_id = ${lineUserId} LIMIT 1
     `
     const row = rows[0]
@@ -69,6 +72,7 @@ export async function findMemberByLineUserId(
       role: row.role as MemberProfile['role'],
       approval_status: row.approval_status as MemberProfile['approval_status'],
       account_status: row.account_status as MemberProfile['account_status'],
+      contact_url: row.contact_url == null ? null : String(row.contact_url),
       avatar_emoji: row.role === 'Admin' ? '🛠️' : '🌸',
     }
   })

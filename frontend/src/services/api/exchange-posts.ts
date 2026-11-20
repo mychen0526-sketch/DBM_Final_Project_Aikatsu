@@ -1,4 +1,4 @@
-import type { ExchangePostInput, ExchangePostListResponse, ExchangePostResponse, ExchangePostStatsResponse } from '@yuto-aikatsu/shared'
+import type { ExchangePostCommentDeleteResponse, ExchangePostCommentListResponse, ExchangePostCommentResponse, ExchangePostInput, ExchangePostListResponse, ExchangePostResponse, ExchangePostStatsResponse } from '@yuto-aikatsu/shared'
 import { apiRequest } from './client'
 
 export interface PostFilters { q?: string; series?: string; mine?: boolean; offset?: number }
@@ -23,4 +23,15 @@ export function saveExchangePost(input: ExchangePostInput, id?: string) {
 }
 export function deleteExchangePost(id: string) {
   return apiRequest<{ deleted: boolean }>(`/api/exchange-posts/${encodeURIComponent(id)}`, { method: 'DELETE' })
+}
+export function fetchExchangePostComments(postId: string, signal?: AbortSignal) {
+  return apiRequest<ExchangePostCommentListResponse>(`/api/exchange-posts/${encodeURIComponent(postId)}/comments`, { signal })
+}
+export function createExchangePostComment(postId: string, body: string) {
+  return apiRequest<ExchangePostCommentResponse>(`/api/exchange-posts/${encodeURIComponent(postId)}/comments`, {
+    method: 'POST', body: JSON.stringify({ body }),
+  })
+}
+export function deleteExchangePostComment(postId: string, commentId: string) {
+  return apiRequest<ExchangePostCommentDeleteResponse>(`/api/exchange-posts/${encodeURIComponent(postId)}/comments/${encodeURIComponent(commentId)}`, { method: 'DELETE' })
 }

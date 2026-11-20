@@ -15,6 +15,7 @@ export interface RegisterRequest extends LoginRequest {
   name: string
   nickname: string
   phone: string
+  contact_url?: string | null
 }
 
 export interface RegisterResponse {
@@ -27,6 +28,7 @@ export interface RegistrationItem {
   name: string
   nickname: string
   phone: string
+  contact_url: string | null
 }
 
 export interface RegistrationListResponse {

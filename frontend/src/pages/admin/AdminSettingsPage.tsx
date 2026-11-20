@@ -1,26 +1,46 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
-import { MAX_SHIPPING_FEE } from '@yuto-aikatsu/shared'
+import { useEffect, useState, type FormEvent } from 'react'
+import { MAX_REPLY_HOURS, MAX_SHIPPING_FEE, MIN_REPLY_HOURS, SITE_SETTING_LIMITS, type SiteSettings } from '@yuto-aikatsu/shared'
 import { Toast } from '../../components/common/Toast'
+import { ApiError } from '../../services/api/client'
 import { getShippingSettings, updateShippingSettings } from '../../services/api/admin-shipping'
-import {
-  DEFAULT_ADMIN_SETTINGS,
-  loadAdminSettings,
-  resetAdminSettings,
-  saveAdminSettings,
-  type AdminSettingsMock,
-} from '../../mocks/admin-settings'
+import { getAdminSiteSettings, updateAdminSiteSettings } from '../../services/api/site-settings'
 import './admin.css'
 
+const EMPTY_SETTINGS: SiteSettings = {
+  bank: '',
+  bank_code: '',
+  account: '',
+  recipient: '',
+  reply_hours: 48,
+}
+
 export function AdminSettingsPage() {
-  const initial = useMemo(() => loadAdminSettings(), [])
-  const [form, setForm] = useState<AdminSettingsMock>(initial)
+  const [form, setForm] = useState<SiteSettings>(EMPTY_SETTINGS)
   const [toast, setToast] = useState<string | null>(null)
+  const [loadingSettings, setLoadingSettings] = useState(true)
+  const [savingSettings, setSavingSettings] = useState(false)
+  const [settingsError, setSettingsError] = useState('')
+  const [settingsAttempt, setSettingsAttempt] = useState(0)
   const [shippingFee, setShippingFee] = useState('')
   const [savedFee, setSavedFee] = useState<number | null>(null)
   const [loadingFee, setLoadingFee] = useState(true)
   const [savingFee, setSavingFee] = useState(false)
   const [feeError, setFeeError] = useState('')
   const [feeAttempt, setFeeAttempt] = useState(0)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    setLoadingSettings(true)
+    setSettingsError('')
+    getAdminSiteSettings(controller.signal).then((settings) => {
+      if (!controller.signal.aborted) setForm(settings)
+    }).catch((err: unknown) => {
+      if (!controller.signal.aborted) setSettingsError(err instanceof Error ? err.message : '無法讀取系統設定')
+    }).finally(() => {
+      if (!controller.signal.aborted) setLoadingSettings(false)
+    })
+    return () => controller.abort()
+  }, [settingsAttempt])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -37,6 +57,40 @@ export function AdminSettingsPage() {
     })
     return () => controller.abort()
   }, [feeAttempt])
+
+  function update<K extends keyof SiteSettings>(key: K, value: SiteSettings[K]) {
+    setForm((prev) => ({ ...prev, [key]: value }))
+  }
+
+  async function handleSave() {
+    if (savingSettings || loadingSettings || settingsError) return
+    const replyHours = Number(form.reply_hours)
+    if (!Number.isInteger(replyHours) || replyHours < MIN_REPLY_HOURS || replyHours > MAX_REPLY_HOURS) {
+      setToast(`回覆時限須為 ${MIN_REPLY_HOURS} 到 ${MAX_REPLY_HOURS} 的整數小時`)
+      return
+    }
+    const next: SiteSettings = {
+      bank: form.bank.trim(),
+      bank_code: form.bank_code.trim(),
+      account: form.account.trim(),
+      recipient: form.recipient.trim(),
+      reply_hours: replyHours,
+    }
+    if (!next.bank || !next.bank_code || !next.account || !next.recipient) {
+      setToast('請填寫銀行名稱、代碼、帳號與收款名稱')
+      return
+    }
+    setSavingSettings(true)
+    try {
+      const saved = await updateAdminSiteSettings(next)
+      setForm(saved)
+      setToast('系統設定已儲存')
+    } catch (err) {
+      setToast(err instanceof ApiError ? err.message : '無法儲存系統設定')
+    } finally {
+      setSavingSettings(false)
+    }
+  }
 
   async function saveShippingFee(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -60,123 +114,52 @@ export function AdminSettingsPage() {
     }
   }
 
-  function update<K extends keyof AdminSettingsMock>(
-    key: K,
-    value: AdminSettingsMock[K],
-  ) {
-    setForm((prev) => ({ ...prev, [key]: value }))
-  }
-
-  function handleSave() {
-    if (!(form.default_reply_hours > 0)) {
-      setToast('回覆時間不正確')
-      return
-    }
-    if (!form.bank.trim() || !form.bank_code.trim() || !form.account.trim()) {
-      setToast('請填寫銀行名稱、代碼與帳號')
-      return
-    }
-    const next: AdminSettingsMock = {
-      bank: form.bank.trim(),
-      bank_code: form.bank_code.trim(),
-      account: form.account.trim(),
-      recipient: form.recipient.trim() || '展示帳戶',
-      default_reply_hours: Number(form.default_reply_hours),
-    }
-    saveAdminSettings(next)
-    setForm(next)
-    setToast('展示設定已更新（已存到本機示範儲存）')
-  }
-
-  function handleReset() {
-    const next = resetAdminSettings()
-    setForm(next)
-    setToast('已還原為預設示範設定')
-  }
-
   return (
     <section className="page-shell">
       <div className="admin-head">
         <div>
           <h2>系統設定</h2>
-          <p>設定國際運費與示範付款資訊、交換回覆時間。</p>
+          <p>設定代抽收款帳戶、交換回覆時限與國際運費。</p>
         </div>
       </div>
 
       <div className="admin-panel">
-        <h3>💳 代抽收款資訊</h3>
-        <div className="adm-note" style={{ marginBottom: 14 }}>
-          <b>安全提醒：</b>
-          此處為示範假資料，勿填真實銀行帳戶或個人敏感資料。正式版管理員設定需後端驗證及操作記錄。
-        </div>
-
-        <div className="adm-form">
-          <label>
-            銀行名稱
-            <input
-              className="adm-input"
-              style={{ maxWidth: 'none' }}
-              value={form.bank}
-              onChange={(e) => update('bank', e.target.value)}
-              placeholder="例如：示範銀行"
-            />
-          </label>
-          <label>
-            銀行代碼
-            <input
-              className="adm-input"
-              style={{ maxWidth: 'none' }}
-              value={form.bank_code}
-              onChange={(e) => update('bank_code', e.target.value)}
-              placeholder="例如：000"
-            />
-          </label>
-          <label>
-            示範匯款帳號
-            <input
-              className="adm-input"
-              style={{ maxWidth: 'none' }}
-              value={form.account}
-              onChange={(e) => update('account', e.target.value)}
-              placeholder="示範帳號"
-            />
-          </label>
-          <label>
-            收款名稱
-            <input
-              className="adm-input"
-              style={{ maxWidth: 'none' }}
-              value={form.recipient}
-              onChange={(e) => update('recipient', e.target.value)}
-              placeholder="展示帳戶"
-            />
-          </label>
-          <label>
-            預設交換回覆時間（小時）
-            <input
-              className="adm-input"
-              style={{ maxWidth: 'none' }}
-              type="number"
-              min={1}
-              value={form.default_reply_hours}
-              onChange={(e) =>
-                update('default_reply_hours', Number(e.target.value))
-              }
-            />
-          </label>
-          <div className="wide settings-actions">
-            <button type="button" className="adm-button" onClick={handleSave}>
-              儲存示範設定
-            </button>
-            <button
-              type="button"
-              className="adm-button alt"
-              onClick={handleReset}
-            >
-              還原預設
-            </button>
+        <h3>代抽收款資訊</h3>
+        <p className="micro-note">會員在代抽下單時會看到這組帳戶。交換回覆與重新協商會依這裡的時限重新計時，已送出的申請不會改期。</p>
+        {loadingSettings && <p role="status">載入系統設定中…</p>}
+        {settingsError && <p role="alert">{settingsError}</p>}
+        {settingsError && (
+          <button type="button" className="adm-button alt" onClick={() => setSettingsAttempt((n) => n + 1)}>重新載入設定</button>
+        )}
+        {!loadingSettings && !settingsError && (
+          <div className="adm-form">
+            <label>
+              銀行名稱
+              <input className="adm-input" style={{ maxWidth: 'none' }} maxLength={SITE_SETTING_LIMITS.bank} value={form.bank} disabled={savingSettings} onChange={(e) => update('bank', e.target.value)} />
+            </label>
+            <label>
+              銀行代碼
+              <input className="adm-input" style={{ maxWidth: 'none' }} maxLength={SITE_SETTING_LIMITS.bank_code} value={form.bank_code} disabled={savingSettings} onChange={(e) => update('bank_code', e.target.value)} />
+            </label>
+            <label>
+              匯款帳號
+              <input className="adm-input" style={{ maxWidth: 'none' }} maxLength={SITE_SETTING_LIMITS.account} value={form.account} disabled={savingSettings} onChange={(e) => update('account', e.target.value)} />
+            </label>
+            <label>
+              收款名稱
+              <input className="adm-input" style={{ maxWidth: 'none' }} maxLength={SITE_SETTING_LIMITS.recipient} value={form.recipient} disabled={savingSettings} onChange={(e) => update('recipient', e.target.value)} />
+            </label>
+            <label>
+              交換回覆時限（小時）
+              <input className="adm-input" style={{ maxWidth: 'none' }} type="number" min={MIN_REPLY_HOURS} max={MAX_REPLY_HOURS} value={form.reply_hours} disabled={savingSettings} onChange={(e) => update('reply_hours', Number(e.target.value))} />
+            </label>
+            <div className="wide settings-actions">
+              <button type="button" className="adm-button" disabled={savingSettings} onClick={handleSave}>
+                {savingSettings ? '儲存中…' : '儲存設定'}
+              </button>
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
       <div className="admin-panel">
@@ -206,37 +189,24 @@ export function AdminSettingsPage() {
       </div>
 
       <div className="admin-panel">
-        <h3>📌 目前生效預覽</h3>
+        <h3>目前生效預覽</h3>
         <div className="settings-preview">
           <div>
             <small>匯款資訊</small>
-            <b>
-              {form.bank}（{form.bank_code}）
-            </b>
-            <span>
-              {form.account} · {form.recipient}
-            </span>
+            <b>{form.bank ? `${form.bank}（${form.bank_code}）` : '—'}</b>
+            <span>{form.account ? `${form.account} · ${form.recipient}` : '尚未載入'}</span>
           </div>
           <div>
             <small>國際運費</small>
-            <b>
-              {savedFee === null ? '—' : `NT$ ${savedFee.toLocaleString('zh-TW')}／張`}
-            </b>
+            <b>{savedFee === null ? '—' : `NT$ ${savedFee.toLocaleString('zh-TW')}／張`}</b>
             <span>出貨單依張數試算運費時使用</span>
           </div>
           <div>
             <small>交換回覆時限</small>
-            <b>{form.default_reply_hours} 小時</b>
-            <span>發起交換後預設回覆期限</span>
+            <b>{form.reply_hours || '—'} 小時</b>
+            <span>新的回覆與重新協商會依這個時限計時</span>
           </div>
         </div>
-        <p className="micro-note">
-          預設值：{DEFAULT_ADMIN_SETTINGS.bank}／
-          {DEFAULT_ADMIN_SETTINGS.default_reply_hours} 小時。示範資料存在
-          localStorage（
-          <code>yuto-aikatsu.admin-settings</code>
-          ）。
-        </p>
       </div>
 
       <Toast message={toast} onClear={() => setToast(null)} />

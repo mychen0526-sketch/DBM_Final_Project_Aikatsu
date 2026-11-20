@@ -1,7 +1,7 @@
 import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { requireMember } from '../middleware/require-member.js'
-import { ExchangePostError, listPosts, getPost, getPostStats, savePost, removePost } from '../services/exchange-post-service.js'
+import { ExchangePostError, listPosts, getPost, getPostStats, savePost, removePost, listComments, addComment, removeComment } from '../services/exchange-post-service.js'
 import type { AppEnv } from '../types/env.js'
 import { fail, ok } from '../utils/response.js'
 
@@ -14,6 +14,16 @@ exchangePostRoutes.onError((error, c) => {
 })
 exchangePostRoutes.get('/', async (c) => ok(c, await listPosts(c.env, c.get('member').id, c.req.query())))
 exchangePostRoutes.get('/stats', async (c) => ok(c, await getPostStats(c.env, c.get('member').id)))
+exchangePostRoutes.get('/:id/comments', async (c) => ok(c, await listComments(c.env, c.req.param('id'))))
+exchangePostRoutes.post('/:id/comments', async (c) => {
+  let body: unknown
+  try { body = await c.req.json() } catch { return fail(c, 400, 'VALIDATION_ERROR', '留言格式不正確') }
+  return ok(c, await addComment(c.env, c.get('member').id, c.req.param('id'), body), 201)
+})
+exchangePostRoutes.delete('/:id/comments/:commentId', async (c) => {
+  const comment_count = await removeComment(c.env, c.get('member').id, c.req.param('id'), c.req.param('commentId'))
+  return ok(c, { deleted: true, comment_count })
+})
 exchangePostRoutes.get('/:id', async (c) => ok(c, { post: await getPost(c.env, c.req.param('id')) }))
 for (const method of ['post', 'patch'] as const) {
   exchangePostRoutes[method](method === 'post' ? '/' : '/:id', async (c) => {

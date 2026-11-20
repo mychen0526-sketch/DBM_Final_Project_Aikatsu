@@ -212,7 +212,7 @@ export function AdminShippingPage() {
         </div>
       </div>
 
-      {error ? <div className="adm-note" role="alert">{error} <button type="button" onClick={() => {
+      {error ? <div className="adm-note" role="alert">{error} <button type="button" className="adm-button alt" onClick={() => {
         void loadShipments()
         if (memberId) void loadCards(memberId)
       }}>重新載入</button></div> : null}
@@ -310,14 +310,17 @@ export function AdminShippingPage() {
                         checked={selection.includes(card.id)}
                         onChange={(e) => toggleCard(card.id, e.target.checked)}
                       />
-                      <span className="admin-card-emoji" aria-hidden>
-                        {card.rarity}
-                      </span>
+                      {card.image_url ? (
+                        <img className="admin-card-thumb" src={card.image_url} alt="" loading="lazy" onError={(event) => { event.currentTarget.style.visibility = 'hidden' }} />
+                      ) : (
+                        <span className="admin-card-thumb" aria-hidden="true" />
+                      )}
                       <span>
                         <b>{card.name}</b>
                         <small className="small">
                           {card.id} · {card.batch_id} / {card.order_id}
                         </small>
+                        <small className="admin-card-rarity">{card.rarity}</small>
                       </span>
                     </label>
                   ))}

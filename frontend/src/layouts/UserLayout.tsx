@@ -39,7 +39,7 @@ const TITLE_MAP: Record<string, { title: string; subtitle: string }> = {
   },
   '/exchange': {
     title: '交換廣場',
-    subtitle: '刊登交換意願、搜尋想出與想求的卡片',
+    subtitle: '想換卡就先發一則貼文。選卡片只是告訴大家你有什麼、想要什麼，不是只能換這些卡。其他要求直接寫在內文就好，也可以私訊其他會員慢慢討論。',
   },
   '/exchange/requests': {
     title: '交換申請',
@@ -62,9 +62,12 @@ const TITLE_MAP: Record<string, { title: string; subtitle: string }> = {
 export function UserLayout() {
   const { member, loading, error, retry } = useAuth()
   const location = useLocation()
-  const meta = TITLE_MAP[location.pathname] ?? {
-    title: 'ゆうとアイカツ',
-    subtitle: '',
+  const meta = location.pathname.startsWith('/exchange/') && !location.pathname.startsWith('/exchange/requests')
+    ? { title: '貼文詳情', subtitle: '看看想出、想求的卡片和聯絡方式，也可以直接留言。' }
+    : TITLE_MAP[location.pathname] ?? { title: 'ゆうとアイカツ', subtitle: '' }
+  function itemActive(to: string, isActive: boolean) {
+    const viewingPost = to === '/exchange' && location.pathname.startsWith('/exchange/') && !location.pathname.startsWith('/exchange/requests')
+    return isActive || viewingPost ? 'active' : undefined
   }
 
   return (
@@ -80,7 +83,7 @@ export function UserLayout() {
               key={item.to}
               to={item.to}
               end={'end' in item ? item.end : false}
-              className={({ isActive }) => (isActive ? 'active' : undefined)}
+              className={({ isActive }) => itemActive(item.to, isActive)}
             >
               <span className="ico">{item.icon}</span>
               {item.label}
@@ -97,7 +100,7 @@ export function UserLayout() {
           account={<AccountBar />}
         />
         {loading ? <p role="status">正在載入會員資料…</p> : error ? (
-          <div role="alert">{error} <button type="button" onClick={retry}>重試</button></div>
+          <div role="alert">{error} <button type="button" className="btn soft" onClick={retry}>重試</button></div>
         ) : member ? <Outlet key={member.id} /> : null}
       </main>
 
@@ -107,7 +110,7 @@ export function UserLayout() {
             key={item.to}
             to={item.to}
             end={'end' in item ? item.end : false}
-            className={({ isActive }) => (isActive ? 'active' : undefined)}
+            className={({ isActive }) => itemActive(item.to, isActive)}
           >
             <span>{item.icon}</span>
             {item.label.replace('代抽', '').replace('我的', '')}

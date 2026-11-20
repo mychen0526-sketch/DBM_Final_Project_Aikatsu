@@ -2,12 +2,14 @@ import {useEffect,useState,type FormEvent} from 'react'
 import type {CardInstance,ExchangeMember,ExchangeRequest,ExchangeRequestResponse} from '@yuto-aikatsu/shared'
 import {Modal} from '../common/Modal'
 import {fetchExchangeEligibleCards,createExchangeRequest,actOnExchangeRequest} from '../../services/api/exchange-requests'
+import {getSiteSettings} from '../../services/api/site-settings'
 
 export function ExchangeRequestComposer({recipient,request,postId,onClose,onSaved}:{recipient:ExchangeMember;request?:ExchangeRequest;postId?:string;onClose:()=>void;onSaved:(request:ExchangeRequest)=>void}){
  const [cards,setCards]=useState<CardInstance[]>([]),[selected,setSelected]=useState<string[]>([])
  const [loading,setLoading]=useState(true),[error,setError]=useState(''),[busy,setBusy]=useState(false),[step,setStep]=useState(1),[version,setVersion]=useState(0)
  const [emptyMessage,setEmptyMessage]=useState('')
  const [message,setMessage]=useState(request?.recipient_message??'')
+ const [replyHours,setReplyHours]=useState<number | null>(null)
  const [key]=useState(()=>crypto.randomUUID())
  useEffect(()=>{
   const controller=new AbortController();setLoading(true);setError('')
@@ -16,6 +18,11 @@ export function ExchangeRequestComposer({recipient,request,postId,onClose,onSave
   }).finally(()=>{if(!controller.signal.aborted)setLoading(false)})
   return()=>controller.abort()
  },[version])
+ useEffect(()=>{
+  const controller=new AbortController()
+  getSiteSettings(controller.signal).then(settings=>{if(!controller.signal.aborted)setReplyHours(settings.reply_hours)}).catch(()=>{})
+  return()=>controller.abort()
+ },[])
  async function submit(event:FormEvent){
   event.preventDefault();if(busy)return
   if(!selected.length){setError('請至少選擇一張卡片');return}
@@ -33,7 +40,7 @@ export function ExchangeRequestComposer({recipient,request,postId,onClose,onSave
   <div className="modalhead"><h2>{request?'回覆交換申請':'發起交換申請'}</h2><button type="button" className="close" aria-label="關閉選卡" disabled={busy} onClick={onClose}>×</button></div>
   <p className="note">步驟 {step}／2 · 交換對象：<b>{recipient.nickname}</b> · {step===1?'選擇你願意提供的實體卡':'確認提供的卡片'}</p>
   <p className="exchange-compose-status" role="status">{request?'確認回覆後才會儲存選卡。':'尚未送出申請；完成選卡並按「送出申請並鎖卡」後才會建立紀錄。'}</p>
-  <p className="info">送出後會鎖定選中的卡片，不能再交換或出貨。每次回覆與確認限 48 小時。新選的卡片須在交換期間內；送審後不因管理員延遲而逾期。</p>
+  <p className="info">送出後會鎖定選中的卡片，不能再交換或出貨。{replyHours === null ? '每次回覆與確認依系統設定的時限。' : `每次回覆與確認限 ${replyHours} 小時。`}新選的卡片須在交換期間內；送審後不因管理員延遲而逾期。</p>
   {request&&<section className="exchange-message" aria-label="對方的留言"><h3>{request.initiator.nickname} 的留言</h3><p>{request.initiator_message||'對方沒有附上留言。'}</p></section>}
   {loading?<p role="status">卡片載入中…</p>:step===1?<>
    {cards.length===0&&!error&&<div className="empty">{emptyMessage}</div>}

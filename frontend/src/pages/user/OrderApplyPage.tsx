@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import type { DrawBatch, OrderApplication, OrderApplicationCreateRequest } from '@yuto-aikatsu/shared'
+import type { DrawBatch, OrderApplication, OrderApplicationCreateRequest, SiteSettings } from '@yuto-aikatsu/shared'
 import { isDrawBatchOrderOpen, drawBatchOrderAvailabilityLabel } from '@yuto-aikatsu/shared'
 import { ApiError } from '../../services/api/client'
 import { fetchDrawBatches } from '../../services/api/draw-batches'
 import { submitOrderApplication } from '../../services/api/order-applications'
+import { getSiteSettings } from '../../services/api/site-settings'
 import './order.css'
 
 const money = (value: number) => `NT$ ${value.toLocaleString('zh-TW')}`
@@ -30,14 +31,16 @@ export function OrderApplyPage() {
   const submittingRef = useRef(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [receipt, setReceipt] = useState<OrderApplication | null>(null)
+  const [payment, setPayment] = useState<SiteSettings | null>(null)
 
   useEffect(() => {
     let cancelled = false
     setLoading(true)
     setLoadError(null)
-    fetchDrawBatches().then(data => {
+    Promise.all([fetchDrawBatches(), getSiteSettings()]).then(([data, settings]) => {
       if (cancelled) return
       setBatches(data.batches)
+      setPayment(settings)
       setSelectedId(data.batches.find(batch => isDrawBatchOrderOpen(batch))?.id ?? data.batches[0]?.id ?? null)
       setUnits(1)
     }).catch((err: unknown) => {
@@ -162,7 +165,12 @@ export function OrderApplyPage() {
       {step === 2 && selected && <form className="order-panel" onSubmit={submit}>
         <h3>② 填寫匯款資訊</h3>
         <p className="subtitle">{selected.name} · {selected.unit_draw_count * units} 抽 · 應付試算 {money(total)}</p>
-        <p className="note">請依管理員提供的收款資訊完成匯款，再填寫實際匯款紀錄。送出申請不會自動扣款。</p>
+        <p className="note">請先匯入下方帳戶，再填寫你的匯款紀錄。送出申請不會自動扣款。</p>
+        {payment && <dl className="order-dl">
+          <dt>銀行</dt><dd>{payment.bank}（{payment.bank_code}）</dd>
+          <dt>帳號</dt><dd>{payment.account}</dd>
+          <dt>戶名</dt><dd>{payment.recipient}</dd>
+        </dl>}
         <fieldset className="order-payment-fields" disabled={submitting || !!pendingRequest}>
           <label htmlFor="transfer-last-five">匯款帳號後五碼
             <input id="transfer-last-five" className="field" required inputMode="numeric" pattern="[0-9]{5}" maxLength={5}

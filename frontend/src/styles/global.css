@@ -226,9 +226,10 @@ a {
 }
 
 .btn.outline {
-  background: #fff;
-  border: 1px solid var(--border);
-  color: var(--muted);
+  background: linear-gradient(180deg, #fff, color-mix(in srgb, var(--pale) 85%, white));
+  color: var(--pink);
+  border: 1.5px solid color-mix(in srgb, var(--pink) 18%, white);
+  box-shadow: 0 4px 10px color-mix(in srgb, var(--pink) 7%, transparent);
 }
 
 .tag {

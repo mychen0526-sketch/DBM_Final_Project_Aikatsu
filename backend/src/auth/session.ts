@@ -14,7 +14,7 @@ export async function sessionMember(c: Context<AppEnv>): Promise<MemberProfile |
   const tokenHash = await hashToken(token)
   return withDb(c.env, async (sql) => {
     const [row] = await sql`
-      SELECT m.member_id::text AS id, m.nickname, m.role, m.approval_status, m.account_status
+      SELECT m.member_id::text AS id, m.nickname, m.role, m.approval_status, m.account_status, m.contact_url
       FROM member_sessions s JOIN members m ON m.member_id = s.member_id
       WHERE s.token_hash = ${tokenHash} AND s.expires_at > NOW()
     `
@@ -23,6 +23,7 @@ export async function sessionMember(c: Context<AppEnv>): Promise<MemberProfile |
       role: row.role as MemberProfile['role'],
       approval_status: row.approval_status as MemberProfile['approval_status'],
       account_status: row.account_status as MemberProfile['account_status'],
+      contact_url: row.contact_url == null ? null : String(row.contact_url),
       avatar_emoji: row.role === 'Admin' ? '🛠️' : '🌸' }
   })
 }

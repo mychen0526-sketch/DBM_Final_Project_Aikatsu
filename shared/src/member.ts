@@ -12,6 +12,7 @@ export interface MemberSummary {
 export interface MemberProfile extends MemberSummary {
   approval_status: 'Pending' | 'Approved' | 'Rejected'
   account_status: 'Active' | 'Suspended' | 'Blacklisted'
+  contact_url: string | null
 }
 
 export interface MeResponse {

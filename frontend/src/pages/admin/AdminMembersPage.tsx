@@ -225,6 +225,10 @@ export function AdminMembersPage() {
                 <b>{detail.phone || '—'}</b>
               </div>
               <div>
+                <small>聯絡連結</small>
+                <b>{detail.contact_url ? <a className="admin-contact-link" href={detail.contact_url} target="_blank" rel="noopener noreferrer">{detail.contact_url}</a> : '—'}</b>
+              </div>
+              <div>
                 <small>審核狀態</small>
                 <b>
                   <span

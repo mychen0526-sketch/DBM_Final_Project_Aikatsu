@@ -38,7 +38,7 @@ export function LoginPage() {
         <input id="password" name="password" type="password" autoComplete="current-password" required maxLength={256}
           value={password} onChange={(event) => setPassword(event.target.value)} disabled={busy} />
         {error && <p role="alert" className="login-error">{error}</p>}
-        {connectionError && <p role="alert" className="login-error">{connectionError} <button type="button" onClick={retry}>重新連線</button></p>}
+        {connectionError && <p role="alert" className="login-error">{connectionError} <button type="button" className="btn soft" onClick={retry}>重新連線</button></p>}
         <button className="login-submit" type="submit" disabled={busy}>{busy ? '登入中…' : '登入'}</button>
       </form>
       <p className="login-note">還沒有帳號？ <Link className="login-link" to="/register">註冊會員</Link></p>
