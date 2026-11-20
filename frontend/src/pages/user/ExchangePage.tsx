@@ -7,6 +7,8 @@ import { fetchMyCards } from '../../services/api/draw-results'
 import { fetchCatalog } from '../../services/api/catalog'
 import { fetchExchangePosts, fetchExchangePostStats, saveExchangePost, type PostFilters } from '../../services/api/exchange-posts'
 import { PostPreview } from './ExchangePostPage'
+import { BannerArt } from '../../components/common/BannerArt'
+import { Mark } from '../../components/common/Mark'
 import './exchange.css'
 
 export function ExchangePage() {
@@ -102,14 +104,14 @@ export function ExchangePage() {
     finally { setActionBusy(false) }
   }
   return <section className="page-shell exchange-page">
-    <div className="exchange-hero"><div><span className="exchange-pill">✦ 交換廣場</span><h2>讓喜歡的卡片，<br />找到最適合的主人 ♡</h2>
-      <p>把想出的、想收的說出來，喜歡的人就找得到你。</p></div><div className="exchange-hero-art" aria-hidden>🃏💖</div></div>
+    <div className="exchange-hero"><div><span className="exchange-pill"><Mark name="a" />交換廣場</span><h2>讓喜歡的卡片，<br />找到最適合的主人 ♡</h2>
+      <p>把想出的、想收的說出來，喜歡的人就找得到你。</p></div><div className="exchange-hero-art" aria-hidden><BannerArt index={5} /></div></div>
     <div className="exchange-stats">
       <div className="exchange-stat"><small>公開交換貼文</small><strong>{stats?.public_posts ?? '—'}</strong><small>筆交換意願</small></div>
       <div className="exchange-stat"><small>我的可提供卡片</small><strong>{ownedLoading || ownedError ? '—' : ownedCards.length}</strong><small>張持有卡片</small></div>
       <div className="exchange-stat"><small>我的交換貼文</small><strong>{stats?.my_posts ?? '—'}</strong><small>筆已刊登貼文</small></div>
     </div>
-    <div className="sectiontop"><div><h2>✨ 最新交換需求</h2><p>看大家的貼文，有興趣再私訊或發起交換。</p></div>
+    <div className="sectiontop"><div><h2><Mark name="b" /> 最新交換需求</h2><p>看大家的貼文，有興趣再私訊或發起交換。</p></div>
       <button type="button" className="btn primary" disabled={actionBusy} onClick={create}>＋ 刊登交換貼文</button></div>
     {catalogLoading && <p role="status">圖鑑載入中…</p>}
     {catalogError && <p role="alert" className="exchange-error">{catalogError} <button type="button" className="btn soft" onClick={() => setCatalogVersion((n) => n + 1)}>重試圖鑑</button></p>}

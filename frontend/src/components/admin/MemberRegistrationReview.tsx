@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { RegistrationItem } from '@yuto-aikatsu/shared'
 import { getPendingRegistrations, reviewRegistration } from '../../services/api/registration'
+import { Mark } from '../common/Mark'
 
 export function MemberRegistrationReview() {
   const [members, setMembers] = useState<RegistrationItem[]>([])
@@ -29,7 +30,7 @@ export function MemberRegistrationReview() {
     finally { setBusy(null) }
   }
   return <section className="admin-panel" aria-labelledby="member-review-title">
-    <h3 id="member-review-title">👥 會員加入審核</h3>
+    <h3 id="member-review-title"><Mark name="c" /> 會員加入審核</h3>
     <p>新會員須通過審核後才能登入。</p>
     {message && <p role="status">{message}</p>}
     {error && <p role="alert">{error}</p>}

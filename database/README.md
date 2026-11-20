@@ -271,3 +271,15 @@ docker compose exec -T db psql -U yuto -d yuto_aikatsu -v ON_ERROR_STOP=1 -f /da
 ```
 
 建立 `exchange_post_comments`。既有貼文不會產生留言。刪除貼文時留言一併刪除。
+
+## 示範交換貼文
+
+完成 016、020、021，且已匯入第 1 彈圖鑑與第一彈測試會員（`m02`–`m10`）後：
+
+```bash
+npm run seed:exchange-posts
+```
+
+寫入 9 則交換廣場貼文（含想出、想求、只寫內文，以及留言）。可重複執行：只會刪掉這 9 則同標題的示範貼文再重寫，不會清空會員、訂單或其他人發的貼文。
+
+`npm run seed:yuto-batch1` 會重建會員與訂單。已經有這批會員時，不要為了貼文再跑一次。

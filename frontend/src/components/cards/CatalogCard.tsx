@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { CardAttribute } from '@yuto-aikatsu/shared'
 import { ATTRIBUTE_META } from '../../styles/siteTheme'
+import { Mark, type MarkName } from '../common/Mark'
 
 interface CatalogCardProps {
   cardCode?: string | null
@@ -34,6 +35,7 @@ export function CatalogCard({
   const showImage = !!imageUrl && imageUrl !== failedImageUrl
   const attributeLabel = attribute ? ATTRIBUTE_META[attribute].labelEn : null
   const seriesText = seriesLabel?.trim() || `第 ${seriesNumber} 彈`
+  const mark: MarkName = attribute === 'cool' ? 'b' : attribute === 'sexy' ? 'c' : attribute === 'pop' ? 'd' : 'a'
 
   return (
     <article className="collection-card">
@@ -48,7 +50,7 @@ export function CatalogCard({
           />
         ) : (
           <div className="catalog-image-placeholder">
-            <span aria-hidden>🃏</span>
+            <span aria-hidden><Mark name={mark} /></span>
             <small>暫無圖片</small>
           </div>
         )}
@@ -64,7 +66,6 @@ export function CatalogCard({
         {part ? ` · ${part}` : ''}
       </small>
       <div className="catalog-card-footer">
-        <span className="chip catalogchip">📖 圖鑑款式</span>
         {brand ? <span className="chip catalogchip">{brand}</span> : null}
         {attribute ? (
           <span className={`chip catalog-attr catalog-attr-${attribute}`}>

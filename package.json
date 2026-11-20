@@ -22,6 +22,7 @@
     "catalog:check": "node backend/scripts/import-catalog.mjs --dry-run --check-images",
     "catalog:import": "node backend/scripts/import-catalog.mjs --replace-demo",
     "seed:yuto-batch1": "node backend/scripts/seed-yuto-batch1.mjs",
+    "seed:exchange-posts": "node backend/scripts/seed-exchange-posts.mjs",
     "seed:series-2-3": "node backend/scripts/seed-series-2-3.mjs",
     "catalog:build-classic": "node backend/scripts/build-classic-catalogs.mjs",
     "seed:classic-series": "node backend/scripts/seed-classic-series.mjs",

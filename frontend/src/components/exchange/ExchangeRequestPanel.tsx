@@ -6,6 +6,7 @@ import {Modal} from '../common/Modal'
 import {ExchangeActionReasonDialog} from './ExchangeActionReasonDialog'
 import {ExchangeRequestComposer} from './ExchangeRequestComposer'
 import {fetchExchangeRequests,fetchExchangeRequest,actOnExchangeRequest} from '../../services/api/exchange-requests'
+import {Mark} from '../common/Mark'
 
 const active=['Pending_Recipient','Pending_Initiator','Pending_Admin','Renegotiating']
 function Cards({title,cards}:{title:string;cards:ExchangeRequestCard[]}){
@@ -78,7 +79,7 @@ export function ExchangeRequestPanel({admin=false,refresh=0,highlightId,initialS
   </div>
  }
  return <section className={admin?'admin-panel exchange-request-panel':'exchange-request-panel'} aria-label={admin?'管理員交換審核':'我的交換申請紀錄'}>
-  <div className="sectiontop"><div><h2>{admin?'💌 交換審核':'📨 我的交換申請紀錄'}</h2><p>{admin?'核對雙方實體卡後核准，或協助取消進行中的申請。':'查看你發起或收到的交換申請與進度。'}</p></div>
+  <div className="sectiontop"><div><h2>{admin?<><Mark name="c" /> 交換審核</>:<><Mark name="d" /> 我的交換申請紀錄</>}</h2><p>{admin?'核對雙方實體卡後核准，或協助取消進行中的申請。':'查看你發起或收到的交換申請與進度。'}</p></div>
    <button type="button" className="btn soft" disabled={loading||busy} onClick={()=>setVersion(n=>n+1)}>重新整理</button></div>
   <div className="exchange-toolbar">
    {!admin&&<select className="field" aria-label="申請方向" value={scope} onChange={e=>{setScope(e.target.value);setOffset(0)}}><option value="all">全部方向</option><option value="incoming">我收到的</option><option value="outgoing">我發起的</option></select>}

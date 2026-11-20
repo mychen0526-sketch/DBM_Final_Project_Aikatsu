@@ -59,9 +59,19 @@
 }
 
 .help-section-head h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: 0;
   font-size: 18px;
   font-family: var(--font-title);
+}
+
+.help-section-head h3 img {
+  width: 32px;
+  height: 38px;
+  object-fit: contain;
+  flex: none;
 }
 
 .help-section p {

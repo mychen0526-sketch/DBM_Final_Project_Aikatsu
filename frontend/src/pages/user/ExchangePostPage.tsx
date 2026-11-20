@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import type { CatalogCard, CardInstance, ExchangePost, ExchangePostInput, ExchangePostItem } from '@yuto-aikatsu/shared'
 import { useAuth } from '../../app/AuthContext'
 import { ExchangePostComments } from '../../components/exchange/ExchangePostComments'
 import { ExchangePostEditor } from '../../components/exchange/ExchangePostEditor'
 import { cardName, postSeries } from '../../components/exchange/post-format'
+import { Mark, MemberIcon } from '../../components/common/Mark'
 import { fetchCatalog } from '../../services/api/catalog'
 import { fetchMyCards } from '../../services/api/draw-results'
 import { deleteExchangePost, fetchExchangePost, saveExchangePost } from '../../services/api/exchange-posts'
@@ -25,17 +26,23 @@ function PreviewList({ items }: { items: ExchangePostItem[] }) {
       {shown.map((item) => <li key={item.catalog_id}>
         <CardThumb item={item} />
         <span><strong>{cardName(item)}</strong><small>{item.card.part}</small></span>
-        <b>× {item.quantity}</b>
+        <span className="post-preview-card-status"><b>× {item.quantity}</b><ExchangedBadge item={item} /></span>
       </li>)}
     </ul>}
     <p className="post-preview-more">{extra > 0 ? `另外 ${extra} 張` : '\u00a0'}</p>
   </div>
 }
 
+function ExchangedBadge({ item }: { item: ExchangePostItem }) {
+  const count = item.exchanged_quantity ?? 0
+  if (count === 0) return null
+  return <span className="exchange-exchanged-badge">{count >= item.quantity ? '已換出' : `已換出 ${count}／${item.quantity} 張`}</span>
+}
+
 export function PostPreview({ post }: { post: ExchangePost }) {
   return <article className="post post-preview">
     <Link className="post-preview-link" to={`/exchange/${post.id}`}>
-      <div className="post-head"><div className="avatar" aria-hidden>🌸</div><div className="post-author"><strong>{post.member_nickname}</strong><small><time dateTime={post.created_at}>{new Date(post.created_at).toLocaleDateString('zh-TW')}</time></small></div>
+      <div className="post-head"><div className="avatar" aria-hidden><MemberIcon /></div><div className="post-author"><strong>{post.member_nickname}</strong><small><time dateTime={post.created_at}>{new Date(post.created_at).toLocaleDateString('zh-TW')}</time></small></div>
         <span className="tag">{postSeries(post)}</span></div>
       <h3>{post.title}</h3>
       <p className="post-preview-text">{post.description || '詳細條件寫在內文。'}</p>
@@ -43,12 +50,12 @@ export function PostPreview({ post }: { post: ExchangePost }) {
         <div><small>想出</small><PreviewList items={post.offer} /></div>
         <div><small>想求</small><PreviewList items={post.want} /></div>
       </div>
-      <p className="post-preview-meta">留言 {post.comment_count}</p>
+      <p className="post-preview-meta"><span>留言 {post.comment_count}</span><span>聯絡方式請看內文</span></p>
     </Link>
   </article>
 }
 
-function DetailCards({ label, items, wanted = false }: { label: string; items: ExchangePostItem[]; wanted?: boolean }) {
+function DetailCards({ label, items, wanted = false }: { label: ReactNode; items: ExchangePostItem[]; wanted?: boolean }) {
   return <section className={wanted ? 'exchange-detail-side wanted' : 'exchange-detail-side'}>
     <h3>{label}</h3>
     {items.length === 0 ? <p className="note">沒有指定卡片，條件寫在內文裡。</p> : <div className="exchange-detail-grid">
@@ -57,6 +64,7 @@ function DetailCards({ label, items, wanted = false }: { label: string; items: E
         <strong>{cardName(item)}</strong>
         <small>{item.card.part} · {item.card.rarity} · {item.card.card_code}</small>
         <b>× {item.quantity}</b>
+        <ExchangedBadge item={item} />
       </article>)}
     </div>}
   </section>
@@ -138,13 +146,13 @@ export function ExchangePostPage() {
     {message && <p role="status">{message}</p>}
     {post && <>
       <article className="post exchange-detail">
-        <div className="post-head"><div className="avatar" aria-hidden>🌸</div><div className="post-author"><strong>{post.member_nickname}</strong><small>更新於 {new Date(post.updated_at).toLocaleString('zh-TW')}</small></div>
+        <div className="post-head"><div className="avatar" aria-hidden><MemberIcon /></div><div className="post-author"><strong>{post.member_nickname}</strong><small>更新於 {new Date(post.updated_at).toLocaleString('zh-TW')}</small></div>
           <span className="tag">{postSeries(post)}</span></div>
         <h2>{post.title}</h2>
         <p className="exchange-description">{post.description || '沒有補充說明'}</p>
         <ContactBlock post={post} />
-        <DetailCards label="💗 想出" items={post.offer} />
-        <DetailCards label="✨ 想求" items={post.want} wanted />
+        <DetailCards label={<><Mark name="c" /> 想出</>} items={post.offer} />
+        <DetailCards label={<><Mark name="d" /> 想求</>} items={post.want} wanted />
         <p className="note">貼文只是說明供給和需求，不會鎖卡。正式交換要另外發起申請，也可以私訊對方討論。</p>
         <div className="exchange-detail-actions">
           {member?.role === 'User' && post.member_id !== member.id && <Link className="btn primary" to={`/exchange/requests?recipient=${encodeURIComponent(post.member_id)}&post=${encodeURIComponent(post.id)}`}>發起交換 →</Link>}

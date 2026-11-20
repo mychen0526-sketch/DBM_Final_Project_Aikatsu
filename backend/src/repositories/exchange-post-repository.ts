@@ -10,6 +10,14 @@ async function fetchPosts(sql: Sql, query: PostQuery, id: string | null = null):
       (SELECT COUNT(*)::int FROM exchange_post_comments c WHERE c.post_id = p.post_id) AS comment_count,
       (SELECT jsonb_agg(jsonb_build_object(
         'catalog_id', c.catalog_id::text, 'item_type', i.item_type, 'quantity', i.quantity,
+        'exchanged_quantity', CASE WHEN i.item_type = 'Offer' THEN (
+          SELECT COUNT(DISTINCT ci.instance_id)::int
+          FROM exchange_requests er
+          JOIN exchange_request_items eri ON eri.request_id = er.request_id
+          JOIN card_instances ci ON ci.instance_id = eri.card_instance_id
+          WHERE er.source_post_id = p.post_id AND er.status = 'Approved'
+            AND ci.original_owner_id = p.member_id AND ci.catalog_id = i.catalog_id
+        ) ELSE 0 END,
         'card_code', c.card_code, 'series_number', s.series_no, 'character_name', c.character_name,
         'rarity', c.rarity, 'attribute', c.attribute, 'brand', c.brand, 'outfit_name', c.outfit_name, 'part', c.part, 'image_url', c.image_url, 'source_url', c.source_url
       ) ORDER BY i.post_item_id) FROM exchange_post_items i
@@ -34,7 +42,8 @@ async function fetchPosts(sql: Sql, query: PostQuery, id: string | null = null):
       const card: CatalogCard = { catalog_id: catalogId, card_code: item.card_code,
         series_number: Number(item.series_number), character_name: item.character_name,
         rarity: item.rarity, attribute: item.attribute, brand: item.brand, outfit_name: item.outfit_name, part: item.part, image_url: item.image_url, source_url: item.source_url }
-      const value = { catalog_id: catalogId, quantity: Number(item.quantity), card }
+      const value = { catalog_id: catalogId, quantity: Number(item.quantity), card,
+        exchanged_quantity: Number(item.exchanged_quantity) }
       if (item.item_type === 'Offer') offer.push(value)
       else want.push(value)
     }

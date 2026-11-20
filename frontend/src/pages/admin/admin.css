@@ -355,6 +355,9 @@
 
 .admin-quick a,
 .admin-quick button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   border: 1px solid color-mix(in srgb, var(--pink) 25%, var(--border));
   color: var(--pink);
   border-radius: 10px;

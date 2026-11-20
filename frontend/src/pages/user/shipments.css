@@ -135,10 +135,7 @@
   background: #fff;
 }
 
-.shipment-item .emoji {
-  font-size: 24px;
-  line-height: 1;
-}
+.shipment-item .emoji .mark { width: 36px; height: 36px; vertical-align: 0; }
 
 .shipment-item strong {
   display: block;

@@ -32,9 +32,15 @@
 .exchange-hero-art {
   display: flex;
   align-items: center;
-  justify-content: center;
-  font-size: 83px;
-  transform: rotate(-9deg);
+  justify-content: flex-end;
+}
+
+.exchange-hero-art img {
+  display: block;
+  height: 132px;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
   filter: drop-shadow(0 12px 7px #a7255640);
 }
 
@@ -46,6 +52,8 @@
   font-size: 12px;
   font-weight: 800;
   display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .exchange-stats {
@@ -167,6 +175,8 @@
 .post-preview-list strong { font-size: 12px; line-height: 1.3; }
 .post-preview-list small { color: var(--muted); font-size: 11px; font-weight: 600; }
 .post-preview-list b { font-size: 12px; white-space: nowrap; }
+.post-preview-card-status { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.post-preview-card-status .exchange-exchanged-badge { margin-top: 0; padding: 2px 5px; font-size: 10px; white-space: nowrap; }
 .post-preview-thumb {
   width: 36px;
   height: 52px;
@@ -186,7 +196,17 @@
   font-size: 12px;
   font-weight: 800;
 }
-.post-preview-meta { margin: 10px 0 0; color: var(--muted); font-size: 12px; }
+.post-preview-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.post-preview-meta span:last-child { color: var(--pink); font-weight: 800; }
 
 .exchange-detail h2 { margin: 14px 0 8px; font-family: var(--font-title); font-size: 24px; }
 .exchange-detail-side { margin-top: 18px; }
@@ -230,8 +250,8 @@
 }
 
 .post-head .avatar {
-  width: 39px;
-  height: 39px;
+  width: 40px;
+  height: 40px;
 }
 
 .post-head strong {
@@ -435,8 +455,8 @@
     font-size: 20px;
   }
 
-  .exchange-hero-art {
-    font-size: 57px;
+  .exchange-hero-art img {
+    height: 72px;
   }
 
   .exchange-stats {
@@ -538,3 +558,16 @@
 @media (max-width: 560px) { .exchange-item-row > .exchange-item-card-field { grid-column: 1 / -1; } }
 .exchange-post-editor .exchange-item-row { align-items: start; }
 .exchange-post-editor .exchange-item-row > button { margin-top: 24px; }
+.exchange-exchanged-badge {
+  display: inline-block;
+  width: fit-content;
+  margin-top: 5px;
+  padding: 3px 8px;
+  border: 1px solid color-mix(in srgb, var(--pink) 72%, black);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--pink) 24%, white);
+  color: color-mix(in srgb, var(--pink) 38%, black);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.5;
+}

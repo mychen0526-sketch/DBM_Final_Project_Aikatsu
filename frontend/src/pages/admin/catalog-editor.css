@@ -42,6 +42,8 @@
   background: #fff;
 }
 
+.catalog-editor-thumb .mark { width: 40px; height: 40px; }
+
 .catalog-editor-item strong,
 .catalog-editor-item small {
   display: block;

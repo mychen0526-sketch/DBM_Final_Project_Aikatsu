@@ -5,6 +5,7 @@ import { fetchCardSeries } from '../../services/api/card-series'
 import { updateCatalogCard } from '../../services/api/admin-catalog'
 import { ApiError } from '../../services/api/client'
 import { ATTRIBUTE_META, CORE_ATTRIBUTES } from '../../styles/siteTheme'
+import { Mark } from '../../components/common/Mark'
 import './admin.css'
 import './catalog-editor.css'
 
@@ -182,7 +183,7 @@ export function CatalogEditorPage() {
                   >
                     {card.image_url ? (
                       <img src={card.image_url} alt="" />
-                    ) : <span className="catalog-editor-thumb" aria-hidden>🃏</span>}
+                    ) : <span className="catalog-editor-thumb" aria-hidden><Mark name="a" /></span>}
                     <span>
                       <strong>{card.character_name}・{card.outfit_name}</strong>
                       <small>{card.card_code ?? '官方卡號尚未設定'} · {card.part} · {card.brand}</small>
