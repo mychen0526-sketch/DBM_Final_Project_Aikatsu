@@ -168,19 +168,20 @@ export function ExchangePage() {
         <span className="tag">{postSeries(post)}</span></div>
       <h3>{post.title}</h3>{post.description && <p className="exchange-description">{post.description}</p>}
       <ItemList label="💗 我有（Offer）" items={post.offer} /><ItemList label="✨ 我想要（Want）" items={post.want} wanted />
-      <div className="post-foot"><small>{post.member_id === member?.id ? '我的貼文 · 刊登不鎖卡' : '公開交換意願 · 刊登不鎖卡'}</small><button type="button" className="btn soft" disabled={actionBusy} onClick={() => showPost(post.id)}>查看詳情</button>
+      <div className="post-foot"><small>{post.member_id === member?.id ? '我的貼文 · 刊登不鎖卡' : '公開交換意願 · 刊登不鎖卡'}</small><button type="button" className="btn soft" disabled={actionBusy} onClick={() => showPost(post.id)}>查看詳情</button>{member?.role==='User'&&post.member_id!==member.id&&<Link className="btn primary" to={`/exchange/requests?recipient=${encodeURIComponent(post.member_id)}&post=${encodeURIComponent(post.id)}`}>發起交換 →</Link>}
         {post.member_id === member?.id && <div className="exchange-post-actions" aria-label="管理我的貼文"><button type="button" className="btn outline" disabled={actionBusy || catalogLoading || !!catalogError} onClick={() => showPost(post.id, true)}>編輯</button>
           <button type="button" className="btn outline" disabled={actionBusy} onClick={() => remove(post)}>刪除</button></div>}</div>
     </article>)}</div>
     {!loading && !error && <nav className="exchange-pagination" aria-label="貼文分頁"><button type="button" className="btn outline" disabled={offset === 0} onClick={() => setOffset((n) => Math.max(0, n - 20))}>上一頁</button>
       <span>第 {offset / 20 + 1} 頁</span><button type="button" className="btn outline" disabled={!hasMore} onClick={() => setOffset((n) => n + 20)}>下一頁</button></nav>}
-    <div className="info" style={{ marginTop: 20 }}>公開貼文只表達意願，<b>不會鎖卡或移轉所有權</b>。正式申請尚未開放，流程可參考 <Link to="/help#exchange-flow">交換說明</Link>。</div>
+    <div className="info" style={{ marginTop: 20 }}>公開貼文只表達意願，<b>不會鎖卡或移轉所有權</b>。正式申請需雙方選卡確認，流程可參考 <Link to="/help#exchange-flow">交換說明</Link>。</div>
     {editor && <ExchangePostEditor key={editor.post?.id ?? 'new'} post={editor.post} cards={cards} ownedCards={ownedCards} onSave={save} onClose={() => setEditor(null)} />}
     <Modal open={!!detail} onClose={() => setDetail(null)}>{detail && <>
       <div className="modalhead"><h2>{detail.title}</h2><button type="button" className="close" aria-label="關閉詳情" onClick={() => setDetail(null)}>×</button></div>
       <p>{detail.member_nickname} · 更新於 {new Date(detail.updated_at).toLocaleString('zh-TW')}</p><p className="exchange-description">{detail.description || '沒有補充說明'}</p>
       <ItemList label="想出" items={detail.offer} /><ItemList label="想求" items={detail.want} wanted />
-      <p className="note">這是交換意願貼文，尚未建立正式交換申請。</p>
+      <p className="note">貼文只表達意願，送出正式交換申請後才會鎖定選中的實體卡。</p>
+      {member?.role==='User'&&detail.member_id!==member.id&&<div className="actions"><Link className="btn primary" to={`/exchange/requests?recipient=${encodeURIComponent(detail.member_id)}&post=${encodeURIComponent(detail.id)}`}>發起交換 →</Link></div>}
     </>}</Modal>
   </section>
 }

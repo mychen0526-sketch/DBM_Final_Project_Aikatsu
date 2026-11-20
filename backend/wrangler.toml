@@ -7,3 +7,6 @@ compatibility_flags = ["nodejs_compat"]
 [vars]
 APP_ENV = "development"
 # DATABASE_URL 請放 backend/.dev.vars（勿 commit）
+
+[triggers]
+crons = ["*/5 * * * *"]

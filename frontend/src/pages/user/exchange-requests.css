@@ -209,3 +209,34 @@
     margin-left: auto;
   }
 }
+
+.exchange-request-entry { display: grid; gap: 12px; }
+.exchange-request-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+.exchange-request-heading strong, .exchange-request-heading small { display: block; }
+.exchange-request-heading strong { margin-top: 5px; overflow-wrap: anywhere; }
+.exchange-request-sides { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+.exchange-request-side { min-width: 0; border: 1px solid var(--border); border-radius: 14px; background: var(--pale); padding: 12px; }
+.exchange-request-side h4 { margin: 0 0 10px; font-size: 13px; overflow-wrap: anywhere; }
+.exchange-request-side:nth-child(2) { background: color-mix(in srgb, var(--pale) 30%, #faf7ff); }
+.exchange-request-card { display: flex; align-items: center; gap: 9px; margin-top: 8px; font-size: 12px; }
+.exchange-request-card span { min-width: 0; overflow-wrap: anywhere; }
+.exchange-request-card small, .exchange-confirm-cards small { display: block; color: var(--muted); margin-top: 4px; }
+.exchange-request-card img, .exchange-choice-image { width: 38px; height: 52px; object-fit: contain; border-radius: 5px; flex-shrink: 0; background: white; }
+.exchange-request-composer { display: grid; gap: 12px; }
+.exchange-request-composer .check { min-width: 0; }
+.exchange-request-composer .check span { min-width: 0; overflow-wrap: anywhere; }
+.exchange-request-composer .check small { display: block; margin-top: 5px; }
+.exchange-request-panel .request-actions { flex-wrap: wrap; justify-content: flex-end; }
+.exchange-request-panel .sectiontop { flex-wrap: wrap; }
+.exchange-request-composer .info { font-size: 13px; }
+.exchange-request-panel .exchange-request-side .note { margin: 0; font-size: 12px; }
+@media(max-width:640px){
+ .exchange-request-sides { grid-template-columns: 1fr; }
+ .exchange-request-heading { align-items: flex-start; }
+ .exchange-request-composer .checklist { grid-template-columns: 1fr; }
+ .exchange-request-panel .request-actions { justify-content: flex-start; }
+}
+
+.exchange-compose-status { color: var(--pink); font-size: 13px; line-height: 1.7; font-weight: 700; }
+.exchange-request-new { border-color: var(--pink); }
+.exchange-request-new:focus { outline: 2px solid var(--pink); outline-offset: 3px; }

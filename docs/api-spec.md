@@ -664,20 +664,89 @@ items 欄位為 catalog_id、catalog_name、quantity；草稿讀暫存明細，�
 ### `DELETE /api/exchange-posts/:id`
 
 作者限定。成功回傳 `data: { deleted: true }`，並連帶刪除貼文明細。
-不修改實體卡或其他交易紀錄。正式交換申請尚未實作，未來如引用貼文需保留歷史快照。
+不修改實體卡或其他交易紀錄。正式交換申請以 source_post_title 保存標題快照，貼文刪除後 source_post_id 設為 NULL，歷史不受影響。
 
 `ExchangePost` 欄位：id、member_id、member_nickname、title、description、created_at、updated_at、offer、want。
 每個 offer／want 項目含 catalog_id、quantity 與完整 `card: CatalogCard`，格式見 `shared/src/exchange-post.ts`。
 錯誤：400（格式／卡面不存在）、401（未登入）、403（帳號停用／非作者）、404（貼文不存在）。
 寫入需帶 `X-Requested-With: YutoApp`，沿用全站來源與 session 驗證。
 
+## 交換申請（已實作）
+
+需有效會員 session。參與者必須為 Approved / Active 的 User；會員只能存取自己參與的申請，
+不接受前端指定發起人。非當事人讀取／操作回傳 404；管理員端另驗證 Admin。
+ID 為 bigint 十進位字串，實體卡使用 `/api/me/cards` 的 `I001` 格式。
+
+### 查詢與選卡
+
+| 方法 | 路徑 | 功能 |
+|---|---|---|
+| GET | `/api/exchange-requests` | 我的申請；scope=all/incoming/outgoing，status=all/active/history 或狀態碼，offset 預設 0 |
+| GET | `/api/exchange-requests/:id` | 當事人查看完整雙方卡片及狀態 |
+| GET | `/api/exchange-requests/eligible-cards` | 自己原始抽得、已發布、Available、未列入有效出貨，且所屬批次目前開放交換的實體卡 |
+| GET | `/api/exchange-requests/members?q=暱稱` | 搜尋有效一般會員；可用 id 精確查詢，排除自己，只回傳 id／nickname，最多 20 筆 |
+| GET | `/api/admin/exchange-requests` | 管理員查詢所有申請，支援相同分頁及狀態參數 |
+| GET | `/api/admin/exchange-requests/:id` | 管理員查看申請 |
+
+選卡 API 回傳 `{ cards, empty_message? }`；沒有可選卡片時說明是交換期間未開放／截止、已列入出貨，或沒有可用原始卡。
+列表每頁 20 筆，依建立時間／ID 新到舊排序；回應 `{ requests, has_more }`。
+詳情回應 `{ request }`；完整型別見 `shared/src/exchange-request.ts`。
+
+### `POST /api/exchange-requests`
+
+```json
+{
+  "recipient_id": "3",
+  "card_ids": ["I001", "I002"],
+  "submission_key": "84362416-01b0-4df7-87a5-d399491d56cd",
+  "source_post_id": "1"
+}
+```
+
+source_post_id 可省略；帶入時貼文作者須為接受人，保存標題快照，貼文刪除不刪申請。
+卡片限 1–100 張，不得重複。驗證會員、卡片、期間、出貨後，鎖卡與寫入申請在同一 Transaction。
+成功回傳 201 `{ request, already_created: false }`。同一會員／submission_key 的相同內容重試回傳 200，
+不重複建單；不同內容回傳 409。初始為 Pending_Recipient，發起人的卡片變為 Locked。
+
+### 會員操作（POST）
+
+| 路徑尾碼 | 執行人／允許狀態 | Body 與結果 |
+|---|---|---|
+| `/:id/reply` | 接受人；Pending_Recipient / Renegotiating | `{ card_ids: ["I003"] }`，驗證並鎖定接受人的卡，轉 Pending_Initiator |
+| `/:id/confirm` | 發起人；Pending_Initiator | `{}`，再次驗證雙方卡片，轉 Pending_Admin |
+| `/:id/renegotiate` | 發起人；Pending_Initiator | `{}`，解鎖並移除接受人本次選卡，保留發起人鎖卡，轉 Renegotiating |
+| `/:id/reject` | 接受人；Pending_Recipient / Renegotiating | `{ reason: "原因" }`，轉 Rejected，雙方解鎖 |
+| `/:id/cancel` | 發起人；Pending_Recipient | `{}`，轉 Cancelled，雙方解鎖 |
+
+以上路徑皆位於 `/api/exchange-requests`。回覆後取消須由管理員協助，發起人不可繞過。
+
+### 管理員操作（POST）
+
+| 路徑 | Body 與結果 |
+|---|---|
+| `/api/admin/exchange-requests/:id/approve` | `{}`；僅 Pending_Admin。再次驗證資格、鎖定與未出貨，原子移轉 current_owner_id，保留 original_owner_id，標記 Exchanged／Approved |
+| `/api/admin/exchange-requests/:id/reject` | `{ reason: "原因" }`；進行中的申請，拒絕並解鎖 |
+| `/api/admin/exchange-requests/:id/cancel` | `{ reason: "原因" }`；進行中的申請，管理員協助取消並解鎖 |
+
+原因為 1–500 字元。已 Approved／Rejected／Cancelled／Expired 的申請不能再操作。
+交換取得的卡不能再交換，但可由新持有人列入出貨。
+
+### 期間、逾期與並發
+
+- 每次等待接受人回覆或發起人確認限 48 小時；重新協商後重新計時。
+- 交換窗口只限制**新選入**的卡片。已選卡的有效申請可在窗口結束後繼續確認／審核。
+- Pending_Admin 不因管理員延遲而逾期；截止時間欄位在此階段不作為逾期依據。
+- Cron 每 5 分鐘清理逾期的 Pending_Recipient／Pending_Initiator／Renegotiating，轉 Expired 並解鎖。
+  交換 API 存取時也執行清理；本機沒有自動 cron 時仍可透過 API 觸發。
+- 卡片按編號排序取得 row lock，與出貨建立共用卡片鎖，防止同卡重複交換／出貨。
+- 會員審核、出貨、卡片資格或狀態變更會回傳 409／403，不留下部分鎖卡或部分所有權更新。
+
+錯誤：400（輸入錯誤）、401（未登入）、403（無權操作）、404（不存在／非當事人）、409（資格／狀態／期限已改變）。
+
 ## 規劃中（草案，尚未實作）
 
 ```text
 POST   /api/admin/catalog
-GET    /api/exchange-requests
-POST   /api/exchange-requests
-GET    /api/admin/exchange-requests
 GET    /api/admin/shipping/available-cards
 POST   /api/admin/shipments
 POST   /api/admin/shipments/:id/cancel

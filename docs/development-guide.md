@@ -125,7 +125,7 @@ npm run seed:yuto-batch1
 代抽申請、正式訂單與收藏已改接 `/api/me/order-applications`、`/api/me/orders`、`/api/me/cards`；首頁摘要也讀取這三個 API。
 出貨紀錄讀取 `/api/me/shipments`，由 session 識別收件會員；不再使用示範出貨紀錄。
 交換廣場使用真實貼文 API（需 migration 016），不顯示範例貼文。
-正式交換申請尚未實作，`useMemberRecords` 只保留交換申請的空集合，不建立假交易。
+正式交換申請已接上資料庫（migration 017），不再使用 `useMemberRecords` 的空集合。
 後續交換申請 API 必須以 session 限制會員身分及卡片所有權；不能把 API 錯誤當作空資料。
 一般會員可從 `/register` 註冊；帳號為 3–32 個英文、數字或底線（不區分大小寫），
 密碼 12–128 字元，並填寫本名、唯一暱稱與唯一電話（8–15 碼數字，可加 + 國碼）。
@@ -135,7 +135,7 @@ npm run seed:yuto-batch1
 會員資料頁支援搜尋、檢視、停權與恢復；註冊核准／拒絕統一在待辦審核處理。
 停權會撤銷該會員所有 session，恢復後需重新登入。
 營運總覽透過 `/api/admin/dashboard` 讀取正式訂單、待審付款、已發布抽卡進度與待出貨數。
-待辦總數加總待審會員與待審付款，請會員補正中的付款及尚未串接的交換審核不計入。
+待辦總數加總待審會員、待審付款與 Pending_Admin 交換申請；請會員補正中的付款不計入。
 帳密會員的 `line_user_id` 為 NULL；重設密碼與 LINE Login 尚未實作。
 
 後端啟動後可以驗證登入與權限（自動建立並清除臨時會員）：
@@ -282,3 +282,30 @@ node backend/scripts/smoke-exchange-posts.mjs
 
 測試覆蓋 CRUD、跨帳號／管理員不可修改他人貼文、驗證、交易回滾、搜尋、分頁、停權與不鎖卡。
 測試只允許本機 API／資料庫，建立的臨時會員及貼文會清除。
+
+## 交換申請開發
+
+型別在 `shared/src/exchange-request.ts`，前端 API 在 `services/api/exchange-requests.ts`。
+會員頁沿用交換廣場的粉色卡片、選卡 checklist 和確認步驟；管理員審核統一放在待辦審核。
+營運總覽的 pending_exchange_review 使用真實 Pending_Admin 筆數，納入待辦總數。
+
+回覆與發起人確認各 48 小時；送審後不因管理員延遲而逾期。
+新選卡片須在批次交換窗口內，已存在的申請可於窗口結束後繼續處理。
+取消僅限對方尚未回覆；之後由管理員協助取消。
+重新協商只釋出接受人的卡，發起人原卡持續鎖定。
+核准時保留 original_owner_id，移轉 current_owner_id、更新 acquired_at，卡片標記 Exchanged。
+交換取得的卡不再進入可交換清單，但可出貨；出貨建立已支援 Available／Exchanged，排除 Locked。
+
+Cron 與交換 API 共用過期清理函式。所有寫入使用 Transaction，卡片按 ID 排序鎖定，
+並檢查有效出貨單；不得依賴前端篩選作為權限或資格驗證。
+
+```bash
+node backend/scripts/smoke-exchange-requests.mjs
+```
+
+### 申請送出與列表顯示
+
+點「發起交換」只開啟選卡；完成第二步「送出申請並鎖卡」才寫入資料庫。
+成功訊息使用 API 回傳的申請 ID，列表重設為「我發起的／全部狀態／第一頁」，
+並高亮、定位新申請，避免先前的歷史／收到的申請篩選將新紀錄藏起來。
+交換窗口未開放或截止時，選卡視窗會顯示原因並保持送出停用，不顯示成功訊息。

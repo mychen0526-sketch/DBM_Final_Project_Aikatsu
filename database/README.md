@@ -203,3 +203,26 @@ docker compose exec -T db psql -U yuto -d yuto_aikatsu -v ON_ERROR_STOP=1 -f /da
 
 交換貼文 migration 已由 `012_exchange_posts.sql` 改編為 `016_exchange_posts.sql`，避免與出貨編號重複。
 若本機曾跑過舊檔，仍可執行新版 016；使用 IF NOT EXISTS，會保留既有貼文與明細。
+
+## 正式交換申請初始化
+
+完成 001–016 後執行（不清空任何既有資料）：
+
+```bash
+docker compose exec -T db psql -U yuto -d yuto_aikatsu -v ON_ERROR_STOP=1 -f /database/migrations/017_exchange_requests.sql
+```
+
+建立 exchange_requests／exchange_request_items。會員在 `/exchange/requests` 搜尋會員發起，
+或從交換貼文按「發起交換」。接受人回覆後，由發起人確認，再到 `/admin/approvals` 核准。
+若沒有可選卡片，請確認卡片為原始抽得、未鎖定、未列入有效出貨，並且批次交換期間目前開放。
+不要為測試重跑 seed／重置資料庫；可由管理員在批次管理設定測試用交換期間。
+
+後端設定了每 5 分鐘 Cron 清理逾期；本機存取交換 API 也會清理逾期申請。
+會員回覆／確認期限為 48 小時，已送管理員審核不會因管理員延遲逾期。
+
+```bash
+node backend/scripts/smoke-exchange-requests.mjs
+```
+
+整合測試會建立並清除臨時會員、批次、訂單與卡片；涵蓋完整流程、鎖卡解鎖、出貨競爭、
+期限、重新協商、重複送出、重複核准、權限與交易回滾，不修改既有業務資料。

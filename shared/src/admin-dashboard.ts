@@ -9,6 +9,7 @@ export interface DashboardOrderProgress {
 
 export interface AdminDashboardResponse extends MemberStatsResponse {
   total_orders: number
+  pending_exchange_review: number
   pending_payment_review: number
   incomplete_orders: number
   pending_shipments: number
