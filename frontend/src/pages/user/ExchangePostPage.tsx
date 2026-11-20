@@ -50,7 +50,7 @@ export function PostPreview({ post }: { post: ExchangePost }) {
         <div><small>想出</small><PreviewList items={post.offer} /></div>
         <div><small>想求</small><PreviewList items={post.want} /></div>
       </div>
-      <p className="post-preview-meta">留言 {post.comment_count}</p>
+      <p className="post-preview-meta"><span>留言 {post.comment_count}</span><span>聯絡方式請看內文</span></p>
     </Link>
   </article>
 }

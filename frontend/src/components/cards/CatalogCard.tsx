@@ -66,7 +66,6 @@ export function CatalogCard({
         {part ? ` · ${part}` : ''}
       </small>
       <div className="catalog-card-footer">
-        <span className="chip catalogchip"><Mark name="b" /> 圖鑑款式</span>
         {brand ? <span className="chip catalogchip">{brand}</span> : null}
         {attribute ? (
           <span className={`chip catalog-attr catalog-attr-${attribute}`}>

@@ -104,7 +104,7 @@ export function ExchangePage() {
     finally { setActionBusy(false) }
   }
   return <section className="page-shell exchange-page">
-    <div className="exchange-hero"><div><span className="exchange-pill"><Mark name="a" /> 交換廣場</span><h2>讓喜歡的卡片，<br />找到最適合的主人 ♡</h2>
+    <div className="exchange-hero"><div><span className="exchange-pill"><Mark name="a" />交換廣場</span><h2>讓喜歡的卡片，<br />找到最適合的主人 ♡</h2>
       <p>把想出的、想收的說出來，喜歡的人就找得到你。</p></div><div className="exchange-hero-art" aria-hidden><BannerArt index={5} /></div></div>
     <div className="exchange-stats">
       <div className="exchange-stat"><small>公開交換貼文</small><strong>{stats?.public_posts ?? '—'}</strong><small>筆交換意願</small></div>

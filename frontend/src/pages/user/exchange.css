@@ -52,6 +52,8 @@
   font-size: 12px;
   font-weight: 800;
   display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .exchange-stats {
@@ -194,7 +196,17 @@
   font-size: 12px;
   font-weight: 800;
 }
-.post-preview-meta { margin: 10px 0 0; color: var(--muted); font-size: 12px; }
+.post-preview-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.post-preview-meta span:last-child { color: var(--pink); font-weight: 800; }
 
 .exchange-detail h2 { margin: 14px 0 8px; font-family: var(--font-title); font-size: 24px; }
 .exchange-detail-side { margin-top: 18px; }
@@ -551,10 +563,10 @@
   width: fit-content;
   margin-top: 5px;
   padding: 3px 8px;
-  border: 1px solid var(--border);
+  border: 1px solid color-mix(in srgb, var(--pink) 72%, black);
   border-radius: 999px;
-  background: var(--pale);
-  color: var(--ink);
+  background: color-mix(in srgb, var(--pink) 24%, white);
+  color: color-mix(in srgb, var(--pink) 38%, black);
   font-size: 12px;
   font-weight: 700;
   line-height: 1.5;

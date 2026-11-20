@@ -76,3 +76,13 @@ SELECT count(*) AS cards FROM card_instances;
 - 截圖重複的 LB 30 抽只登錄一次；`name` 為虛構測試姓名。
 - `line_user_id` 為 `demo_line_****`；電話由腳本產生唯一 `09xxxxxxxx`。
 - 李婉語時間以 `2026-10-04 14:30` 估計；年份 2026 為測試假設。
+
+## 示範交換貼文
+
+會員與第 1 彈圖鑑都在之後，另外匯入交換廣場貼文（不會重建會員或訂單）：
+
+```powershell
+npm run seed:exchange-posts
+```
+
+需要已套用 migration 016、020、021。可重複執行，只會替換腳本自己的 9 則貼文。
