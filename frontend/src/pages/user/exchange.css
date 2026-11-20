@@ -385,3 +385,21 @@
   outline: 2px solid var(--pink);
   outline-offset: 3px;
 }
+
+.exchange-item-card-field { min-width: 0; }
+.exchange-item-label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+.exchange-card-select-control { position: relative; min-width: 0; }
+.exchange-card-select-control input { padding-right: 36px; }
+.exchange-card-select-toggle { position: absolute; top: 1px; right: 1px; bottom: 1px; width: 34px; background: transparent; color: var(--muted); border: 0; border-radius: 0 12px 12px 0; cursor: pointer; }
+.exchange-card-select-toggle:hover { background: var(--pale); }
+.exchange-card-select-options { position: absolute; z-index: 40; top: calc(100% + 5px); left: 0; right: 0; max-height: 230px; overflow-y: auto; overscroll-behavior: contain; margin: 0; padding: 5px; list-style: none; border: 1px solid var(--border); border-radius: 12px; background: white; box-shadow: var(--shadow); }
+.exchange-card-select-options button { display: grid; gap: 4px; width: 100%; border: 0; border-radius: 8px; background: white; color: var(--ink); text-align: left; font: inherit; font-size: 12px; padding: 10px; cursor: pointer; overflow-wrap: anywhere; }
+.exchange-card-select-options button:hover, .exchange-card-select-options button.active { background: var(--pale); }
+.exchange-card-select-options button[aria-selected="true"] { font-weight: 700; }
+.exchange-card-select-options small, .exchange-card-select-hint { color: var(--muted); font-size: 11px; line-height: 1.6; }
+.exchange-card-select-hint { display: block; margin-top: 6px; }
+.exchange-card-select-empty { padding: 12px; color: var(--muted); font-size: 12px; }
+.exchange-card-select-toggle:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; }
+@media (max-width: 560px) { .exchange-item-row > .exchange-item-card-field { grid-column: 1 / -1; } }
+.exchange-post-editor .exchange-item-row { align-items: start; }
+.exchange-post-editor .exchange-item-row > button { margin-top: 24px; }
