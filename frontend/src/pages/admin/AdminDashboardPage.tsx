@@ -36,7 +36,7 @@ export function AdminDashboardPage() {
     return () => window.removeEventListener('focus', refresh)
   }, [])
 
-  const pendingTotal = stats ? stats.pending_registrations + stats.pending_payment_review : null
+  const pendingTotal = stats ? stats.pending_registrations + stats.pending_payment_review + stats.pending_exchange_review : null
 
   return (
     <section className="page-shell">
@@ -63,7 +63,7 @@ export function AdminDashboardPage() {
         <div className="admin-kpi">
           <small>待辦審核</small>
           <strong>{pendingTotal ?? '—'}</strong>
-          <span>新會員審核與待確認的代抽付款</span>
+          <span>會員／代抽付款／交換審核</span>
         </div>
         <div className="admin-kpi">
           <small>待出貨單</small>
@@ -96,8 +96,9 @@ export function AdminDashboardPage() {
           <div className="admin-task">
             <div>
               <b>交換審核</b>
-              <small>交換審核資料尚未串接</small>
+              <small>{stats ? `有 ${stats.pending_exchange_review} 筆等待審核` : '—'}</small>
             </div>
+            <Link className="admin-top-link" to="/admin/approvals">處理 →</Link>
           </div>
           <div className="admin-task">
             <div>

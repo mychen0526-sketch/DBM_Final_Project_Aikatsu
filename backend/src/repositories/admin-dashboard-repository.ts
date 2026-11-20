@@ -25,6 +25,7 @@ export function getAdminDashboard(env: DbEnv) {
         (SELECT COUNT(*)::int FROM order_applications a WHERE a.status = 'Pending'
           AND EXISTS (SELECT 1 FROM payments p WHERE p.application_id = a.application_id)) AS pending_payment_review,
         (SELECT COUNT(*)::int FROM shipments WHERE status = 'Pending') AS pending_shipments,
+        (SELECT COUNT(*)::int FROM exchange_requests WHERE status = 'Pending_Admin') AS pending_exchange_review,
         COALESCE((
           SELECT jsonb_agg(jsonb_build_object(
             'id', 'O' || LPAD(order_id::text, GREATEST(3, LENGTH(order_id::text)), '0'),

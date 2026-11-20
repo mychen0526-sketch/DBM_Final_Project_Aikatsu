@@ -1,4 +1,7 @@
 import { Hono } from 'hono'
+import { exchangeRequestRoutes, adminExchangeRequestRoutes } from './routes/exchange-requests.js'
+import { expireExchangeRequests } from './services/exchange-request-service.js'
+import type { Bindings } from './types/env.js'
 import { cors } from 'hono/cors'
 import { authRoutes } from './routes/auth.js'
 import { adminRegistrationRoutes } from './routes/admin-registrations.js'
@@ -8,6 +11,7 @@ import { adminDashboardRoutes } from './routes/admin-dashboard.js'
 import { adminCatalogRoutes } from './routes/admin-catalog.js'
 import { adminDrawBatchRoutes } from './routes/admin-draw-batches.js'
 import { catalogRoutes } from './routes/catalog.js'
+import { exchangePostRoutes } from './routes/exchange-posts.js'
 import { cardSeriesRoutes } from './routes/card-series.js'
 import { drawBatchRoutes } from './routes/draw-batches.js'
 import { healthRoutes } from './routes/health.js'
@@ -61,6 +65,9 @@ app.route('/api/admin/orders', adminOrderRoutes)
 app.route('/api/admin/draw-results', adminDrawResultRoutes)
 app.route('/api/draw-batches', drawBatchRoutes)
 app.route('/api/catalog', catalogRoutes)
+app.route('/api/exchange-posts', exchangePostRoutes)
+app.route('/api/exchange-requests', exchangeRequestRoutes)
+app.route('/api/admin/exchange-requests', adminExchangeRequestRoutes)
 app.route('/api/card-series', cardSeriesRoutes)
 app.route('/api/admin/draw-batches', adminDrawBatchRoutes)
 app.route('/api/admin/catalog', adminCatalogRoutes)
@@ -87,4 +94,9 @@ app.onError((err, c) => {
   return fail(c, 500, 'INTERNAL_ERROR', '伺服器發生未預期錯誤')
 })
 
-export default app
+export default {
+  fetch: app.fetch,
+  async scheduled(_event: ScheduledController, env: Bindings) {
+    for (let i = 0; i < 10; i++) if (await expireExchangeRequests(env) < 100) break
+  },
+}

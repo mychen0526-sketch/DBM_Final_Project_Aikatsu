@@ -63,7 +63,7 @@ export async function listAvailableShipmentCards(
       JOIN card_series s ON s.series_id = c.series_id
       JOIN members m ON m.member_id = ci.current_owner_id
       WHERE ci.current_owner_id = ${memberId}
-        AND ci.exchange_status = 'Available'
+        AND ci.exchange_status IN ('Available', 'Exchanged')
         AND m.approval_status = 'Approved'
         AND m.account_status = 'Active'
         AND NOT EXISTS (
@@ -232,7 +232,7 @@ export async function createShipment(
           JOIN draw_results dr ON dr.result_id = ci.result_id AND dr.status = 'Published'
           WHERE ci.instance_id = ${cardId}
             AND ci.current_owner_id = ${memberId}
-            AND ci.exchange_status = 'Available'
+            AND ci.exchange_status IN ('Available', 'Exchanged')
           FOR UPDATE OF ci
         `
         if (!cards.length) return { kind: 'card_invalid' as const }

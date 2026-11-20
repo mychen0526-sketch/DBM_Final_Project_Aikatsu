@@ -67,3 +67,7 @@ export type {
   DrawResultItem, DrawResultCreateRequest, AdminDrawResult, DrawResultListResponse,
   DrawResultCreateResponse, DrawResultPublishResponse, CardExchangeStatus, CardInstance, MyCardsResponse,
 } from './draw-results.js'
+export type { ExchangePostInputItem, ExchangePostInput, ExchangePostItem, ExchangePost, ExchangePostListResponse, ExchangePostResponse } from './exchange-post.js'
+export type { ExchangePostStatsResponse } from './exchange-post.js'
+export { EXCHANGE_REQUEST_STATUS_LABEL } from './exchange-request.js'
+export type { ExchangeRequestStatus, ExchangeMember, ExchangeRequestCard, ExchangeRequest, ExchangeRequestInput, ExchangeRequestResponse, ExchangeRequestListResponse, ExchangeEligibleCardsResponse, ExchangeAction } from './exchange-request.js'
