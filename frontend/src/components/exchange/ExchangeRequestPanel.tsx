@@ -3,6 +3,7 @@ import type {ExchangeRequest,ExchangeAction,ExchangeRequestCard} from '@yuto-aik
 import {EXCHANGE_REQUEST_STATUS_LABEL} from '@yuto-aikatsu/shared'
 import {useAuth} from '../../app/AuthContext'
 import {Modal} from '../common/Modal'
+import {ExchangeActionReasonDialog} from './ExchangeActionReasonDialog'
 import {ExchangeRequestComposer} from './ExchangeRequestComposer'
 import {fetchExchangeRequests,fetchExchangeRequest,actOnExchangeRequest} from '../../services/api/exchange-requests'
 
@@ -23,6 +24,7 @@ export function ExchangeRequestPanel({admin=false,refresh=0,highlightId,initialS
  const {member}=useAuth()
  const [requests,setRequests]=useState<ExchangeRequest[]>([]),[scope,setScope]=useState(initialScope),[status,setStatus]=useState(initialStatus??(admin?'Pending_Admin':'active'))
  const [offset,setOffset]=useState(0),[hasMore,setHasMore]=useState(false),[loading,setLoading]=useState(true),[error,setError]=useState(''),[message,setMessage]=useState('')
+ const [reasonAction,setReasonAction]=useState<{request:ExchangeRequest;action:'reject'|'cancel'}|null>(null)
  const [version,setVersion]=useState(0),[busy,setBusy]=useState(false),[detail,setDetail]=useState<ExchangeRequest|null>(null),[reply,setReply]=useState<ExchangeRequest|null>(null)
  useEffect(()=>{
   const controller=new AbortController();setLoading(true);setError('');setRequests([])
@@ -40,19 +42,21 @@ export function ExchangeRequestPanel({admin=false,refresh=0,highlightId,initialS
   setBusy(true);setError('')
   try{setDetail((await fetchExchangeRequest(request.id,admin)).request)}catch(err){setError(err instanceof Error?err.message:'讀取失敗')}finally{setBusy(false)}
  }
- async function act(request:ExchangeRequest,action:ExchangeAction){
-  let reason:string|undefined
-  if(action==='reject'||(admin&&action==='cancel')){
-   const text=window.prompt(action==='reject'?'請填寫拒絕原因':'請填寫協助取消的原因')
-   if(text===null)return
-   if(!text.trim()){setError('請填寫原因');return}reason=text.trim()
-  }else if(!window.confirm(action==='approve'?'核准後將移轉雙方卡片所有權，確定核准？':action==='confirm'?'確認雙方卡片並送交管理員審核？':action==='renegotiate'?'重新協商將解除對方卡片的鎖定，請對方重新選卡。確定繼續？':'確定取消申請並解除卡片鎖定？'))return
+ async function performAction(request:ExchangeRequest,action:ExchangeAction,reason?:string){
   setBusy(true);setError('');setMessage('')
   try{
    await actOnExchangeRequest(request.id,action,admin,reason?{reason}:{})
-   setDetail(null);setMessage(action==='approve'?'交換已核准，卡片所有權已移轉':action==='confirm'?'已送交管理員審核':action==='renegotiate'?'已請對方重新選卡':action==='reject'?'申請已拒絕，卡片已解鎖':'申請已取消，卡片已解鎖')
+   setDetail(null);setReasonAction(null);setMessage(action==='approve'?'交換已核准，卡片所有權已移轉':action==='confirm'?'已送交管理員審核':action==='renegotiate'?'已請對方重新選卡':action==='reject'?'申請已拒絕，卡片已解鎖':'申請已取消，卡片已解鎖')
    setVersion(n=>n+1)
-  }catch(err){setError(err instanceof Error?err.message:'操作失敗，請重新整理')}finally{setBusy(false)}
+  }finally{setBusy(false)}
+ }
+ async function act(request:ExchangeRequest,action:ExchangeAction){
+  if(busy)return
+  if(action==='reject'||(admin&&action==='cancel')){
+   setReasonAction({request,action});return
+  }
+  if(!window.confirm(action==='approve'?'核准後將移轉雙方卡片所有權，確定核准？':action==='confirm'?'確認雙方卡片並送交管理員審核？':action==='renegotiate'?'重新協商將解除對方卡片的鎖定，請對方重新選卡。確定繼續？':'確定取消申請並解除卡片鎖定？'))return
+  try{await performAction(request,action)}catch(err){setError(err instanceof Error?err.message:'操作失敗，請重新整理')}
  }
  function actions(request:ExchangeRequest){
   if(!active.includes(request.status))return null
@@ -98,6 +102,8 @@ export function ExchangeRequestPanel({admin=false,refresh=0,highlightId,initialS
   </article>)}</div>
   {!loading&&!error&&<nav className="exchange-pagination" aria-label="交換申請分頁"><button type="button" className="btn outline" disabled={offset===0} onClick={()=>setOffset(n=>Math.max(0,n-20))}>上一頁</button><span>第 {offset/20+1} 頁</span><button type="button" className="btn outline" disabled={!hasMore} onClick={()=>setOffset(n=>n+20)}>下一頁</button></nav>}
   {reply&&<ExchangeRequestComposer recipient={reply.initiator} request={reply} onClose={()=>setReply(null)} onSaved={()=>{setReply(null);setVersion(n=>n+1);setMessage('已回覆並鎖定選中的卡片，等待發起人確認')}}/>}
+  {reasonAction&&<ExchangeActionReasonDialog key={`${reasonAction.request.id}-${reasonAction.action}`} request={reasonAction.request} action={reasonAction.action}
+   busy={busy} onClose={()=>setReasonAction(null)} onConfirm={reason=>performAction(reasonAction.request,reasonAction.action,reason)}/>}
   <Modal open={!!detail} onClose={()=>setDetail(null)}>{detail&&<><div className="modalhead"><h2>交換申請 #{detail.id}</h2><button type="button" className="close" aria-label="關閉申請詳情" onClick={()=>setDetail(null)}>×</button></div>
    <p>{EXCHANGE_REQUEST_STATUS_LABEL[detail.status]} · 建立於 {new Date(detail.created_at).toLocaleString('zh-TW')}</p>
    <Messages request={detail}/>

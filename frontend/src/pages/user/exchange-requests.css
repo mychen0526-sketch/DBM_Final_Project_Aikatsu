@@ -250,3 +250,6 @@
 .exchange-message p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; line-height: 1.8; }
 .exchange-message-field textarea:focus-visible { outline: 2px solid var(--pink); outline-offset: 3px; }
 .exchange-request-entry { grid-template-columns: minmax(0, 1fr); align-items: stretch; }
+.exchange-action-reason { display: grid; gap: 14px; }
+.exchange-action-reason .note, .exchange-action-reason .info { margin: 0; }
+.exchange-action-reason .actions { border-top: 1px dashed var(--border); padding-top: 14px; margin-top: 0; }
