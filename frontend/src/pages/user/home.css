@@ -13,7 +13,8 @@
 
 .home-hero h2 { margin: 8px 0; font-size: 25px; }
 .home-hero p { margin: 0; line-height: 1.8; }
-.home-hero-art { flex-shrink: 0; font-size: 50px; }
+.home-hero-art { flex-shrink: 0; }
+.home-hero-art img { display: block; height: 118px; width: auto; max-width: 220px; object-fit: contain; filter: drop-shadow(0 8px 6px #a7255640); }
 .home-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .home-stat, .home-order, .home-batch {
   min-width: 0;

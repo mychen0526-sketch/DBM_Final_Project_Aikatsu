@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { CardAttribute, CardSeries, CatalogCard as CatalogCardData } from '@yuto-aikatsu/shared'
 import { CatalogCard } from '../../components/cards/CatalogCard'
+import { BannerArt } from '../../components/common/BannerArt'
+import { Mark } from '../../components/common/Mark'
 import { fetchCatalog } from '../../services/api/catalog'
 import { fetchCardSeries } from '../../services/api/card-series'
 import { ApiError } from '../../services/api/client'
@@ -113,7 +115,7 @@ export function CatalogPage() {
     <section className="page-shell">
       <div className="sectiontop">
         <div>
-          <h2>📚 卡面圖鑑</h2>
+          <h2 className="page-banner-title"><BannerArt index={4} />卡面圖鑑</h2>
           <p>依彈數、屬性、品牌、角色、稀有度與服裝類型查詢卡面種類。</p>
         </div>
         <span className="tag">
@@ -293,7 +295,7 @@ export function CatalogPage() {
       ) : null}
 
       <div className="info" style={{ marginTop: 20 }}>
-        📖 <b>卡面 vs. 實體卡片：</b>
+        <Mark name="a" /> <b>卡面 vs. 實體卡片：</b>
         卡面圖鑑每種款式只展示一次；正式抽卡後才會在「我的卡片」中產生各自的實體卡片編號。
       </div>
     </section>

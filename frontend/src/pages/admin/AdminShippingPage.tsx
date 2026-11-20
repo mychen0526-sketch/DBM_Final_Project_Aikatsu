@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Toast } from '../../components/common/Toast'
+import { Mark } from '../../components/common/Mark'
 import { MAX_SHIPPING_FEE, SHIPMENT_STATUS_LABEL, type AdminMember, type AdminAvailableCard, type AdminShipment, type ShipmentStatus } from '@yuto-aikatsu/shared'
 import { getAdminMembers } from '../../services/api/admin-members'
 import { ApiError } from '../../services/api/client'
@@ -217,7 +218,7 @@ export function AdminShippingPage() {
         if (memberId) void loadCards(memberId)
       }}>重新載入</button></div> : null}
       <div className="admin-panel">
-        <h3>📦 建立出貨單</h3>
+        <h3><Mark name="d" /> 建立出貨單</h3>
         <fieldset className="shipping-member-picker" disabled={busy || loading}>
           <legend className="adm-mini">選擇收件會員</legend>
           <input
@@ -354,7 +355,7 @@ export function AdminShippingPage() {
       </div>
 
       <div className="admin-panel">
-        <h3>📋 出貨單列表</h3>
+        <h3><Mark name="a" /> 出貨單列表</h3>
         <div className="admin-table-scroll">
           <table className="admin-table">
             <thead>

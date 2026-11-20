@@ -6,6 +6,7 @@ import {
 } from '@yuto-aikatsu/shared'
 import { Modal } from '../../components/common/Modal'
 import { Toast } from '../../components/common/Toast'
+import { Mark } from '../../components/common/Mark'
 import {
   createAdminDrawBatch,
   fetchAdminDrawBatches,
@@ -259,7 +260,7 @@ export function AdminBatchesPage() {
       </div>
 
       <div className="admin-panel">
-        <h3>🗓️ 代抽批次設定</h3>
+        <h3><Mark name="d" /> 代抽批次設定</h3>
         <div className="admin-table-scroll">
           <table className="admin-table">
             <thead>
@@ -326,7 +327,7 @@ export function AdminBatchesPage() {
 
       <div className="admin-panel">
         <div className="admin-panel-head">
-          <h3>💌 交換開放期間</h3>
+          <h3><Mark name="c" /> 交換開放期間</h3>
           <button
             type="button"
             className="adm-button alt"

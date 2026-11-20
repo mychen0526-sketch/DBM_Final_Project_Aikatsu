@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { AdminMember } from '@yuto-aikatsu/shared'
 import { Modal } from '../../components/common/Modal'
+import { Mark } from '../../components/common/Mark'
 import {
   getAdminMembers,
   setMemberAccountStatus,
@@ -197,7 +198,7 @@ export function AdminMembersPage() {
         {detail ? (
           <>
             <div className="modalhead">
-              <h2>👤 {detail.nickname} 的會員資訊</h2>
+              <h2><Mark name="c" /> {detail.nickname} 的會員資訊</h2>
               <button
                 type="button"
                 className="close"

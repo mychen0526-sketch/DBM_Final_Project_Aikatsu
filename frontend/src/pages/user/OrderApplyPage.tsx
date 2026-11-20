@@ -6,6 +6,7 @@ import { ApiError } from '../../services/api/client'
 import { fetchDrawBatches } from '../../services/api/draw-batches'
 import { submitOrderApplication } from '../../services/api/order-applications'
 import { getSiteSettings } from '../../services/api/site-settings'
+import { BannerArt } from '../../components/common/BannerArt'
 import './order.css'
 
 const money = (value: number) => `NT$ ${value.toLocaleString('zh-TW')}`
@@ -99,7 +100,7 @@ export function OrderApplyPage() {
   return (
     <section className="page-shell">
       <div className="sectiontop">
-        <div><h2>🛍️ 日本偶像卡片代抽</h2><p>選擇批次與抽數，填寫匯款資訊後送交審核。</p></div>
+        <div><h2 className="page-banner-title"><BannerArt index={1} />日本偶像卡片代抽</h2><p>選擇批次與抽數，填寫匯款資訊後送交審核。</p></div>
         <span className="tag">代抽申請</span>
       </div>
       <div className="order-steps" aria-label="下單進度">

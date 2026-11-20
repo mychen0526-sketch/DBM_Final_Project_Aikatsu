@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { ORDER_APPLICATION_STATUS_LABEL, type AdminOrderApplication, type OrderApplicationStatus, type OrderApplicationReviewAction } from '@yuto-aikatsu/shared'
 import { fetchAdminOrderApplications, reviewOrderApplication } from '../../services/api/order-applications'
 import { Modal } from '../common/Modal'
+import { Mark } from '../common/Mark'
 
 const money = (value: number) => `NT$ ${value.toLocaleString('zh-TW')}`
 type Dialog = { application: AdminOrderApplication; action: OrderApplicationReviewAction }
@@ -48,7 +49,7 @@ export function OrderApplicationReview() {
   }
 
   return <section className="admin-panel" aria-labelledby="order-review-title">
-    <h3 id="order-review-title">💳 代抽／付款審核</h3>
+    <h3 id="order-review-title"><Mark name="b" /> 代抽／付款審核</h3>
     <p>核對實際收款後才核准；資料有誤可請會員補正，補正與拒絕皆須填寫原因。</p>
     <div className="adm-actions">
       <label htmlFor="application-review-filter">申請狀態 </label>

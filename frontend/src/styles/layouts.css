@@ -18,11 +18,16 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 21px;
+  font-size: 20px;
   font-weight: 900;
-  letter-spacing: 0.3px;
+  letter-spacing: 0;
   margin: 5px 6px 20px;
   flex: none;
+  min-width: 0;
+}
+
+.brand span {
+  white-space: nowrap;
 }
 
 .logo {
@@ -59,7 +64,7 @@
   display: flex;
   gap: 12px;
   align-items: center;
-  padding: 13px 15px;
+  padding: 6px 12px;
   border: 0;
   background: transparent;
   border-radius: 13px;
@@ -79,8 +84,18 @@
 }
 
 .nav .ico {
-  width: 21px;
-  font-size: 19px;
+  width: 34px;
+  height: 40px;
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+
+.nav .ico img {
+  width: 34px;
+  height: 40px;
+  object-fit: contain;
+  display: block;
 }
 
 .mobile-nav {
@@ -131,7 +146,25 @@
   top: 14px;
 }
 
+.admin-menu .ico {
+  width: 28px;
+  height: 34px;
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+
+.admin-menu .ico img {
+  width: 28px;
+  height: 34px;
+  object-fit: contain;
+  display: block;
+}
+
 .admin-menu a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   text-align: left;
   border: 0;
   background: transparent;
@@ -199,8 +232,16 @@
     font-size: 11px;
   }
 
-  .mobile-nav a span {
-    font-size: 21px;
+  .mobile-nav a .ico {
+    width: 28px;
+    height: 32px;
+  }
+
+  .mobile-nav a .ico img {
+    width: 28px;
+    height: 32px;
+    object-fit: contain;
+    display: block;
   }
 
   .mobile-nav a.active {

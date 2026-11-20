@@ -1,17 +1,26 @@
 import { Link, NavLink, Outlet } from 'react-router-dom'
 import { AccountBar } from '../components/common/AccountBar'
 import { useAuth } from '../app/AuthContext'
+import icon1 from '../assets/nav-icons/1.png'
+import icon2 from '../assets/nav-icons/2.png'
+import icon3 from '../assets/nav-icons/3.png'
+import icon4 from '../assets/nav-icons/4.png'
+import icon5 from '../assets/nav-icons/5.png'
+import icon6 from '../assets/nav-icons/6.png'
+import icon7 from '../assets/nav-icons/7.png'
+import icon9 from '../assets/nav-icons/9.png'
+import icon10 from '../assets/nav-icons/10.png'
 
 const ADMIN_NAV = [
-  { to: '/admin', label: '📊 營運總覽', end: true },
-  { to: '/admin/approvals', label: '✅ 待辦審核' },
-  { to: '/admin/members', label: '👥 會員資料' },
-  { to: '/admin/batches', label: '🗓️ 批次管理' },
-  { to: '/admin/catalog-editor', label: '🧪 卡面校正' },
-  { to: '/admin/orders', label: '🛍️ 訂單管理' },
-  { to: '/admin/draw-results', label: '🃏 抽卡結果' },
-  { to: '/admin/shipping', label: '📦 出貨管理' },
-  { to: '/admin/settings', label: '⚙️ 系統設定' },
+  { to: '/admin', label: '營運總覽', icon: icon1, end: true },
+  { to: '/admin/approvals', label: '待辦審核', icon: icon2 },
+  { to: '/admin/members', label: '會員資料', icon: icon3 },
+  { to: '/admin/batches', label: '批次管理', icon: icon4 },
+  { to: '/admin/catalog-editor', label: '卡面校正', icon: icon9 },
+  { to: '/admin/orders', label: '訂單管理', icon: icon5 },
+  { to: '/admin/draw-results', label: '抽卡結果', icon: icon6 },
+  { to: '/admin/shipping', label: '出貨管理', icon: icon7 },
+  { to: '/admin/settings', label: '系統設定', icon: icon10 },
 ] as const
 
 export function AdminLayout() {
@@ -45,6 +54,7 @@ export function AdminLayout() {
                 end={'end' in item ? item.end : false}
                 className={({ isActive }) => (isActive ? 'active' : undefined)}
               >
+                <span className="ico"><img src={item.icon} alt="" /></span>
                 {item.label}
               </NavLink>
             ))}

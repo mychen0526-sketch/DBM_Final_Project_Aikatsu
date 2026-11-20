@@ -4,6 +4,8 @@ import type { CardAttribute, CardInstance, CardExchangeStatus } from '@yuto-aika
 import { fetchMyCards } from '../../services/api/draw-results'
 import { Link } from 'react-router-dom'
 import { CollectionCard } from '../../components/cards/CollectionCard'
+import { BannerArt } from '../../components/common/BannerArt'
+import { Mark } from '../../components/common/Mark'
 import { ATTRIBUTE_META, CORE_ATTRIBUTES } from '../../styles/siteTheme'
 import { ApiError } from '../../services/api/client'
 import './my-cards.css'
@@ -140,7 +142,7 @@ export function MyCardsPage() {
     <section className="page-shell">
       <div className="sectiontop">
         <div>
-          <h2>我的卡片</h2>
+          <h2 className="page-banner-title"><BannerArt index={3} />我的卡片</h2>
           <p>依彈數、屬性、品牌、角色、稀有度、部位與交換狀態查詢持有卡片。</p>
         </div>
         <Link className="btn soft" to="/exchange">
@@ -348,11 +350,11 @@ export function MyCardsPage() {
             <h2>卡片狀態說明</h2>
           </div>
           <div className="info">
-            🟢 <b>可交換：</b>原始抽得、未出貨、未鎖定的卡片。
+            <Mark name="a" /> <b>可交換：</b>原始抽得、未出貨、未鎖定的卡片。
             <br />
-            🟠 <b>交換鎖定：</b>正在正式交換申請中，不能再用於另一筆交換。
+            <Mark name="b" /> <b>交換鎖定：</b>正在正式交換申請中，不能再用於另一筆交換。
             <br />
-            🟣 <b>已交換：</b>透過交換取得的卡片不可再次交換。
+            <Mark name="c" /> <b>已交換：</b>透過交換取得的卡片不可再次交換。
             <br />
             <span className="note">
               此處顯示已發布結果中的持有卡片；能否交換仍須符合交換期間、所有權與出貨規則。

@@ -7,6 +7,7 @@ import { ApiError } from '../../services/api/client'
 import { useAuth } from '../../app/AuthContext'
 import { StatusBadge } from '../../components/common/StatusBadge'
 import { PaymentCorrection } from '../../components/orders/PaymentCorrection'
+import { BannerArt } from '../../components/common/BannerArt'
 import './my-orders.css'
 
 type TabId = 'all' | 'applications' | 'orders' | 'history'
@@ -104,7 +105,7 @@ export function MyOrdersPage() {
     <section className="page-shell">
       <div className="sectiontop">
         <div>
-          <h2>📋 我的訂單</h2>
+          <h2 className="page-banner-title"><BannerArt index={2} />我的訂單</h2>
           <p>查看代抽申請、正式訂單、抽卡進度與已發布結果。</p>
         </div>
         <Link className="btn primary" to="/order">

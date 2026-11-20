@@ -10,6 +10,7 @@ import {
   type LocaleCode,
   type ThemeAttribute,
 } from '../../styles/siteTheme'
+import { BannerArt } from '../../components/common/BannerArt'
 import './settings.css'
 
 export function SettingsPage() {
@@ -44,7 +45,7 @@ export function SettingsPage() {
     <section className="page-shell settings-page">
       <div className="sectiontop">
         <div>
-          <h2>設定</h2>
+          <h2 className="page-banner-title"><BannerArt index={3} />設定</h2>
           <p>調整網站風格；之後也可在此切換語言。</p>
         </div>
       </div>

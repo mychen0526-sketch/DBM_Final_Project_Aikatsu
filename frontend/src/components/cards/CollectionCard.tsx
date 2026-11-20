@@ -3,11 +3,11 @@ import type { CardAttribute, CardExchangeStatus } from '@yuto-aikatsu/shared'
 import type { CardArtColor } from '../../mocks/cards'
 import { EXCHANGE_STATUS_LABEL } from '../../mocks/cards'
 import { ATTRIBUTE_META } from '../../styles/siteTheme'
+import { Mark, type MarkName } from '../common/Mark'
 
 interface CollectionCardProps {
   id: string
   name: string
-  emoji?: string
   imageUrl?: string | null
   cardCode?: string | null
   rarity: string
@@ -22,7 +22,6 @@ interface CollectionCardProps {
 export function CollectionCard({
   id,
   name,
-  emoji = '🃏',
   imageUrl,
   cardCode,
   rarity,
@@ -41,6 +40,7 @@ export function CollectionCard({
         ? 'chip exchanged'
         : 'chip'
   const seriesText = seriesLabel?.trim() || `第 ${seriesNumber} 彈`
+  const mark: MarkName = attribute === 'cool' ? 'b' : attribute === 'sexy' ? 'c' : attribute === 'pop' ? 'd' : 'a'
 
   return (
     <article className="collection-card">
@@ -54,7 +54,7 @@ export function CollectionCard({
             onError={() => setFailedImage(imageUrl)}
           />
         ) : (
-          <span aria-hidden>{emoji}</span>
+          <span aria-hidden><Mark name={mark} /></span>
         )}
         <em>{rarity}</em>
       </div>

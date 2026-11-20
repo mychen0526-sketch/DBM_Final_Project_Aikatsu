@@ -1,5 +1,15 @@
 import { useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
+import { BannerArt } from '../../components/common/BannerArt'
+import icon1 from '../../assets/nav-icons/1.png'
+import icon2 from '../../assets/nav-icons/2.png'
+import icon3 from '../../assets/nav-icons/3.png'
+import icon4 from '../../assets/nav-icons/4.png'
+import icon5 from '../../assets/nav-icons/5.png'
+import icon6 from '../../assets/nav-icons/6.png'
+import icon7 from '../../assets/nav-icons/7.png'
+import icon8 from '../../assets/nav-icons/8.png'
+import icon10 from '../../assets/nav-icons/10.png'
 import './help.css'
 
 const TOC = [
@@ -36,7 +46,7 @@ export function HelpPage() {
     <section className="page-shell help-page">
       <div className="sectiontop">
         <div>
-          <h2>網站功能說明</h2>
+          <h2 className="page-banner-title"><BannerArt index={2} />網站功能說明</h2>
           <p>一次看懂各頁用途與交換生命週期，方便自己操作或向老師展示。</p>
         </div>
       </div>
@@ -55,7 +65,7 @@ export function HelpPage() {
 
       <article id="home" className="help-section">
         <div className="help-section-head">
-          <h3>🏠 首頁</h3>
+          <h3><img src={icon1} alt="" />首頁</h3>
           <Link className="btn soft" to="/">
             前往 ↗
           </Link>
@@ -67,7 +77,7 @@ export function HelpPage() {
 
       <article id="order" className="help-section">
         <div className="help-section-head">
-          <h3>🛍️ 代抽下單</h3>
+          <h3><img src={icon2} alt="" />代抽下單</h3>
           <Link className="btn soft" to="/order">
             前往 ↗
           </Link>
@@ -84,7 +94,7 @@ export function HelpPage() {
 
       <article id="orders" className="help-section">
         <div className="help-section-head">
-          <h3>📋 我的訂單</h3>
+          <h3><img src={icon3} alt="" />我的訂單</h3>
           <Link className="btn soft" to="/orders">
             前往 ↗
           </Link>
@@ -96,7 +106,7 @@ export function HelpPage() {
 
       <article id="cards" className="help-section">
         <div className="help-section-head">
-          <h3>🃏 我的卡片</h3>
+          <h3><img src={icon4} alt="" />我的卡片</h3>
           <Link className="btn soft" to="/cards">
             前往 ↗
           </Link>
@@ -119,7 +129,7 @@ export function HelpPage() {
 
       <article id="catalog" className="help-section">
         <div className="help-section-head">
-          <h3>📚 卡面圖鑑</h3>
+          <h3><img src={icon5} alt="" />卡面圖鑑</h3>
           <Link className="btn soft" to="/catalog">
             前往 ↗
           </Link>
@@ -131,7 +141,7 @@ export function HelpPage() {
 
       <article id="exchange" className="help-section">
         <div className="help-section-head">
-          <h3>💌 交換廣場</h3>
+          <h3><img src={icon6} alt="" />交換廣場</h3>
           <Link className="btn soft" to="/exchange">
             前往 ↗
           </Link>
@@ -143,7 +153,7 @@ export function HelpPage() {
 
       <article id="exchange-flow" className="help-section help-section-focus">
         <div className="help-section-head">
-          <h3>🪄 交換流程</h3>
+          <h3><img src={icon7} alt="" />交換流程</h3>
           <Link className="btn soft" to="/exchange/requests">
             去交換申請 ↗
           </Link>
@@ -191,7 +201,7 @@ export function HelpPage() {
 
       <article id="shipments" className="help-section">
         <div className="help-section-head">
-          <h3>📦 出貨紀錄</h3>
+          <h3><img src={icon8} alt="" />出貨紀錄</h3>
           <Link className="btn soft" to="/shipments">
             前往 ↗
           </Link>
@@ -203,7 +213,7 @@ export function HelpPage() {
 
       <article id="settings" className="help-section">
         <div className="help-section-head">
-          <h3>⚙️ 設定</h3>
+          <h3><img src={icon10} alt="" />設定</h3>
           <Link className="btn soft" to="/settings">
             前往 ↗
           </Link>

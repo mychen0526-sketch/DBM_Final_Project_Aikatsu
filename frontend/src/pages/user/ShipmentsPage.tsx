@@ -4,6 +4,8 @@ import { StatusBadge } from '../../components/common/StatusBadge'
 import { SHIPMENT_STATUS_LABEL, type MemberShipment, type ShipmentStatus } from '@yuto-aikatsu/shared'
 import { useAuth } from '../../app/AuthContext'
 import { getMyShipments } from '../../services/api/me'
+import { BannerArt } from '../../components/common/BannerArt'
+import { Mark } from '../../components/common/Mark'
 import './shipments.css'
 
 type TabId = 'all' | 'Pending' | 'Shipped' | 'Cancelled'
@@ -91,7 +93,7 @@ function MemberShipments() {
     <section className="page-shell">
       <div className="sectiontop">
         <div>
-          <h2>📦 出貨紀錄</h2>
+          <h2 className="page-banner-title"><BannerArt index={1} />出貨紀錄</h2>
           <p>查看出貨單、國際運費與卡片明細；明細由管理員建立後不可自行修改。</p>
         </div>
         <Link className="btn soft" to="/cards">
@@ -190,7 +192,7 @@ function MemberShipments() {
                 {s.items.map((item) => (
                   <div key={item.card_instance_id} className="shipment-item">
                     <span className="emoji" aria-hidden>
-                      🃏
+                      <Mark name="a" />
                     </span>
                     <div>
                       <strong>{item.name}</strong>
@@ -217,13 +219,13 @@ function MemberShipments() {
         <h2>注意事項</h2>
       </div>
       <div className="info">
-        📦 出貨單由管理員建立；會員端只可查閱進度與明細。
+        <Mark name="a" /> 出貨單由管理員建立；會員端只可查閱進度與明細。
         <br />
-        🔒 建立後卡片明細不可修改；要改只能取消後再建新單。
+        <Mark name="b" /> 建立後卡片明細不可修改；要改只能取消後再建新單。
         <br />
-        ✅ 標記「已出貨」後不可再當一般待出貨取消。
+        <Mark name="c" /> 標記「已出貨」後不可再當一般待出貨取消。
         <br />
-        🃏 已列入有效出貨單的卡片，通常不可再參與交換。
+        <Mark name="d" /> 已列入有效出貨單的卡片，通常不可再參與交換。
       </div>
     </section>
   )

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { AdminDashboardResponse } from '@yuto-aikatsu/shared'
 import { apiRequest } from '../../services/api/client'
 import { Link } from 'react-router-dom'
+import { Mark } from '../../components/common/Mark'
 import './admin.css'
 
 export function AdminDashboardPage() {
@@ -74,7 +75,7 @@ export function AdminDashboardPage() {
 
       <div className="admin-grid">
         <div className="admin-panel">
-          <h3>🔔 優先處理待辦</h3>
+          <h3><Mark name="a" /> 優先處理待辦</h3>
           <div className="admin-task">
             <div>
               <b>新會員審核</b>
@@ -112,7 +113,7 @@ export function AdminDashboardPage() {
         </div>
 
         <div className="admin-panel dashboard-order-panel">
-          <h3 id="dashboard-order-progress-title">📈 最近訂單的抽卡進度</h3>
+          <h3 id="dashboard-order-progress-title"><Mark name="b" /> 最近訂單的抽卡進度</h3>
           {loading && !stats && <p role="status">載入中…</p>}
           {stats?.recent_orders.length === 0 && <p>目前沒有正式訂單。</p>}
           {stats && stats.recent_orders.length > 0 && (
@@ -142,13 +143,13 @@ export function AdminDashboardPage() {
       </div>
 
       <div className="admin-panel">
-        <h3>✨ 快速操作</h3>
+        <h3><Mark name="c" /> 快速操作</h3>
         <div className="admin-quick">
           <Link to="/admin/orders">＋ 手動新增訂單</Link>
-          <Link to="/admin/batches">🗓️ 管理開放時間</Link>
-          <Link to="/admin/draw-results">🃏 匯入抽卡結果</Link>
-          <Link to="/admin/members">👥 查看會員</Link>
-          <Link to="/admin/shipping">📦 建立出貨單</Link>
+          <Link to="/admin/batches"><Mark name="d" /> 管理開放時間</Link>
+          <Link to="/admin/draw-results"><Mark name="a" /> 匯入抽卡結果</Link>
+          <Link to="/admin/members"><Mark name="b" /> 查看會員</Link>
+          <Link to="/admin/shipping"><Mark name="c" /> 建立出貨單</Link>
         </div>
       </div>
     </section>

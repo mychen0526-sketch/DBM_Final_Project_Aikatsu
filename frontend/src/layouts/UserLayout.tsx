@@ -2,18 +2,28 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../app/AuthContext'
 import { AccountBar } from '../components/common/AccountBar'
 import { PageHeader } from '../components/common/PageHeader'
+import icon1 from '../assets/nav-icons/1.png'
+import icon2 from '../assets/nav-icons/2.png'
+import icon3 from '../assets/nav-icons/3.png'
+import icon4 from '../assets/nav-icons/4.png'
+import icon5 from '../assets/nav-icons/5.png'
+import icon6 from '../assets/nav-icons/6.png'
+import icon7 from '../assets/nav-icons/7.png'
+import icon8 from '../assets/nav-icons/8.png'
+import icon9 from '../assets/nav-icons/9.png'
+import icon10 from '../assets/nav-icons/10.png'
 
 const USER_NAV = [
-  { to: '/', label: '首頁', icon: '🏠', end: true },
-  { to: '/order', label: '代抽下單', icon: '🛍️' },
-  { to: '/orders', label: '我的訂單', icon: '📋' },
-  { to: '/cards', label: '我的卡片', icon: '🃏' },
-  { to: '/catalog', label: '卡面圖鑑', icon: '📚' },
-  { to: '/exchange', label: '交換廣場', icon: '💌', end: true },
-  { to: '/exchange/requests', label: '交換申請', icon: '📨' },
-  { to: '/shipments', label: '出貨紀錄', icon: '📦' },
-  { to: '/help', label: '功能說明', icon: '🪄' },
-  { to: '/settings', label: '設定', icon: '⚙️' },
+  { to: '/', label: '首頁', icon: icon1, end: true },
+  { to: '/order', label: '代抽下單', icon: icon2 },
+  { to: '/orders', label: '我的訂單', icon: icon3 },
+  { to: '/cards', label: '我的卡片', icon: icon4 },
+  { to: '/catalog', label: '卡面圖鑑', icon: icon5 },
+  { to: '/exchange', label: '交換廣場', icon: icon6, end: true },
+  { to: '/exchange/requests', label: '交換申請', icon: icon7 },
+  { to: '/shipments', label: '出貨紀錄', icon: icon8 },
+  { to: '/help', label: '功能說明', icon: icon9 },
+  { to: '/settings', label: '設定', icon: icon10 },
 ] as const
 
 const TITLE_MAP: Record<string, { title: string; subtitle: string }> = {
@@ -85,7 +95,7 @@ export function UserLayout() {
               end={'end' in item ? item.end : false}
               className={({ isActive }) => itemActive(item.to, isActive)}
             >
-              <span className="ico">{item.icon}</span>
+              <span className="ico">{'icon' in item ? <img src={item.icon} alt="" /> : null}</span>
               {item.label}
             </NavLink>
           ))}
@@ -112,7 +122,7 @@ export function UserLayout() {
             end={'end' in item ? item.end : false}
             className={({ isActive }) => itemActive(item.to, isActive)}
           >
-            <span>{item.icon}</span>
+            <span className="ico">{'icon' in item ? <img src={item.icon} alt="" /> : null}</span>
             {item.label.replace('代抽', '').replace('我的', '')}
           </NavLink>
         ))}
