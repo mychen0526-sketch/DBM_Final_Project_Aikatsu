@@ -6,6 +6,7 @@ import type {
   ShippingSettings,
   ShipmentStatus,
 } from '@yuto-aikatsu/shared'
+import { MAX_SHIPPING_FEE } from '@yuto-aikatsu/shared'
 import { withDb, type DbEnv } from '../db/client.js'
 
 type ShipmentRow = {
@@ -25,7 +26,8 @@ function formatId(prefix: string, value: number | string) {
   return `${prefix}${String(value).padStart(3, '0')}`
 }
 
-export function parseDatabaseId(value: string, prefix: string): number | null {
+export function parseDatabaseId(value: unknown, prefix: string): number | null {
+  if (typeof value !== 'string') return null
   const match = new RegExp(`^${prefix}?0*(\\d+)$`, 'i').exec(value.trim())
   if (!match) return null
   const id = Number(match[1])
@@ -195,13 +197,15 @@ export type CreateShipmentResult =
   | { kind: 'member_unavailable' }
   | { kind: 'card_invalid' }
   | { kind: 'card_already_assigned' }
+  | { kind: 'fee_changed' }
+  | { kind: 'fee_overflow' }
 
 export async function createShipment(
   env: DbEnv,
   memberId: number,
   adminId: number,
   cardIds: number[],
-  fee: number,
+  expectedFeePerCard: number,
 ): Promise<CreateShipmentResult> {
   return withDb(env, (sql) =>
     sql.begin(async (tx) => {
@@ -245,6 +249,15 @@ export async function createShipment(
         `
         if (assigned.length) return { kind: 'card_already_assigned' as const }
       }
+
+      const [settings] = await tx<ShippingSettings[]>`
+        SELECT fee_per_card FROM shipping_settings WHERE singleton FOR SHARE
+      `
+      if (!settings) throw new Error('Shipping settings row is missing')
+      if (settings.fee_per_card !== expectedFeePerCard) return { kind: 'fee_changed' as const }
+
+      const fee = settings.fee_per_card * uniqueCardIds.length
+      if (fee > MAX_SHIPPING_FEE) return { kind: 'fee_overflow' as const }
 
       const inserted = await tx`
         INSERT INTO shipments (

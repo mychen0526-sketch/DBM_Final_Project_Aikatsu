@@ -96,7 +96,7 @@ export function AdminDashboardPage() {
           <div className="admin-task">
             <div>
               <b>交換審核</b>
-              <small>{stats ? `有 ${stats.pending_exchange_review} 筆等待核准` : '—'}</small>
+              <small>{stats ? `有 ${stats.pending_exchange_review} 筆等待審核` : '—'}</small>
             </div>
             <Link className="admin-top-link" to="/admin/approvals">處理 →</Link>
           </div>

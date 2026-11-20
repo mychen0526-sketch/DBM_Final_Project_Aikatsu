@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Toast } from '../../components/common/Toast'
 import { MAX_SHIPPING_FEE, SHIPMENT_STATUS_LABEL, type AdminMember, type AdminAvailableCard, type AdminShipment, type ShipmentStatus } from '@yuto-aikatsu/shared'
 import { getAdminMembers } from '../../services/api/admin-members'
+import { ApiError } from '../../services/api/client'
 import {
   cancelAdminShipment,
   createAdminShipment,
@@ -48,9 +49,9 @@ export function AdminShippingPage() {
     [eligibleMembers, memberQuery],
   )
   const [selection, setSelection] = useState<string[]>([])
-  const [manualFee, setManualFee] = useState<number | null>(null)
   const [feePerCard, setFeePerCard] = useState<number | null>(null)
-  const fee = manualFee ?? (feePerCard === null ? null : selection.length * feePerCard)
+  const fee = feePerCard === null ? null : selection.length * feePerCard
+  const feeTooHigh = fee !== null && fee > MAX_SHIPPING_FEE
 
   const availableCards = useMemo(() => cards.filter((card) => card.member_id === memberId), [cards, memberId])
 
@@ -110,42 +111,34 @@ export function AdminShippingPage() {
 
   function changeMember(next: string) {
     setSelectedMemberId(next)
+    setLoadingCards(true)
     setCards([])
     setSelection([])
-    setManualFee(null)
-  }
-
-  function setSelected(ids: string[]) {
-    setSelection(ids)
-    if (ids.length === 0) setManualFee(null)
   }
 
   function toggleCard(id: string, checked: boolean) {
     const next = checked
       ? [...new Set([...selection, id])]
       : selection.filter((x) => x !== id)
-    setSelected(next)
+    setSelection(next)
   }
 
   function toggleAll(yes: boolean) {
-    setSelected(yes ? availableCards.map((c) => c.id) : [])
+    setSelection(yes ? availableCards.map((c) => c.id) : [])
   }
 
   function toggleGroup(key: 'batch_id' | 'order_id', value: string) {
     const group = availableCards
       .filter((c) => c[key] === value)
       .map((c) => c.id)
-    setSelected([...new Set([...selection, ...group])])
+    setSelection([...new Set([...selection, ...group])])
   }
 
   async function createShipment() {
+    if (busy || loading || loadingCards || feePerCard === null || feeTooHigh) return
     const valid = new Set(availableCards.map((c) => c.id))
     if (!memberId || !selection.length || selection.some((id) => !valid.has(id))) {
       setToast('請重新確認可出貨的卡片')
-      return
-    }
-    if (fee === null || !Number.isInteger(fee) || fee < 0 || fee > MAX_SHIPPING_FEE) {
-      setToast('國際運費須為有效範圍內的非負整數')
       return
     }
     setBusy(true)
@@ -153,12 +146,21 @@ export function AdminShippingPage() {
       await createAdminShipment({
         member_id: memberId,
         card_instance_ids: selection,
-        international_shipping_fee: fee,
+        expected_fee_per_card: feePerCard,
       })
-      setSelected([])
+      setSelection([])
       await Promise.all([loadShipments(), loadCards(memberId)])
       setToast('已建立出貨單，明細不可再修改')
     } catch (err) {
+      if (err instanceof ApiError && err.code === 'SHIPPING_FEE_CHANGED') {
+        setFeePerCard(null)
+        try {
+          const settings = await getShippingSettings()
+          setFeePerCard(settings.fee_per_card)
+        } catch (refreshError) {
+          setError(refreshError instanceof Error ? refreshError.message : '無法重新載入每張運費')
+        }
+      }
       setToast(err instanceof Error ? err.message : '建立出貨單失敗')
     } finally {
       setBusy(false)
@@ -206,7 +208,7 @@ export function AdminShippingPage() {
       <div className="admin-head">
         <div>
           <h2>出貨管理</h2>
-          <p>勾選單張、整筆訂單或整個代抽批次，再建立不可修改明細的出貨單。</p>
+          <p>選擇收件會員後，可按單張卡片、訂單或代抽批次選取。</p>
         </div>
       </div>
 
@@ -214,157 +216,138 @@ export function AdminShippingPage() {
         void loadShipments()
         if (memberId) void loadCards(memberId)
       }}>重新載入</button></div> : null}
-      <div className="admin-grid">
-        <div className="admin-panel">
-          <h3>📦 建立出貨單</h3>
-          <fieldset className="shipping-member-picker" disabled={busy || loading}>
-            <legend className="adm-mini">選擇收件會員</legend>
-            <input
-              type="search"
-              className="adm-input"
-              aria-label="搜尋收件會員"
-              placeholder={MEMBER_SEARCH_PLACEHOLDER}
-              value={memberQuery}
-              onChange={(e) => setMemberQuery(e.target.value)}
-            />
-            {loading ? (
-              <p className="adm-mini" role="status">載入會員中…</p>
-            ) : matchingMembers.length === 0 ? (
-              <p className="adm-mini" role="status">沒有符合的收件會員</p>
-            ) : (
-              <div className="shipping-member-results">
-                {matchingMembers.map((m) => (
-                  <label key={m.id} className="admin-card-select">
-                    <input
-                      type="radio"
-                      name="shipping-member"
-                      checked={memberId === m.id}
-                      onChange={() => changeMember(m.id)}
-                    />
-                    <span>
-                      <b>{m.nickname}</b>
-                      <small>{[m.username, m.name, m.id, m.phone].filter(Boolean).join(' · ')}</small>
-                    </span>
-                  </label>
-                ))}
-              </div>
-            )}
-          </fieldset>
-          {member ? <p className="adm-mini" role="status">收件會員：{member.nickname}（{member.id}）</p> : null}
-
-          <div className="adm-filters">
-            <button
-              type="button"
-              className="admin-top-link"
-              onClick={() => toggleAll(true)}
-              disabled={!availableCards.length || busy}
-            >
-              全選可出貨
-            </button>
-            <button
-              type="button"
-              className="admin-top-link"
-              onClick={() => toggleAll(false)}
-              disabled={!selection.length || busy}
-            >
-              清空
-            </button>
-            {batchIds.map((b) => (
-              <button
-                key={b}
-                type="button"
-                className="admin-top-link"
-                onClick={() => toggleGroup('batch_id', b)}
-              >
-                全選 {b}
-              </button>
-            ))}
-            {orderIds.map((o) => (
-              <button
-                key={o}
-                type="button"
-                className="admin-top-link"
-                onClick={() => toggleGroup('order_id', o)}
-              >
-                全選 {o}
-              </button>
-            ))}
-          </div>
-
-          <div className="admin-cards">
-            {availableCards.length === 0 ? (
-              <p className="adm-mini">
-                {!memberId ? '請先選擇收件會員' : loadingCards ? '載入可出貨卡片中…' : '該會員目前沒有可出貨卡片'}
-              </p>
-            ) : (
-              availableCards.map((c) => (
-                <label key={c.id} className="admin-card-select">
+      <div className="admin-panel">
+        <h3>📦 建立出貨單</h3>
+        <fieldset className="shipping-member-picker" disabled={busy || loading}>
+          <legend className="adm-mini">選擇收件會員</legend>
+          <input
+            type="search"
+            className="adm-input"
+            aria-label="搜尋收件會員"
+            placeholder={MEMBER_SEARCH_PLACEHOLDER}
+            value={memberQuery}
+            onChange={(e) => setMemberQuery(e.target.value)}
+          />
+          {loading ? (
+            <p className="adm-mini" role="status">載入會員中…</p>
+          ) : matchingMembers.length === 0 ? (
+            <p className="adm-mini" role="status">沒有符合的收件會員</p>
+          ) : (
+            <div className="shipping-member-results">
+              {matchingMembers.map((m) => (
+                <label key={m.id} className="admin-card-select">
                   <input
-                    type="checkbox"
-                    checked={selection.includes(c.id)}
-                    onChange={(e) => toggleCard(c.id, e.target.checked)}
+                    type="radio"
+                    name="shipping-member"
+                    checked={memberId === m.id}
+                    onChange={() => changeMember(m.id)}
                   />
-                  <span className="admin-card-emoji" aria-hidden>
-                    {c.rarity}
-                  </span>
                   <span>
-                    <b>{c.name}</b>
-                    <small className="small">
-                      {c.id} · {c.batch_id} / {c.order_id}
-                    </small>
+                    <b>{m.nickname}</b>
+                    <small>{[m.username, m.name, m.id, m.phone].filter(Boolean).join(' · ')}</small>
                   </span>
                 </label>
-              ))
-            )}
-          </div>
-
-          <div className="adm-form" style={{ marginTop: 17 }}>
-            <label>
-              國際運費 NT$
-              <input
-                className="adm-input"
-                style={{ maxWidth: 'none' }}
-                type="number"
-                min={0}
-                max={MAX_SHIPPING_FEE}
-                value={fee ?? ''}
-                onChange={(e) => setManualFee(Number(e.target.value))}
-              />
-            </label>
-            <div className="wide">
-              <button
-                type="button"
-                className="adm-button"
-                disabled={!memberId || !selection.length || fee === null || busy || loadingCards}
-                onClick={createShipment}
-              >
-                建立出貨單（已選 {selection.length} 張）
-              </button>
+              ))}
             </div>
-          </div>
-          <p className="micro-note">
-            {feePerCard === null
-              ? '可手動輸入運費。'
-              : `依每張 NT$ ${feePerCard.toLocaleString('zh-TW')} 試算，可手動調整。`}
-          </p>
-        </div>
+          )}
+        </fieldset>
+        {member && (
+          <>
+            <p className="adm-mini" role="status">收件會員：{member.nickname}（{member.id}）</p>
+            {loadingCards ? (
+              <p className="adm-mini" role="status">載入可出貨卡片中…</p>
+            ) : availableCards.length === 0 ? (
+              <p className="adm-mini" role="status">該會員目前沒有可出貨卡片。</p>
+            ) : (
+              <>
+                <div className="adm-filters">
+                  <button
+                    type="button"
+                    className="admin-top-link"
+                    onClick={() => toggleAll(true)}
+                    disabled={busy}
+                  >
+                    全選可出貨
+                  </button>
+                  <button
+                    type="button"
+                    className="admin-top-link"
+                    onClick={() => toggleAll(false)}
+                    disabled={!selection.length || busy}
+                  >
+                    清空
+                  </button>
+                  {batchIds.map((batchId) => (
+                    <button
+                      key={batchId}
+                      type="button"
+                      className="admin-top-link"
+                      disabled={busy}
+                      onClick={() => toggleGroup('batch_id', batchId)}
+                    >
+                      全選 {batchId}
+                    </button>
+                  ))}
+                  {orderIds.map((orderId) => (
+                    <button
+                      key={orderId}
+                      type="button"
+                      className="admin-top-link"
+                      disabled={busy}
+                      onClick={() => toggleGroup('order_id', orderId)}
+                    >
+                      全選 {orderId}
+                    </button>
+                  ))}
+                </div>
 
-        <div className="admin-panel">
-          <h3>📌 出貨注意事項</h3>
-          <div className="adm-note">
-            建立出貨單後，<b>卡片明細不可修改</b>
-            。若選錯卡片，必須取消整張出貨單，重新建立一張新的。已出貨的單據不得直接取消。
-          </div>
-          <p className="admin-subtitle" style={{ marginTop: 18 }}>
-            系統建立出貨單時應確認：卡片現在屬於該會員、未被交換鎖定、沒有加入其他有效出貨單。
-          </p>
-          <p className="admin-subtitle">
-            跨原始訂單或批次選取時，仍以最終擁有者為準。
-          </p>
-          <p className="admin-subtitle">
-            出貨費用由管理員在建立時確認；正式版需後端 Transaction 保證一卡只在一筆有效出貨單。
-          </p>
-        </div>
+                <div className="admin-cards">
+                  {availableCards.map((card) => (
+                    <label key={card.id} className="admin-card-select">
+                      <input
+                        type="checkbox"
+                        disabled={busy}
+                        checked={selection.includes(card.id)}
+                        onChange={(e) => toggleCard(card.id, e.target.checked)}
+                      />
+                      <span className="admin-card-emoji" aria-hidden>
+                        {card.rarity}
+                      </span>
+                      <span>
+                        <b>{card.name}</b>
+                        <small className="small">
+                          {card.id} · {card.batch_id} / {card.order_id}
+                        </small>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+
+                <p className="adm-note">
+                  <b>建立後不能修改卡片明細。</b> 若選錯，請在出貨前取消並重建。已出貨的單據不能取消。
+                </p>
+                <div className="shipping-checkout">
+                  <div>
+                    <b id="shipment-fee-label">國際運費</b>{' '}
+                    <output aria-labelledby="shipment-fee-label">{fee === null ? '—' : money(fee)}</output>
+                    <p className="micro-note">
+                      {feePerCard === null ? '尚未取得每張運費' : `${money(feePerCard)}／張 × ${selection.length} 張`}
+                    </p>
+                    {feeTooHigh && <p className="adm-mini" role="alert">運費總額超出上限，請減少選取張數。</p>}
+                  </div>
+                  <button
+                    type="button"
+                    className="adm-button"
+                    disabled={!selection.length || fee === null || feeTooHigh || busy || loading}
+                    onClick={createShipment}
+                  >
+                    建立出貨單（已選 {selection.length} 張）
+                  </button>
+                </div>
+              </>
+            )}
+          </>
+        )}
       </div>
 
       <div className="admin-panel">

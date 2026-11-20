@@ -20,6 +20,9 @@ try{
   members.push(m.member_id);await sql`INSERT INTO member_credentials(member_id,username,password_hash)VALUES(${m.member_id},${name},${hash})`
   const login=await req('/api/auth/login',{method:'POST',body:{username:name,password}});await check(login,200);cookies.push(login.cookie)
  }
+ const settings = await check(await req('/api/admin/shipping/settings', { cookie: cookies[3] }), 200)
+ const dashboard = () => req('/api/admin/dashboard', { cookie: cookies[3] }).then(result => check(result, 200))
+ const pendingBefore = (await dashboard()).pending_exchange_review
  const [catalog]=await sql`SELECT catalog_id,series_id FROM card_catalog ORDER BY catalog_id LIMIT 1`
  const [b]=await sql`INSERT INTO draw_batches(batch_name,series_id,open_at,close_at,exchange_start_at,exchange_end_at,status,unit_price,unit_draw_cnt)
  VALUES(${tag},${catalog.series_id},NOW()-INTERVAL '1 day',NOW()+INTERVAL '7 days',NOW()-INTERVAL '1 day',NOW()+INTERVAL '7 days','Open',300,10)RETURNING batch_id`
@@ -44,16 +47,19 @@ try{
  await check(await req(api,{method:'POST',cookie:cookies[0],body:{recipient_id:members[0],card_ids:[fmt(cards[0][0])],submission_key:randomUUID()}}),400)
  await check(await req(api,{method:'POST',cookie:cookies[0],body:{recipient_id:members[1],card_ids:[fmt(cards[1][0])],submission_key:randomUUID()}}),409)
  const first=(await check(await create(0),201)).request;assert.equal((await card(cards[0][0])).exchange_status,'Locked')
+ assert.equal((await dashboard()).pending_exchange_review, pendingBefore)
  await check(await req(`${api}/${first.id}`,{cookie:cookies[2]}),404)
  await check(await action(first.id,'confirm'),403)
  await check(await action(first.id,'reply',0,{card_ids:[fmt(cards[0][1])]}),403)
  await check(await action(first.id,'reply',1,{card_ids:[fmt(cards[1][0])]}),200)
  assert.equal((await state(first.id)).status,'Pending_Initiator')
+ assert.equal((await dashboard()).pending_exchange_review, pendingBefore)
  await check(await action(first.id,'cancel'),403)
  await check(await action(first.id,'confirm'),200)
- const dashboard=await check(await req('/api/admin/dashboard',{cookie:cookies[3]}),200);assert.ok(dashboard.pending_exchange_review>=1)
+ assert.equal((await dashboard()).pending_exchange_review, pendingBefore + 1)
  const approvals=await Promise.all([action(first.id,'approve',3,{},true),action(first.id,'approve',3,{},true)])
  assert.deepEqual(approvals.map(r=>r.status).sort(),[200,409])
+ assert.equal((await dashboard()).pending_exchange_review, pendingBefore)
  assert.equal((await card(cards[0][0])).current_owner_id,members[1]);assert.equal((await card(cards[1][0])).current_owner_id,members[0])
  assert.equal((await card(cards[0][0])).original_owner_id,members[0]);assert.equal((await card(cards[0][0])).exchange_status,'Exchanged')
  await check(await create(0),409)
@@ -65,9 +71,11 @@ try{
  await check(await action(negotiation.id,'reply',1,{card_ids:[fmt(cards[1][4])]}),200)
  await check(await action(negotiation.id,'cancel',3,{reason:'雙方要求取消'},true),200);assert.equal((await card(cards[1][4])).exchange_status,'Available')
  const suspended=(await check(await create(5),201)).request;await check(await action(suspended.id,'reply',1,{card_ids:[fmt(cards[1][5])]}),200);await check(await action(suspended.id,'confirm'),200)
+ assert.equal((await dashboard()).pending_exchange_review, pendingBefore + 1)
  await sql`UPDATE members SET account_status='Suspended' WHERE member_id=${members[1]}`
  await check(await action(suspended.id,'approve',3,{},true),409);assert.equal((await card(cards[0][5])).exchange_status,'Locked')
  await check(await action(suspended.id,'reject',3,{reason:'會員已停權'},true),200);assert.equal((await card(cards[0][5])).exchange_status,'Available')
+ assert.equal((await dashboard()).pending_exchange_review, pendingBefore)
  await sql`UPDATE members SET account_status='Active' WHERE member_id=${members[1]}`
  const pendingExpiry=(await check(await create(15),201)).request
  await check(await action(pendingExpiry.id,'reply',1,{card_ids:[fmt(cards[1][15])]}),200)
@@ -88,8 +96,8 @@ try{
  await check(await create(16),409)
  await sql`UPDATE draw_batches SET exchange_start_at=NOW()-INTERVAL '1 day' WHERE batch_id=${batch}`
  // Exchanged cards are not exchangeable again, but may still be shipped by their new owner.
- await check(await req('/api/admin/shipping/shipments',{method:'POST',cookie:cookies[3],body:{member_id:members[1],card_instance_ids:[fmt(cards[0][0])],international_shipping_fee:5}}),201)
- const ship=await check(await req('/api/admin/shipping/shipments',{method:'POST',cookie:cookies[3],body:{member_id:members[0],card_instance_ids:[fmt(cards[0][8])],international_shipping_fee:5}}),201)
+ await check(await req('/api/admin/shipping/shipments',{method:'POST',cookie:cookies[3],body:{member_id:members[1],card_instance_ids:[fmt(cards[0][0])],expected_fee_per_card:settings.fee_per_card}}),201)
+ const ship=await check(await req('/api/admin/shipping/shipments',{method:'POST',cookie:cookies[3],body:{member_id:members[0],card_instance_ids:[fmt(cards[0][8])],expected_fee_per_card:settings.fee_per_card}}),201)
  await check(await create(8),409)
  const eligible=await check(await req(`${api}/eligible-cards`,{cookie:cookies[0]}),200);assert.ok(!eligible.cards.some(c=>c.id===fmt(cards[0][8])))
  const concurrent=await Promise.all([create(10),create(10,2)])
@@ -101,7 +109,7 @@ try{
  await check(await action(failedReply.id,'reply',1,{card_ids:[fmt(cards[1][12]),fmt(cards[0][13])]}),409)
  assert.equal((await card(cards[1][12])).exchange_status,'Available');assert.equal((await state(failedReply.id)).reply.length,0)
  await check(await action(failedReply.id,'cancel'),200)
- const race=await Promise.all([create(14),req('/api/admin/shipping/shipments',{method:'POST',cookie:cookies[3],body:{member_id:members[0],card_instance_ids:[fmt(cards[0][14])],international_shipping_fee:5}})])
+ const race=await Promise.all([create(14),req('/api/admin/shipping/shipments',{method:'POST',cookie:cookies[3],body:{member_id:members[0],card_instance_ids:[fmt(cards[0][14])],expected_fee_per_card:settings.fee_per_card}})])
  assert.deepEqual(race.map(r=>r.status).sort(),[201,409])
  if(race[0].status===201)await check(await action(race[0].body.data.request.id,'cancel'),200)
  for(let i=0;i<10;i++){const r=(await check(await create(29),201)).request;await check(await action(r.id,'cancel'),200)}
@@ -145,7 +153,7 @@ try{
  assert.equal(reviewNote.request.initiator_message,note)
  await check(await action(withNote.request.id,'approve',3,{},true),200)
  assert.equal((await state(withNote.request.id)).recipient_message,'改提供另一張')
- console.log('PASS: create/reply/confirm/approve, privacy/roles, original ownership, cancellation/rejection, renegotiation unlocks, suspended members, reply expiry, window closure with existing requests, no admin expiry, exchanged-card shipping, shipment eligibility, concurrent double-lock prevention, idempotency, approval once, atomic reply rollback, shipping race, pagination, post snapshot after deletion, bilateral messages, validation, message idempotency, privacy, renegotiation retention, approval history')
+ console.log('PASS: dashboard review counts, create/reply/confirm/approve, privacy/roles, original ownership, cancellation/rejection, renegotiation unlocks, suspended members, reply expiry, window closure with existing requests, no admin expiry, exchanged-card shipping, shipment eligibility, concurrent double-lock prevention, idempotency, approval once, atomic reply rollback, shipping race, pagination, post snapshot after deletion, bilateral messages, validation, message idempotency, privacy, renegotiation retention, approval history')
 }finally{
  if(members.length){
   await sql`DELETE FROM exchange_requests WHERE initiator_id IN ${sql(members)} OR recipient_id IN ${sql(members)}`

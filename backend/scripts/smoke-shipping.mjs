@@ -207,22 +207,35 @@ try {
   assert.equal(available.body.data.cards.length, 2)
   assert.equal(available.body.data.cards[0].name, 'Shipping Test・Test Outfit')
 
-  const createShipment = (cards, fee) => request('/api/admin/shipping/shipments', {
+  const feePerCard = settings.body.data.fee_per_card
+  const cardIds = available.body.data.cards.map((card) => card.id)
+  const createShipment = (cards, amounts = { expected_fee_per_card: feePerCard }) => request('/api/admin/shipping/shipments', {
     cookie: adminCookie,
     body: {
       member_id: String(member.member_id),
       card_instance_ids: cards,
-      international_shipping_fee: fee,
+      ...amounts,
     },
   })
-  const shipment = await createShipment(available.body.data.cards.map((card) => card.id), 125)
+  assert.equal((await createShipment(cardIds, { international_shipping_fee: 125 })).status, 400)
+  const staleRate = feePerCard === 0 ? 1 : feePerCard - 1
+  const staleQuote = await createShipment(cardIds, { expected_fee_per_card: staleRate })
+  assert.equal(staleQuote.status, 409)
+  assert.equal(staleQuote.body.error.code, 'SHIPPING_FEE_CHANGED')
+  assert.deepEqual(await historyFor(memberLogin.cookie), [])
+  assert.equal((await createShipment([cardIds[0], cardIds[0]])).status, 409)
+
+  const shipment = await createShipment(cardIds, {
+    expected_fee_per_card: feePerCard,
+    international_shipping_fee: 1,
+  })
   assert.equal(shipment.status, 201)
   shipmentIds.push(shipment.body.data.id)
   assert.equal((await dashboard()).pending_shipments, baseline.pending_shipments + 1)
   const [pendingRecord] = await historyFor(memberLogin.cookie)
   assert.equal(pendingRecord.id, shipment.body.data.id)
   assert.equal(pendingRecord.status, 'Pending')
-  assert.equal(pendingRecord.international_shipping_fee, 125)
+  assert.equal(pendingRecord.international_shipping_fee, feePerCard * cardIds.length)
   assert.equal(pendingRecord.items[0].name, 'Shipping Test・Test Outfittop')
   assert.deepEqual(pendingRecord.items.map((item) => item.card_instance_id), available.body.data.cards.map((card) => card.id))
   assert.ok(Number.isInteger(pendingRecord.items[0].series_number))
@@ -233,7 +246,7 @@ try {
     { cookie: adminCookie },
   )
   assert.equal(noAvailableCards.body.data.cards.length, 0)
-  assert.equal((await createShipment(available.body.data.cards.map((card) => card.id), 125)).status, 409)
+  assert.equal((await createShipment(cardIds)).status, 409)
 
   const cancelled = await request(`/api/admin/shipping/shipments/${shipment.body.data.id}/cancel`, {
     cookie: adminCookie,
@@ -244,7 +257,7 @@ try {
   const cancelledRecord = historyAfterCancel.body.data.shipments.find((item) => item.id === shipment.body.data.id)
   assert.equal(cancelledRecord.status, 'Cancelled')
   assert.equal(cancelledRecord.cancellation_reason, 'smoke test cancel')
-  assert.equal(cancelledRecord.fee, 125)
+  assert.equal(cancelledRecord.fee, feePerCard * cardIds.length)
   assert.equal((await dashboard()).pending_shipments, baseline.pending_shipments)
 
   const availableAgain = await request(
@@ -252,7 +265,7 @@ try {
     { cookie: adminCookie },
   )
   assert.equal(availableAgain.body.data.cards.length, 2)
-  const secondShipment = await createShipment([availableAgain.body.data.cards[0].id], 90)
+  const secondShipment = await createShipment([availableAgain.body.data.cards[0].id])
   assert.equal(secondShipment.status, 201)
   shipmentIds.push(secondShipment.body.data.id)
 
@@ -274,6 +287,7 @@ try {
   const [latest, previous] = await historyFor(memberLogin.cookie)
   assert.equal(latest.id, secondShipment.body.data.id)
   assert.equal(latest.status, 'Shipped')
+  assert.equal(latest.international_shipping_fee, feePerCard)
   assert.ok(latest.shipped_at)
   assert.equal(previous.id, shipment.body.data.id)
   assert.equal(previous.status, 'Cancelled')
@@ -282,7 +296,7 @@ try {
   assert.deepEqual(previous.items, pendingRecord.items)
   assert.equal((await dashboard()).pending_shipments, baseline.pending_shipments)
 
-  console.log('PASS: dashboard counts, published draw progress, shipping settings validation, shipment lifecycle, private member history, admin authorization')
+  console.log('PASS: dashboard counts, published draw progress, server-calculated fees, stale quote rejection, shipment lifecycle, private member history, admin authorization')
 } finally {
   await sql.begin(async (tx) => {
     for (const id of shipmentIds) {

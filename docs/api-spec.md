@@ -92,12 +92,13 @@ JSON body：`{ "username": "sakura", "password": "..." }`。
 
 ### `GET /api/admin/shipping/available-cards?member_id=:id`
 
-需管理員登入。只回傳指定會員已發布抽卡結果中的卡片，且目前持有、交換狀態為 `Available`、未加入有效出貨單。
+需管理員登入。只回傳指定會員目前持有、已發布抽卡結果中的卡片。可出貨卡片的交換狀態為 `Available` 或 `Exchanged`，且尚未加入有效出貨單。
 
 ### `GET /api/admin/dashboard`
 
-需管理員登入。回傳 `total_members`、`pending_registrations`、`total_orders`、`pending_payment_review`、`incomplete_orders`、`pending_shipments`，以及最近 10 筆訂單的 `recent_orders`。
+需管理員登入。回傳 `total_members`、`pending_registrations`、`total_orders`、`pending_payment_review`、`pending_exchange_review`、`incomplete_orders`、`pending_shipments`，以及最近 10 筆訂單的 `recent_orders`。
 待審付款計入已有匯款回報的 `Pending` 申請。抽卡進度只計入已發布結果。待出貨單計入 `Pending` 出貨單。
+待審交換只計入雙方已確認且等待管理員審查的 `Pending_Admin` 申請。
 
 ### `GET /api/admin/shipping/settings`、`PATCH /api/admin/shipping/settings`
 
@@ -114,7 +115,9 @@ JSON body：`{ "username": "sakura", "password": "..." }`。
 
 ### `POST /api/admin/shipping/shipments`
 
-需管理員登入。建立出貨單；`member_id`、`card_instance_ids`、`international_shipping_fee` 為必填。後台依每張費率及所選張數試算，管理員可調整後送出非負整數新台幣金額。交易會重新驗證會員、卡片持有權、交換鎖定及有效出貨重複。
+需管理員登入。建立出貨單需提供 `member_id`、`card_instance_ids`、`expected_fee_per_card`。
+後端在交易中驗證會員、卡片持有權、交換鎖定及有效出貨重複，再以資料庫的每張費率乘以卡片張數，儲存國際運費。
+如果目前費率與 `expected_fee_per_card` 不同，回傳 `409 SHIPPING_FEE_CHANGED`，需重新確認試算後送出。
 
 ### `POST /api/admin/shipping/shipments/:id/cancel`
 
