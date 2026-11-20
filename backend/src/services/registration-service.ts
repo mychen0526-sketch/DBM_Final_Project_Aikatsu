@@ -11,7 +11,7 @@ export function parseRegistration(body: unknown): RegisterRequest | null {
   const name = (fields.name as string).trim()
   const nickname = (fields.nickname as string).trim()
   const phone = (fields.phone as string).trim()
-  if (!/^[a-z0-9_]{3,32}$/.test(username) || password.length < 12 || password.length > 128 ||
+  if (!/^[a-z0-9_]{3,32}$/.test(username) || password.length < 8 || password.length > 128 ||
     !name || name.length > 100 || !nickname || nickname.length > 100 ||
     !/^\+?[0-9]{8,15}$/.test(phone)) return null
   if (fields.contact_url !== undefined && fields.contact_url !== null && typeof fields.contact_url !== 'string') return null

@@ -60,7 +60,7 @@ JSON body：`{ "username": "sakura", "password": "..." }`。
 }
 ```
 
-帳號正規化為小寫，限 3–32 個英文、數字或底線；密碼限 12–128 字元。
+帳號正規化為小寫，限 3–32 個英文、數字或底線；密碼限 8–128 字元。
 本名／暱稱 trim 後限 1–100 字元；電話限 8–15 碼數字，可加前置 +。
 `contact_url` 可省略。有填時接受 http／https 網址，沒有協定會補上 `https://`，最多 500 字元，寫入 `members.contact_url`。
 成功回傳 201：`data: { "approval_status": "Pending" }`，不建立 session。
