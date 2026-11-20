@@ -186,10 +186,6 @@ export function HelpPage() {
           <br />
           <b>逾期與出貨限制：</b>
           交換窗口截止後不得再新增該批次新申請，但既有有效申請可繼續處理。已出貨或已被其他申請鎖定的卡不可再提出交換。每次會員回覆與發起人確認限 48 小時，逾期會解除鎖定。等待管理員審核時，不因管理員延遲而逾期取消。
-          <br />
-          <br />
-          <b>關鍵資料表：</b>
-          EXCHANGE_POSTS、EXCHANGE_POST_ITEMS、EXCHANGE_REQUESTS、EXCHANGE_REQUEST_ITEMS、CARD_INSTANCES。
         </div>
       </article>
 
