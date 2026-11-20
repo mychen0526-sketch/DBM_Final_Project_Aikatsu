@@ -4,11 +4,6 @@ import { ApiError } from '../../services/api/client'
 import { correctOrderApplicationPayment } from '../../services/api/order-applications'
 import { Modal } from '../common/Modal'
 
-function localTime(iso: string) {
-  const date = new Date(iso)
-  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
-}
-
 export function PaymentCorrection({ application, onUpdated, onReload }: {
   application: OrderApplication
   onUpdated: (application: OrderApplication) => void
@@ -27,9 +22,9 @@ export function PaymentCorrection({ application, onUpdated, onReload }: {
 
   function show() {
     if (!pending) {
-      setLastFive(application.transfer_last_five)
-      setAmount(String(application.actual_amount))
-      setTransferAt(localTime(application.transfer_at))
+      setLastFive('')
+      setAmount('')
+      setTransferAt('')
       setError('')
     }
     setMessage(''); setOpen(true)
@@ -47,7 +42,7 @@ export function PaymentCorrection({ application, onUpdated, onReload }: {
     try {
       const response = await correctOrderApplicationPayment(application.id, input)
       setPending(null); setOpen(false)
-      setMessage(`補正已送出，目前狀態：${ORDER_APPLICATION_STATUS_LABEL[response.application.status]}`)
+      setMessage(`已送出新的一筆匯款，目前狀態：${ORDER_APPLICATION_STATUS_LABEL[response.application.status]}`)
       onUpdated(response.application)
     } catch (err) {
       if (err instanceof ApiError && err.status >= 400 && err.status < 500 && err.code !== 'SUBMISSION_CONFLICT') setPending(null)
@@ -57,22 +52,27 @@ export function PaymentCorrection({ application, onUpdated, onReload }: {
 
   return <>
     {(application.status === 'Revision_Required' || pending) && <div className="orders-actions">
-      <button type="button" className="btn primary" onClick={show}>{pending ? '繼續確認補正' : '補正匯款資料'}</button>
+      <button type="button" className="btn primary" onClick={show}>{pending ? '繼續送出這筆匯款' : '回報另一筆匯款'}</button>
     </div>}
     {message && <p role="status">{message}</p>}
     <Modal open={open} onClose={() => { if (!busyRef.current) setOpen(false) }}>
       <form onSubmit={submit} className="payment-correction">
-        <div className="modalhead"><h2>補正匯款資料</h2>
+        <div className="modalhead"><h2>回報新的一筆匯款</h2>
           <button type="button" className="close" aria-label="關閉" disabled={busy} onClick={() => setOpen(false)}>×</button></div>
         <p>{application.id} · {application.batch_name}</p>
         <p>{application.draw_count} 抽 · 應付 NT$ {application.amount.toLocaleString('zh-TW')}</p>
-        {application.rejection_reason && <div className="order-reason"><b>補正說明：</b>{application.rejection_reason}</div>}
-        <p className="note">請填寫實際匯款資訊；補正後會重新交由管理員審核。</p>
+        {application.rejection_reason && <div className="order-reason"><b>管理員說明：</b>{application.rejection_reason}</div>}
+        <p className="note">先前的匯款會原樣保留。請填這次另外匯出的後五碼、金額和時間。</p>
+        <ul className="order-payments">
+          {application.payments.map((payment, index) => <li key={payment.payment_id}>
+            第 {index + 1} 筆 · NT$ {payment.transfer_amount.toLocaleString('zh-TW')} · 後五碼 {payment.transfer_last_five} · {new Date(payment.transfer_at).toLocaleString('zh-TW')}
+          </li>)}
+        </ul>
         <fieldset disabled={frozen}>
           <label htmlFor="correction-last-five">匯款帳號後五碼
             <input id="correction-last-five" className="field" inputMode="numeric" pattern="[0-9]{5}" maxLength={5} required value={lastFive} onChange={e => setLastFive(e.target.value)} />
           </label>
-          <label htmlFor="correction-amount">實際匯款金額（NT$）
+          <label htmlFor="correction-amount">這次匯款金額（NT$）
             <input id="correction-amount" className="field" type="number" min={0} max={2147483647} step={1} required value={amount} onChange={e => setAmount(e.target.value)} />
           </label>
           <label htmlFor="correction-transfer-at">匯款時間
@@ -83,7 +83,7 @@ export function PaymentCorrection({ application, onUpdated, onReload }: {
           <button type="button" className="btn soft" disabled={busy} onClick={() => { setOpen(false); onReload() }}>重新整理申請</button></div>}
         <div className="orders-actions">
           <button type="button" className="btn soft" disabled={busy} onClick={() => setOpen(false)}>取消</button>
-          <button type="submit" className="btn primary" disabled={busy}>{busy ? '送出中…' : pending ? '重試相同補正資料' : '送出補正，重新審核'}</button>
+          <button type="submit" className="btn primary" disabled={busy}>{busy ? '送出中…' : pending ? '重試這筆匯款' : '送出這筆匯款，重新審核'}</button>
         </div>
       </form>
     </Modal>

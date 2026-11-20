@@ -1,4 +1,4 @@
-import type { AdminOrderApplication, OrderApplication, OrderApplicationCreateRequest, PaymentCorrectionRequest, PaymentCorrectionResponse } from '@yuto-aikatsu/shared'
+import type { AdminOrderApplication, OrderApplication, OrderApplicationCreateRequest, PaymentCorrectionRequest, PaymentCorrectionResponse, ReportedPayment } from '@yuto-aikatsu/shared'
 import type postgres from 'postgres'
 import { withDb, type DbEnv } from '../db/client.js'
 import { OrderApplicationError } from '../utils/order-application-error.js'
@@ -9,7 +9,21 @@ type ApplicationRow = {
   application_id: string; batch_id: string; batch_name: string; draw_cnt: number
   unit_draw_cnt: number; unit_price_snapshot: number; amount: number
   transfer_amount: number; transfer_last_five: string; transfer_at: Date
+  reported_amount: number; payments: unknown
   status: OrderApplication['status']; applied_at: Date; rejection_reason: string | null
+}
+
+function mapPayments(value: unknown): ReportedPayment[] {
+  if (!Array.isArray(value)) return []
+  return value.map((item) => {
+    const payment = item as ReportedPayment
+    return {
+      payment_id: String(payment.payment_id),
+      transfer_last_five: payment.transfer_last_five,
+      transfer_amount: Number(payment.transfer_amount),
+      transfer_at: new Date(payment.transfer_at).toISOString(),
+    }
+  })
 }
 
 function mapApplication(row: ApplicationRow): OrderApplication {
@@ -19,8 +33,8 @@ function mapApplication(row: ApplicationRow): OrderApplication {
     batch_id: `B${row.batch_id.padStart(3, '0')}`, batch_name: row.batch_name,
     draw_count: row.draw_cnt, unit_draw_count: row.unit_draw_cnt,
     unit_price_snapshot: row.unit_price_snapshot, amount: row.amount,
-    actual_amount: row.transfer_amount, transfer_last_five: row.transfer_last_five,
-    transfer_at: row.transfer_at.toISOString(), status: row.status,
+    actual_amount: row.reported_amount, transfer_last_five: row.transfer_last_five,
+    transfer_at: row.transfer_at.toISOString(), payments: mapPayments(row.payments), status: row.status,
     applied_at: row.applied_at.toISOString(), rejection_reason: row.rejection_reason,
   }
 }
@@ -31,13 +45,24 @@ async function readApplications(sql: Query, memberId: string, applicationId?: st
       a.draw_cnt, b.unit_draw_cnt, a.unit_price_snapshot,
       (a.draw_cnt / b.unit_draw_cnt) * a.unit_price_snapshot AS amount,
       a.status, a.applied_at, a.rejection_reason,
-      p.payment_id::text, p.transfer_amount, p.transfer_last_five, p.transfer_at
+      p.payment_id::text, p.transfer_amount, p.transfer_last_five, p.transfer_at,
+      pay.reported_amount, pay.payments
     FROM order_applications a
     JOIN draw_batches b ON b.batch_id = a.batch_id
     JOIN LATERAL (
       SELECT payment_id, transfer_amount, transfer_last_five, transfer_at FROM payments
       WHERE application_id = a.application_id ORDER BY payment_id DESC LIMIT 1
     ) p ON TRUE
+    JOIN LATERAL (
+      SELECT COALESCE(SUM(transfer_amount), 0)::int AS reported_amount,
+        COALESCE(jsonb_agg(jsonb_build_object(
+          'payment_id', payment_id::text,
+          'transfer_last_five', transfer_last_five,
+          'transfer_amount', transfer_amount,
+          'transfer_at', transfer_at
+        ) ORDER BY payment_id), '[]'::jsonb) AS payments
+      FROM payments WHERE application_id = a.application_id
+    ) pay ON TRUE
     WHERE a.member_id = ${memberId}
       ${applicationId ? sql`AND a.application_id = ${applicationId}` : sql``}
     ORDER BY a.applied_at DESC, a.application_id DESC
@@ -87,11 +112,22 @@ export async function listAdminOrderApplications(env: DbEnv): Promise<AdminOrder
         a.status, a.applied_at, a.rejection_reason, a.member_id::text,
         m.nickname, m.approval_status, m.account_status,
         a.reviewed_by_admin_id::text, a.last_admin_response_at,
-        p.payment_id::text, p.transfer_amount, p.transfer_last_five, p.transfer_at
+        p.payment_id::text, p.transfer_amount, p.transfer_last_five, p.transfer_at,
+        pay.reported_amount, pay.payments
       FROM order_applications a
       JOIN draw_batches b ON b.batch_id = a.batch_id
       JOIN members m ON m.member_id = a.member_id
       JOIN LATERAL (SELECT * FROM payments WHERE application_id = a.application_id ORDER BY payment_id DESC LIMIT 1) p ON TRUE
+      JOIN LATERAL (
+        SELECT COALESCE(SUM(transfer_amount), 0)::int AS reported_amount,
+          COALESCE(jsonb_agg(jsonb_build_object(
+            'payment_id', payment_id::text,
+            'transfer_last_five', transfer_last_five,
+            'transfer_amount', transfer_amount,
+            'transfer_at', transfer_at
+          ) ORDER BY payment_id), '[]'::jsonb) AS payments
+        FROM payments WHERE application_id = a.application_id
+      ) pay ON TRUE
       ORDER BY a.applied_at DESC, a.application_id DESC
     `
     return rows.map(row => ({

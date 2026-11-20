@@ -169,12 +169,16 @@ export function MyOrdersPage() {
                         {app.id} · {app.batch_name}
                       </strong>
                       <small>
-                        {app.draw_count} 抽 · 應付 {money(app.amount)} · 匯款申報{' '}
+                        {app.draw_count} 抽 · 應付 {money(app.amount)} · 已匯合計{' '}
                         {money(app.actual_amount)}
-                        <br />
-                        後五碼 {app.transfer_last_five} · 送出{' '}
-                        {formatDate(app.applied_at)}
                       </small>
+                      <ul className="order-payments">
+                        {app.payments.map((payment, index) => (
+                          <li key={payment.payment_id}>
+                            第 {index + 1} 筆 {money(payment.transfer_amount)} · 後五碼 {payment.transfer_last_five} · {formatDate(payment.transfer_at)}
+                          </li>
+                        ))}
+                      </ul>
                     </div>
                     <StatusBadge
                       status={app.status}

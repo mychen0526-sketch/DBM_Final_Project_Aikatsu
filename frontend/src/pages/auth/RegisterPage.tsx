@@ -3,7 +3,6 @@ import { Link, Navigate } from 'react-router-dom'
 import type { RegisterRequest } from '@yuto-aikatsu/shared'
 import { useAuth } from '../../app/AuthContext'
 import { registerMember } from '../../services/api/registration'
-import { Mark } from '../../components/common/Mark'
 import './login.css'
 
 export function RegisterPage() {
@@ -34,7 +33,7 @@ export function RegisterPage() {
   if (member) return <Navigate to={member.role === 'Admin' ? '/admin' : '/'} replace />
   return <main className="login-shell">
     <section className="login-card" aria-labelledby="register-title">
-      <div className="login-mark" aria-hidden="true"><Mark name="a" /></div>
+      <div className="logo login-logo" aria-hidden="true">✦</div>
       <p className="login-eyebrow">YUTO AIKATSU</p>
       <h1 id="register-title">建立會員帳號</h1>
       {success ? <>

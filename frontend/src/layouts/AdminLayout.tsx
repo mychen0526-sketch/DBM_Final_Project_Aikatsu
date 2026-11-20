@@ -1,4 +1,5 @@
-import { Link, NavLink, Outlet } from 'react-router-dom'
+import { useEffect } from 'react'
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { AccountBar } from '../components/common/AccountBar'
 import { useAuth } from '../app/AuthContext'
 import icon1 from '../assets/nav-icons/1.png'
@@ -25,6 +26,12 @@ const ADMIN_NAV = [
 
 export function AdminLayout() {
   const { member, loading, error, retry } = useAuth()
+  const location = useLocation()
+
+  useEffect(() => {
+    if (location.hash) return
+    window.scrollTo(0, 0)
+  }, [location.pathname])
 
   return (
     <div className="app-shell">

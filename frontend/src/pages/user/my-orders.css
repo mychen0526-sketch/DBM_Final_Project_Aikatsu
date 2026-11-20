@@ -176,6 +176,7 @@
 .payment-correction label { display: grid; gap: 7px; font-size: 13px; }
 .payment-correction .field { width: 100%; min-width: 0; }
 .payment-correction .info p { margin-top: 0; }
+.order-payments { margin: 10px 0 0; padding: 0; list-style: none; color: var(--muted); font-size: 13px; line-height: 1.7; }
 
 @media (max-width: 760px) {
   .orders-stats {
