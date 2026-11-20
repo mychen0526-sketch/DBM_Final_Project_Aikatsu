@@ -185,7 +185,7 @@ export function CatalogEditorPage() {
                     ) : <span className="catalog-editor-thumb" aria-hidden>🃏</span>}
                     <span>
                       <strong>{card.character_name}・{card.outfit_name}</strong>
-                      <small>{card.card_code ?? card.catalog_id} · {card.part} · {card.brand}</small>
+                      <small>{card.card_code ?? '官方卡號尚未設定'} · {card.part} · {card.brand}</small>
                     </span>
                   </button>
                 </li>
@@ -205,7 +205,7 @@ export function CatalogEditorPage() {
                 ) : <div className="catalog-editor-preview" />}
                 <div>
                   <p className="micro-note">
-                    {selected.catalog_id} · {selected.card_code ?? '無官方卡號'}
+                    官方卡號 {selected.card_code ?? '尚未設定'}
                   </p>
                   <div className="catalog-editor-fields">
                     <label>

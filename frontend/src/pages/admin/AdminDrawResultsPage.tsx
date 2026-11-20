@@ -7,6 +7,7 @@ import { createDrawResult, deleteDrawResult, fetchDrawResults, publishDrawResult
 import { ApiError } from '../../services/api/client'
 import { Modal } from '../../components/common/Modal'
 import { CatalogCardSelect } from '../../components/admin/CatalogCardSelect'
+import { OrderSelect } from '../../components/admin/OrderSelect'
 import './admin.css'
 import './draw-results.css'
 
@@ -14,7 +15,7 @@ function localTime() {
   const now = new Date()
   return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
 }
-const cardName = (card: CatalogCard) => `${card.card_code ?? card.catalog_id} · ${card.character_name}・${card.outfit_name}${card.part}`
+const cardName = (card: CatalogCard) => `${card.card_code ?? '未設定官方卡號'} · ${card.character_name}・${card.outfit_name}${card.part}`
 
 export function AdminDrawResultsPage() {
   const [params] = useSearchParams()
@@ -23,6 +24,8 @@ export function AdminDrawResultsPage() {
   const [catalog, setCatalog] = useState<CatalogCard[]>([])
   const [results, setResults] = useState<AdminDrawResult[]>([])
   const [orderId, setOrderId] = useState(preset)
+  const [orderQueryValid, setOrderQueryValid] = useState(true)
+  const drawnAtRef = useRef<HTMLInputElement>(null)
   const [drawnAt, setDrawnAt] = useState(localTime)
   const [quantities, setQuantities] = useState<Record<string, number>>({})
   const [catalogId, setCatalogId] = useState<string | null>(null)
@@ -37,18 +40,23 @@ export function AdminDrawResultsPage() {
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
   const busyRef = useRef(false)
+  const loadVersion = useRef(0)
   const [dialog, setDialog] = useState<{ result: AdminDrawResult; action: 'publish' | 'delete' } | null>(null)
   const load = useCallback(async () => {
+    const version = ++loadVersion.current
     setLoading(true); setLoadError('')
     try {
       const [orderData, catalogData, resultData] = await Promise.all([fetchAdminOrders(), fetchCatalog(), fetchDrawResults()])
+      // 重複載入時，只接受最新請求，避免舊回應重設正在輸入的訂單。
+      if (version !== loadVersion.current) return
       setOrders(orderData.orders); setCatalog(catalogData.cards); setResults(resultData.results)
+      setOrderQueryValid(true)
       setOrderId(current => orderData.orders.some(order => order.id === current) ? current :
         orderData.orders.find(order => order.draw_count > order.recorded_count)?.id ?? orderData.orders[0]?.id ?? '')
-    } catch (err) { setLoadError(err instanceof Error ? err.message : '無法讀取抽卡資料') }
-    finally { setLoading(false) }
+    } catch (err) { if (version === loadVersion.current) setLoadError(err instanceof Error ? err.message : '無法讀取抽卡資料') }
+    finally { if (version === loadVersion.current) setLoading(false) }
   }, [])
-  useEffect(() => { void load() }, [load])
+  useEffect(() => { void load(); return () => { loadVersion.current++ } }, [load])
   const selected = orders.find(order => order.id === orderId)
   const batchCatalog = useMemo(() => catalog.filter(card => card.series_number === selected?.series_number), [catalog, selected?.series_number])
   const chosenCatalogId = catalogId ?? batchCatalog[0]?.catalog_id ?? ''
@@ -58,7 +66,14 @@ export function AdminDrawResultsPage() {
   const shownResults = results.filter(result => result.order_id === orderId)
   const frozen = busy || !!pending
 
+  function selectOrder(id: string) {
+    setOrderQueryValid(true)
+    if (id === orderId) return
+    setOrderId(id); setQuantities({}); setCatalogId(null); setCsv(''); setError(''); setMessage(''); setKey(crypto.randomUUID())
+  }
+
   function addCard() {
+    if (!orderQueryValid || !selected) { setError('請先從選單確認正式訂單'); return }
     const id = chosenCatalogId
     const count = Number(quantity)
     if (!id || !Number.isInteger(count) || count < 1) { setError('請選擇卡面並填寫正整數數量'); return }
@@ -67,9 +82,8 @@ export function AdminDrawResultsPage() {
   }
   function applyCsv() {
     try {
-      const parsed = parseDrawResultCsv(csv, orderId)
-      const allowed = new Set(batchCatalog.map(card => card.catalog_id))
-      if (parsed.some(item => !allowed.has(item.catalog_id))) throw new Error('CSV 含不存在或不屬於此訂單系列的卡面')
+      if (!orderQueryValid || !selected) throw new Error('請先從選單確認正式訂單')
+      const parsed = parseDrawResultCsv(csv, orderId, batchCatalog)
       if (parsed.reduce((sum, item) => sum + item.quantity, 0) > remaining) throw new Error('CSV 張數超過剩餘可登錄抽數')
       setQuantities(Object.fromEntries(parsed.map(item => [item.catalog_id, item.quantity]))); setError('')
       setMessage('CSV 已套用到選取清單，確認後再儲存草稿。')
@@ -78,6 +92,7 @@ export function AdminDrawResultsPage() {
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (busyRef.current || !selected) return
+    if (!orderQueryValid) { setError('請先從選單確認正式訂單'); return }
     const date = new Date(drawnAt)
     if (!pending && (!Number.isFinite(date.getTime()) || !total || total > remaining)) { setError('請確認抽卡時間與選取張數'); return }
     const input = pending ?? { submission_key: key, order_id: selected.id, drawn_at: date.toISOString(), items }
@@ -116,16 +131,16 @@ export function AdminDrawResultsPage() {
         <h3>登錄抽卡草稿</h3>
         {!orders.length ? <p>目前沒有正式訂單，請先核准一筆代抽申請。</p> : <>
           <fieldset className="draw-fields" disabled={frozen}>
-            <label htmlFor="draw-order">正式訂單
-              <select id="draw-order" className="adm-input" value={orderId} onChange={e => { setOrderId(e.target.value); setQuantities({}); setCatalogId(null); setCsv(''); setError(''); setMessage('') }}>
-                {orders.map(order => <option key={order.id} value={order.id}>{order.id} · {order.member_nickname} · {order.batch_name}</option>)}
-              </select>
-            </label>
-            {selected && <p className="draw-remaining">總抽數 {selected.draw_count} · 已發布 {selected.drawn_count} · 草稿 {selected.recorded_count - selected.drawn_count} · 剩餘可登錄 <b>{remaining}</b></p>}
-            <label htmlFor="drawn-at">實際抽卡時間<input id="drawn-at" className="adm-input" type="datetime-local" required value={drawnAt} onChange={e => setDrawnAt(e.target.value)} /></label>
+            <div className="draw-card-field"><label htmlFor="draw-order">正式訂單</label>
+              <OrderSelect id="draw-order" orders={orders} value={orderId} disabled={frozen}
+                onChange={selectOrder} onValidityChange={setOrderQueryValid} onConfirm={() => drawnAtRef.current?.focus()} />
+            </div>
+            <fieldset className="draw-order-details" disabled={!orderQueryValid}>
+            {orderQueryValid && selected && <p className="draw-remaining">總抽數 {selected.draw_count} · 已發布 {selected.drawn_count} · 草稿 {selected.recorded_count - selected.drawn_count} · 剩餘可登錄 <b>{remaining}</b></p>}
+            <label htmlFor="drawn-at">實際抽卡時間<input ref={drawnAtRef} id="drawn-at" className="adm-input" type="datetime-local" required value={drawnAt} onChange={e => setDrawnAt(e.target.value)} /></label>
             <div className="draw-selection">
               <div className="draw-card-field"><label htmlFor="draw-catalog">卡面</label>
-                <CatalogCardSelect key={orderId} id="draw-catalog" cards={batchCatalog} value={chosenCatalogId} disabled={frozen}
+                <CatalogCardSelect key={orderId} id="draw-catalog" cards={batchCatalog} value={chosenCatalogId} disabled={frozen || !orderQueryValid}
                   onChange={setCatalogId} onConfirm={() => quantityRef.current?.focus()} />
               </div>
               <label htmlFor="draw-quantity">張數<input ref={quantityRef} id="draw-quantity" className="adm-input" type="number" min={1} max={DRAW_RESULT_MAX_CARDS} step={1} value={quantity} onChange={e => setQuantity(e.target.value)} /></label>
@@ -133,11 +148,11 @@ export function AdminDrawResultsPage() {
             </div>
             {!batchCatalog.length && <p>此訂單系列尚無卡面，請先準備對應圖鑑。</p>}
             <div className="admin-table-scroll"><table className="admin-table"><thead><tr><th>已選卡面</th><th>數量</th><th>操作</th></tr></thead>
-              <tbody>{items.length ? items.map(item => <tr key={item.catalog_id}><td>{catalog.find(card => card.catalog_id === item.catalog_id) ? cardName(catalog.find(card => card.catalog_id === item.catalog_id)!) : item.catalog_id}</td><td>{item.quantity}</td>
+              <tbody>{items.length ? items.map(item => <tr key={item.catalog_id}><td>{catalog.find(card => card.catalog_id === item.catalog_id) ? cardName(catalog.find(card => card.catalog_id === item.catalog_id)!) : '找不到卡面，請重新選取'}</td><td>{item.quantity}</td>
                 <td><button type="button" onClick={() => setQuantities(current => { const next = { ...current }; delete next[item.catalog_id]; return next })}>移除</button></td></tr>) : <tr><td colSpan={3}>尚未選取卡面</td></tr>}</tbody></table></div>
             <details><summary>以 CSV 載入選取清單</summary>
-              <p>一次處理目前選取的訂單，格式為三欄；相同卡面會合併數量。套用後取代目前清單，不會立即儲存。</p>
-              <pre className="draw-csv-example">{`order_id,catalog_id,quantity\n${orderId},${batchCatalog[0]?.catalog_id ?? 'C005'},1`}</pre>
+              <p>一次處理目前選取的訂單，卡面使用完整官方卡號；相同卡號會合併數量。套用後取代目前清單，不會立即儲存。</p>
+              <pre className="draw-csv-example">{`order_id,card_code,quantity\n${orderId},${batchCatalog.find(card => card.card_code)?.card_code ?? 'E1-01_PR'},1`}</pre>
               <label htmlFor="draw-csv">CSV 內容<textarea id="draw-csv" className="adm-input" rows={5} maxLength={65536} value={csv} onChange={e => setCsv(e.target.value)} /></label>
               <label htmlFor="draw-csv-file">或讀取 CSV 檔<input id="draw-csv-file" type="file" accept=".csv,text/csv" onChange={async e => {
                 const file = e.target.files?.[0]; if (!file) return
@@ -146,17 +161,18 @@ export function AdminDrawResultsPage() {
               }} /></label>
               <button type="button" className="adm-button secondary" onClick={applyCsv} disabled={!csv || !selected}>套用 CSV</button>
             </details>
+            </fieldset>
           </fieldset>
           <div className="adm-actions"><strong>本次共 {total} 張（單次最多 1,000 張）</strong>
-            <button type="submit" className="adm-button" disabled={busy || (!pending && (!total || total > remaining || total > DRAW_RESULT_MAX_CARDS))}>{busy ? '處理中…' : pending ? '重試相同草稿' : '儲存未發布草稿'}</button>
+            <button type="submit" className="adm-button" disabled={busy || !orderQueryValid || (!pending && (!total || total > remaining || total > DRAW_RESULT_MAX_CARDS))}>{busy ? '處理中…' : pending ? '重試相同草稿' : '儲存未發布草稿'}</button>
           </div>
         </>}
       </form>
       <div className="admin-panel"><h3>目前訂單的抽卡結果</h3>
-        {!shownResults.length ? <p>目前沒有抽卡結果</p> : shownResults.map(result => <article className="draw-result-entry" key={result.id} data-result-id={result.id}>
+        {!orderQueryValid ? <p>請從選單確認正式訂單後查看結果。</p> : !shownResults.length ? <p>目前沒有抽卡結果</p> : shownResults.map(result => <article className="draw-result-entry" key={result.id} data-result-id={result.id}>
           <div><b>{result.id} · {result.card_count} 張</b> <span className={`adm-badge ${result.status === 'Published' ? 'ok' : 'wait'}`}>{result.status === 'Published' ? '已發布' : '未發布草稿'}</span></div>
           <p>抽卡時間 {new Date(result.drawn_at).toLocaleString('zh-TW')}{result.published_at && ` · 發布 ${new Date(result.published_at).toLocaleString('zh-TW')}`}</p>
-          <p>{result.items.map(item => `${item.catalog_name} × ${item.quantity}`).join('；')}</p>
+          <p>{result.items.map(item => `${item.card_code ? `${item.card_code} · ` : ''}${item.catalog_name} × ${item.quantity}`).join('；')}</p>
           {result.status === 'Draft' && <div className="adm-actions">
             <button type="button" className="adm-button" disabled={frozen} onClick={() => { setError(''); setDialog({ result, action: 'publish' }) }}>發布結果</button>
             <button type="button" className="adm-button secondary" disabled={frozen} onClick={() => { setError(''); setDialog({ result, action: 'delete' }) }}>刪除草稿</button>

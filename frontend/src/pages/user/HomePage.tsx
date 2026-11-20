@@ -58,7 +58,7 @@ export function HomePage() {
       } })
     }).catch((err: unknown) => {
       if (!controller.signal.aborted) setPersonal({ memberId, status: 'error',
-        message: err instanceof ApiError ? err.message : '無法載入你的訂單與收藏，請稍後重試。' })
+        message: err instanceof ApiError ? err.message : '無法載入你的訂單與卡片，請稍後重試。' })
     })
     return () => controller.abort()
   }, [member?.id, personalAttempt])
@@ -86,7 +86,7 @@ export function HomePage() {
       <div className="home-hero">
         <div>
           <p>{member?.nickname}，歡迎回來 ✦</p>
-          <h2>收藏每一次心動</h2>
+          <h2>記錄每一次心動</h2>
           <p>追蹤代抽進度，看看這次又遇見了哪些喜歡的卡片。</p>
         </div>
         <div className="home-hero-art" aria-hidden="true">🃏💖</div>
@@ -94,11 +94,11 @@ export function HomePage() {
 
       <section aria-labelledby="home-personal-title" className="home-personal">
         <div className="sectiontop">
-          <div><h2 id="home-personal-title">我的代抽與收藏</h2><p>查看你的申請、抽卡進度與目前持有的卡片。</p></div>
+          <div><h2 id="home-personal-title">我的訂單與卡片</h2><p>查看你的申請、抽卡進度與目前持有的卡片。</p></div>
           <button type="button" className="btn soft" disabled={personalLoading}
             onClick={() => setPersonalAttempt(value => value + 1)}>重新整理摘要</button>
         </div>
-        {personalLoading ? <div className="empty" role="status">載入你的訂單與收藏中…</div>
+        {personalLoading ? <div className="empty" role="status">載入你的訂單與卡片中…</div>
           : current?.status === 'error' ? (
             <div className="info home-error" role="alert">
               <p>{current.message}</p>
@@ -147,7 +147,7 @@ export function HomePage() {
 
       <section aria-labelledby="home-batches-title" className="home-batches">
         <div className="sectiontop">
-          <div><h2 id="home-batches-title">目前開放的代抽批次</h2><p>選擇喜歡的系列，開始新的收藏。</p></div>
+          <div><h2 id="home-batches-title">目前開放的代抽批次</h2><p>選擇喜歡的系列，開始新的代抽。</p></div>
           <Link className="btn primary" to="/order">去下單 →</Link>
         </div>
         {batchesLoading ? <div className="empty" role="status">載入代抽批次中…</div>

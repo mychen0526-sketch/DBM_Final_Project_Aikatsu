@@ -3,7 +3,6 @@ import type { CardAttribute } from '@yuto-aikatsu/shared'
 import { ATTRIBUTE_META } from '../../styles/siteTheme'
 
 interface CatalogCardProps {
-  catalogId: string
   cardCode?: string | null
   name: string
   rarity: string
@@ -19,7 +18,6 @@ interface CatalogCardProps {
 
 /** 卡面圖鑑用：每種款式一張，不是實體卡 */
 export function CatalogCard({
-  catalogId,
   cardCode,
   name,
   rarity,
@@ -57,9 +55,9 @@ export function CatalogCard({
         <em>{rarity}</em>
       </div>
       <strong>{name}</strong>
-      {cardCode ? <div className="catalog-card-code">官方卡號 {cardCode}</div> : null}
+      <div className="catalog-card-code">{cardCode ? `官方卡號 ${cardCode}` : '官方卡號尚未設定'}</div>
       <small>
-        卡面 {catalogId} · {seriesText}
+        {seriesText}
         {attributeLabel ? ` · ${attributeLabel}` : ''}
         {brand ? ` · ${brand}` : ''}
         {characterName ? ` · ${characterName}` : ''}

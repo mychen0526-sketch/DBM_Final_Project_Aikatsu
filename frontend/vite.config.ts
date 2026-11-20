@@ -11,6 +11,7 @@ export default defineConfig({
     },
   },
   server: {
+    host: '127.0.0.1',
     port: 5173,
     proxy: {
       // 本機開發：前端 /api → Workers wrangler dev（預設 8787）
