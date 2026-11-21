@@ -50,6 +50,28 @@ try {
  const created=await request(api,{method:'POST',cookie:cookies[0],body:{...input,member_id:members[1]}})
  assert.equal(created.status,201,JSON.stringify(created.body))
  const post=created.body.data.post
+ // Pending and shipped cards must not contribute to offer quantities; cancelled shipments release them.
+ const shipmentCards=await sql`SELECT instance_id FROM card_instances WHERE result_id=${result.result_id}
+   AND catalog_id IN (${cards[0].catalog_id},${cards[2].catalog_id}) ORDER BY catalog_id,instance_id`
+ const reserved=[shipmentCards[0],...shipmentCards.slice(5)]
+ const [shipment]=await sql`INSERT INTO shipments(member_id,status,international_shipping_fee,created_by_admin_id)
+   VALUES (${members[0]},'Pending',0,${members[2]}) RETURNING shipment_id`
+ for(const card of reserved)await sql`INSERT INTO shipment_items(shipment_id,card_instance_id) VALUES (${shipment.shipment_id},${card.instance_id})`
+ for(const status of ['Pending','Shipped']) {
+   await sql`UPDATE shipments SET status=${status} WHERE shipment_id=${shipment.shipment_id}`
+   const mine=(await request('/api/me/cards',{cookie:cookies[0]})).body.data.cards
+   assert.equal(mine.filter(c=>c.in_active_shipment).length,4)
+   for(const offer of [[{catalog_id:ids[0],quantity:5}],[{catalog_id:ids[2],quantity:1}]]) {
+     assert.equal((await request(api,{method:'POST',cookie:cookies[0],body:{...input,offer}})).status,409)
+     assert.equal((await request(`${api}/${post.id}`,{method:'PATCH',cookie:cookies[0],body:{...input,offer}})).status,409)
+   }
+   assert.equal((await request(`${api}/${post.id}`,{cookie:cookies[0]})).body.data.post.offer[0].quantity,2)
+ }
+ await sql`UPDATE shipments SET status='Cancelled',cancelled_at=NOW() WHERE shipment_id=${shipment.shipment_id}`
+ assert.ok((await request('/api/me/cards',{cookie:cookies[0]})).body.data.cards.every(c=>!c.in_active_shipment))
+ const released=await request(api,{method:'POST',cookie:cookies[0],body:{...input,offer:[{catalog_id:ids[0],quantity:5},{catalog_id:ids[2],quantity:3}]}})
+ assert.equal(released.status,201)
+ assert.equal((await request(`${api}/${released.body.data.post.id}`,{method:'DELETE',cookie:cookies[0]})).status,200)
  assert.equal(post.member_id,members[0]);assert.equal(post.offer[0].quantity,2)
  assert.equal(post.contact_mode,'request');assert.equal(post.contact_url,null)
  assert.equal(post.offer[0].card.catalog_id,ids[0])
@@ -149,6 +171,8 @@ try {
  assert.deepEqual([...unchanged],[...snapshot])
  console.log('PASS: CRUD, author/session enforcement, owned/available/original card quantities, rejection of unowned/locked/transferred offers, stats, rollback, search, pagination, no card locks or ownership changes')
 } finally {
+ await sql`DELETE FROM shipment_items WHERE shipment_id IN (SELECT shipment_id FROM shipments WHERE member_id IN ${sql(members)})`
+ await sql`DELETE FROM shipments WHERE member_id IN ${sql(members)}`
  await sql`DELETE FROM exchange_requests WHERE initiator_id IN ${sql(members)} OR recipient_id IN ${sql(members)}`
  for(const id of fixtureOrders) {
    await sql`DELETE FROM draw_results WHERE order_id=${id}`

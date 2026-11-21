@@ -96,6 +96,10 @@ async function writeItems(sql: Sql, postId: string, memberId: string, input: Exc
     JOIN draw_results r ON r.result_id = i.result_id
     WHERE i.current_owner_id = ${memberId} AND i.original_owner_id = ${memberId}
       AND i.exchange_status = 'Available' AND r.status = 'Published'
+      AND NOT EXISTS (
+        SELECT 1 FROM shipment_items si JOIN shipments sh ON sh.shipment_id = si.shipment_id
+        WHERE si.card_instance_id = i.instance_id AND sh.status <> 'Cancelled'
+      )
       AND i.catalog_id IN ${sql(offerIds)} FOR SHARE OF i
   `
   const counts = new Map<string, number>()

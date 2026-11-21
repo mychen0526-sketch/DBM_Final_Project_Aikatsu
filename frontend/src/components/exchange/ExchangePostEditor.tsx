@@ -53,7 +53,7 @@ export function ExchangePostEditor({ post, cards, ownedCards, defaultContactUrl,
     const source = isOffer ? cards.filter((card) => counts.has(card.catalog_id)) : cards
     return <fieldset className="exchange-item-fieldset" disabled={busy}>
       <legend>{label}</legend>
-      <p className="note exchange-item-hint">{isOffer ? '可不選。要標的話，從自己原始抽得且未鎖定的卡片選。' : '可不選。要標的話，從圖鑑選你想找的款式。'}</p>
+      <p className="note exchange-item-hint">{isOffer ? '可不選。要標的話，從自己原始抽得、未鎖定且未列入有效出貨單的卡片選。' : '可不選。要標的話，從圖鑑選你想找的款式。'}</p>
       {items.map((item, index) => <div className="exchange-item-row" key={index}>
         <div className="exchange-item-card-field"><span className="exchange-item-label">卡面</span>
           <ExchangeCardSelect label={`${label}卡面 ${index + 1}`} disabled={busy} value={item.catalog_id}

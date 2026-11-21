@@ -37,5 +37,7 @@ export interface CardInstance {
   series_description: string | null
   batch_id: string; batch_name: string; exchange_status: CardExchangeStatus
   original_owner_id: string; current_owner_id: string; acquired_at: string
+  /** 已列入待出貨或已出貨的有效出貨單，不可再提供交換。 */
+  in_active_shipment?: boolean
 }
 export interface MyCardsResponse { cards: CardInstance[] }
