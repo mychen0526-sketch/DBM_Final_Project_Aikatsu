@@ -12,8 +12,16 @@ export interface OrderApplicationCreateRequest {
   transfer_at: string
 }
 
+export interface ReportedPayment {
+  payment_id: string
+  transfer_last_five: string
+  transfer_amount: number
+  transfer_at: string
+}
+
 export interface OrderApplication {
   id: string
+  /** 目前最後一筆匯款，用來避免審核或再回報時蓋到較新的資料。 */
   payment_id: string
   batch_id: string
   batch_name: string
@@ -21,9 +29,12 @@ export interface OrderApplication {
   unit_draw_count: number
   unit_price_snapshot: number
   amount: number
+  /** 這筆申請所有匯款金額的合計，不是最後一筆。 */
   actual_amount: number
   transfer_last_five: string
   transfer_at: string
+  /** 由舊到新。補正是再匯一筆，不會改掉前面的匯款。 */
+  payments: ReportedPayment[]
   status: OrderApplicationStatus
   applied_at: string
   rejection_reason: string | null
@@ -51,7 +62,7 @@ export interface OrderApplicationReviewResponse {
 
 export interface PaymentCorrectionRequest {
   submission_key: string
-  /** 會員目前看到的最後一筆付款編號，避免覆蓋較新的回報。 */
+  /** 會員目前看到的最後一筆付款編號，避免和較新的回報打架。新的回報是另一筆匯款。 */
   payment_id: string
   transfer_last_five: string
   transfer_amount: number

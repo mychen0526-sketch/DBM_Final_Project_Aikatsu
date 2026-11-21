@@ -9,9 +9,9 @@ import {fetchExchangeRequests,fetchExchangeRequest,actOnExchangeRequest} from '.
 import {Mark} from '../common/Mark'
 
 const active=['Pending_Recipient','Pending_Initiator','Pending_Admin','Renegotiating']
-function Cards({title,cards}:{title:string;cards:ExchangeRequestCard[]}){
+function Cards({title,cards,showIds}:{title:string;cards:ExchangeRequestCard[];showIds:boolean}){
  return <div className="exchange-request-side"><h4>{title} · {cards.length} 張</h4>{cards.length?cards.map(card=><div className="exchange-request-card" key={card.id}>
-  {card.image_url&&<img src={card.image_url} alt="" loading="lazy"/>}<span><b>{card.name}</b><small>{card.id} · {card.batch_id}</small></span>
+  {card.image_url&&<img src={card.image_url} alt="" loading="lazy"/>}<span><b>{card.name}</b>{showIds&&<small>{card.id} · {card.batch_id}</small>}</span>
  </div>):<p className="note">尚未選擇卡片</p>}</div>
 }
 function Messages({request}:{request:ExchangeRequest}){
@@ -90,11 +90,11 @@ export function ExchangeRequestPanel({admin=false,refresh=0,highlightId,initialS
   {message&&<p role="status" className="info">{message}</p>}{error&&<div role="alert" className="exchange-error">{error} <button className="btn soft" type="button" onClick={()=>setVersion(n=>n+1)}>重新載入</button></div>}
   {loading?<div className="empty" role="status">交換申請載入中…</div>:!error&&requests.length===0?<div className="empty">目前還沒有符合條件的交換申請 ♡</div>:null}
   <div className="requests">{requests.map(request=><article className={`request exchange-request-entry${highlightId===request.id?' exchange-request-new':''}`} key={request.id} id={`exchange-request-${request.id}`} tabIndex={-1}>
-   <div className="exchange-request-heading"><div><small>交換申請 #{request.id}</small><strong>{request.initiator.nickname} ↔ {request.recipient.nickname}</strong></div>
+   <div className="exchange-request-heading"><div>{admin&&<small>交換申請 #{request.id}</small>}<strong>{request.initiator.nickname} ↔ {request.recipient.nickname}</strong></div>
     <span className={`rstatus ${request.status==='Approved'?'done':'wait'}`}>{EXCHANGE_REQUEST_STATUS_LABEL[request.status]}</span></div>
    {request.source_post_title&&<p className="note">來自貼文：{request.source_post_title}</p>}
    <Messages request={request}/>
-   <div className="exchange-request-sides"><Cards title={request.initiator.nickname+' 提供'} cards={request.offer}/><Cards title={request.recipient.nickname+' 提供'} cards={request.reply}/></div>
+   <div className="exchange-request-sides"><Cards title={request.initiator.nickname+' 提供'} cards={request.offer} showIds={admin}/><Cards title={request.recipient.nickname+' 提供'} cards={request.reply} showIds={admin}/></div>
    {active.includes(request.status)&&request.status!=='Pending_Admin'&&<p className="note">回覆期限：{new Date(request.reply_deadline_at).toLocaleString('zh-TW')}</p>}
    {request.status==='Pending_Admin'&&<p className="note">雙方已確認，等待管理員審核。</p>}
    {request.rejection_reason&&<p className="note">原因：{request.rejection_reason}</p>}
@@ -104,11 +104,11 @@ export function ExchangeRequestPanel({admin=false,refresh=0,highlightId,initialS
   {!loading&&!error&&<nav className="exchange-pagination" aria-label="交換申請分頁"><button type="button" className="btn outline" disabled={offset===0} onClick={()=>setOffset(n=>Math.max(0,n-20))}>上一頁</button><span>第 {offset/20+1} 頁</span><button type="button" className="btn outline" disabled={!hasMore} onClick={()=>setOffset(n=>n+20)}>下一頁</button></nav>}
   {reply&&<ExchangeRequestComposer recipient={reply.initiator} request={reply} onClose={()=>setReply(null)} onSaved={()=>{setReply(null);setVersion(n=>n+1);setMessage('已回覆並鎖定選中的卡片，等待發起人確認')}}/>}
   {reasonAction&&<ExchangeActionReasonDialog key={`${reasonAction.request.id}-${reasonAction.action}`} request={reasonAction.request} action={reasonAction.action}
-   busy={busy} onClose={()=>setReasonAction(null)} onConfirm={reason=>performAction(reasonAction.request,reasonAction.action,reason)}/>}
-  <Modal open={!!detail} onClose={()=>setDetail(null)}>{detail&&<><div className="modalhead"><h2>交換申請 #{detail.id}</h2><button type="button" className="close" aria-label="關閉申請詳情" onClick={()=>setDetail(null)}>×</button></div>
+   busy={busy} showId={admin} onClose={()=>setReasonAction(null)} onConfirm={reason=>performAction(reasonAction.request,reasonAction.action,reason)}/>}
+  <Modal open={!!detail} onClose={()=>setDetail(null)}>{detail&&<><div className="modalhead"><h2>{admin?`交換申請 #${detail.id}`:'交換申請'}</h2><button type="button" className="close" aria-label="關閉申請詳情" onClick={()=>setDetail(null)}>×</button></div>
    <p>{EXCHANGE_REQUEST_STATUS_LABEL[detail.status]} · 建立於 {new Date(detail.created_at).toLocaleString('zh-TW')}</p>
    <Messages request={detail}/>
-   <div className="exchange-request-sides"><Cards title={detail.initiator.nickname+' 提供'} cards={detail.offer}/><Cards title={detail.recipient.nickname+' 提供'} cards={detail.reply}/></div>
+   <div className="exchange-request-sides"><Cards title={detail.initiator.nickname+' 提供'} cards={detail.offer} showIds={admin}/><Cards title={detail.recipient.nickname+' 提供'} cards={detail.reply} showIds={admin}/></div>
    {detail.rejection_reason&&<p>原因：{detail.rejection_reason}</p>}
   </>}</Modal>
  </section>

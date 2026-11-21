@@ -148,7 +148,7 @@ function MemberShipments() {
             >
               <div className="shipment-head">
                 <div>
-                  <strong>出貨單 {s.id}</strong>
+                  <strong>出貨紀錄</strong>
                   <small>
                     建立：{formatDate(s.created_at)}
                     {s.shipped_at
@@ -197,8 +197,7 @@ function MemberShipments() {
                     <div>
                       <strong>{item.name}</strong>
                       <small>
-                        {item.card_instance_id} · 第 {item.series_number} 彈 ·{' '}
-                        {item.rarity}
+                        第 {item.series_number} 彈 · {item.rarity}
                       </small>
                     </div>
                   </div>

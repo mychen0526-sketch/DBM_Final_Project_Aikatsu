@@ -14,6 +14,8 @@ import './catalog.css'
 type SeriesFilter = 'all' | number
 type StatusFilter = 'all' | CardExchangeStatus
 
+const clothingTypeForPart = (part: string) => part === '裙子' || part === '褲子' ? '下身' : part
+
 const STATUS_OPTIONS: { value: StatusFilter; label: string }[] = [
   { value: 'all', label: '全部狀態' },
   { value: 'Available', label: '可交換' },
@@ -31,7 +33,7 @@ export function MyCardsPage() {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
   const [characterFilter, setCharacterFilter] = useState('')
   const [rarityFilter, setRarityFilter] = useState('')
-  const [partFilter, setPartFilter] = useState('')
+  const [clothingTypeFilter, setClothingTypeFilter] = useState('')
   const [attributeFilter, setAttributeFilter] = useState('')
   const [brandFilter, setBrandFilter] = useState('')
 
@@ -44,7 +46,7 @@ export function MyCardsPage() {
     setStatusFilter('all')
     setCharacterFilter('')
     setRarityFilter('')
-    setPartFilter('')
+    setClothingTypeFilter('')
     setAttributeFilter('')
     setBrandFilter('')
 
@@ -88,7 +90,7 @@ export function MyCardsPage() {
     characters: [...new Set(cards.map((card) => card.character_name))]
       .sort((a, b) => a.localeCompare(b, 'zh-Hant')),
     rarities: [...new Set(cards.map((card) => card.rarity))].sort(),
-    parts: [...new Set(cards.map((card) => card.part))]
+    clothingTypes: [...new Set(cards.map((card) => clothingTypeForPart(card.part)))]
       .sort((a, b) => a.localeCompare(b, 'zh-Hant')),
     attributes: CORE_ATTRIBUTES.filter((attr) =>
       cards.some((card) => card.attribute === attr),
@@ -102,13 +104,13 @@ export function MyCardsPage() {
     (statusFilter === 'all' || card.exchange_status === statusFilter) &&
     (!characterFilter || card.character_name === characterFilter) &&
     (!rarityFilter || card.rarity === rarityFilter) &&
-    (!partFilter || card.part === partFilter) &&
+    (!clothingTypeFilter || clothingTypeForPart(card.part) === clothingTypeFilter) &&
     (!attributeFilter || card.attribute === attributeFilter) &&
     (!brandFilter || card.brand === brandFilter)
-  )), [cards, seriesFilter, statusFilter, characterFilter, rarityFilter, partFilter, attributeFilter, brandFilter])
+  )), [cards, seriesFilter, statusFilter, characterFilter, rarityFilter, clothingTypeFilter, attributeFilter, brandFilter])
 
   const hasFilters = seriesFilter !== 'all' || statusFilter !== 'all' ||
-    characterFilter !== '' || rarityFilter !== '' || partFilter !== '' ||
+    characterFilter !== '' || rarityFilter !== '' || clothingTypeFilter !== '' ||
     attributeFilter !== '' || brandFilter !== ''
 
   function clearFilters() {
@@ -116,7 +118,7 @@ export function MyCardsPage() {
     setStatusFilter('all')
     setCharacterFilter('')
     setRarityFilter('')
-    setPartFilter('')
+    setClothingTypeFilter('')
     setAttributeFilter('')
     setBrandFilter('')
   }
@@ -143,7 +145,7 @@ export function MyCardsPage() {
       <div className="sectiontop">
         <div>
           <h2 className="page-banner-title"><BannerArt index={3} />我的卡片</h2>
-          <p>依彈數、屬性、品牌、角色、稀有度、部位與交換狀態查詢持有卡片。</p>
+          <p>依彈數、屬性、品牌、角色、稀有度、服裝類型與交換狀態查詢持有卡片。</p>
         </div>
         <Link className="btn soft" to="/exchange">
           去交換廣場 ↗
@@ -264,16 +266,16 @@ export function MyCardsPage() {
                 </select>
               </label>
               <label className="catalog-filter" htmlFor="my-cards-part">
-                <span>部位</span>
+                <span>服裝類型</span>
                 <select
                   id="my-cards-part"
                   className="field"
-                  value={partFilter}
-                  onChange={(event) => setPartFilter(event.target.value)}
+                  value={clothingTypeFilter}
+                  onChange={(event) => setClothingTypeFilter(event.target.value)}
                 >
-                  <option value="">全部部位</option>
-                  {filterOptions.parts.map((part) => (
-                    <option key={part} value={part}>{part}</option>
+                  <option value="">全部服裝類型</option>
+                  {filterOptions.clothingTypes.map((clothingType) => (
+                    <option key={clothingType} value={clothingType}>{clothingType}</option>
                   ))}
                 </select>
               </label>

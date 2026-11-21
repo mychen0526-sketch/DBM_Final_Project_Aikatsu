@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../app/AuthContext'
 import { AccountBar } from '../components/common/AccountBar'
@@ -75,6 +76,11 @@ export function UserLayout() {
   const meta = location.pathname.startsWith('/exchange/') && !location.pathname.startsWith('/exchange/requests')
     ? { title: '貼文詳情', subtitle: '看看想出、想求的卡片和聯絡方式，也可以直接留言。' }
     : TITLE_MAP[location.pathname] ?? { title: 'ゆうとアイカツ', subtitle: '' }
+  useEffect(() => {
+    if (location.hash) return
+    window.scrollTo(0, 0)
+  }, [location.pathname])
+
   function itemActive(to: string, isActive: boolean) {
     const viewingPost = to === '/exchange' && location.pathname.startsWith('/exchange/') && !location.pathname.startsWith('/exchange/requests')
     return isActive || viewingPost ? 'active' : undefined

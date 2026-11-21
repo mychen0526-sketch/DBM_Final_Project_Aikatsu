@@ -41,15 +41,15 @@ try {
   batchId = batch.batch_id
   async function application() {
     const response = await req('/api/order-applications', { submission_key: randomUUID(), batch_id: `B${batchId.padStart(3, '0')}`,
-      units: 2, transfer_last_five: '00123', transfer_amount: 599, transfer_at: new Date(Date.now() - 60000).toISOString() }, a)
+      units: 2, transfer_last_five: '00123', transfer_amount: 200, transfer_at: new Date(Date.now() - 60000).toISOString() }, a)
     assert.equal(response.status, 201, JSON.stringify(response.body))
     return response.body.data.application
   }
   const main = await application(), cancelled = await application(), rollback = await application()
   const review = (app, action = 'request-revision', actor = admin, extra = {}) => req(`/api/admin/order-applications/${app.id}/${action}`,
     { payment_id: app.payment_id, reason: '請確認實際匯款金額與後五碼', ...extra }, actor)
-  const input = app => ({ submission_key: randomUUID(), payment_id: app.payment_id,
-    transfer_last_five: '00012', transfer_amount: 600, transfer_at: new Date(Date.now() - 120000).toISOString() })
+  const input = (app, amount = 200) => ({ submission_key: randomUUID(), payment_id: app.payment_id,
+    transfer_last_five: '00012', transfer_amount: amount, transfer_at: new Date(Date.now() - 120000).toISOString() })
   const correction = (app, body, actor = a) => req(`/api/order-applications/${app.id}/payment-corrections`, body, actor)
   const paymentRows = app => sql`SELECT * FROM payments WHERE application_id=${app.id.slice(3)} ORDER BY payment_id`
   const body = input(main)
@@ -77,9 +77,13 @@ try {
   const updated = parallel[0].body.data.application
   assert.equal(updated.amount, 600); assert.equal(updated.draw_count, 20); assert.equal(updated.unit_price_snapshot, 300)
   assert.equal(updated.status, 'Pending'); assert.equal(updated.rejection_reason, null); assert.equal(updated.transfer_last_five, '00012')
+  assert.equal(updated.actual_amount, 400)
+  assert.equal(updated.payments.length, 2)
+  assert.equal(updated.payments[0].transfer_amount, 200)
+  assert.equal(updated.payments[1].transfer_amount, 200)
   assert.notEqual(updated.payment_id, main.payment_id)
   const rows = await paymentRows(main)
-  assert.equal(rows.length, 2); assert.equal(rows[0].transfer_amount, 599)
+  assert.equal(rows.length, 2); assert.equal(rows[0].transfer_amount, 200)
   assert.equal(rows[0].revision_reason, '請確認實際匯款金額與後五碼'); assert.ok(rows[0].revision_requested_at)
   assert.ok([admin.id, admin2.id].includes(String(rows[0].revision_requested_by_id)))
   assert.equal(String(rows[1].supersedes_payment_id), main.payment_id)
@@ -91,6 +95,7 @@ try {
   assert.equal(replay.body.data.application.status, 'Revision_Required', '重試不得將之後的補正要求改回 Pending')
   const body2 = input(updated)
   const second = await correction(updated, body2); assert.equal(second.status, 200)
+  assert.equal(second.body.data.application.actual_amount, 600)
   assert.equal((await paymentRows(main)).length, 3)
   const approved = await review(second.body.data.application, 'approve', admin2)
   assert.equal(approved.status, 200)

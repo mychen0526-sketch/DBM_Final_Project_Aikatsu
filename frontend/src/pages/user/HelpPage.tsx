@@ -47,7 +47,6 @@ export function HelpPage() {
       <div className="sectiontop">
         <div>
           <h2 className="page-banner-title"><BannerArt index={2} />網站功能說明</h2>
-          <p>一次看懂各頁用途與交換生命週期，方便自己操作或向老師展示。</p>
         </div>
       </div>
 
@@ -112,7 +111,7 @@ export function HelpPage() {
           </Link>
         </div>
         <p>
-          瀏覽自己擁有的<strong>實體卡片</strong>（每張有獨立 ID）。可依彈數、交換狀態篩選。
+          瀏覽自己擁有的<strong>實體卡片</strong>。可依彈數、交換狀態篩選。
         </p>
         <ul>
           <li>

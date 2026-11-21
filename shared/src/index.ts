@@ -54,7 +54,7 @@ export type {
 export type { CardSeries, CardSeriesListResponse } from './card-series.js'
 
 export type {
-  OrderApplicationStatus, OrderApplicationCreateRequest, OrderApplication,
+  OrderApplicationStatus, OrderApplicationCreateRequest, OrderApplication, ReportedPayment,
   OrderApplicationCreateResponse, OrderApplicationListResponse,
   AdminOrderApplication, AdminOrderApplicationListResponse, OrderApplicationReviewRequest, OrderApplicationReviewResponse,
   OrderApplicationReviewAction, PaymentCorrectionRequest, PaymentCorrectionResponse,

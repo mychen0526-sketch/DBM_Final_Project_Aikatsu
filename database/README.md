@@ -163,8 +163,8 @@ docker compose exec -T db psql -U yuto -d yuto_aikatsu -v ON_ERROR_STOP=1 -f /da
 ```
 
 這個 migration 只新增 `payments` 欄位與索引，不清空或覆寫既有回報。
-管理員在 `/admin/approvals` 請會員補正，會員再從 `/orders` 的原申請更新匯款資訊。
-補正新增回報並將申請改回待審核；原單價、抽數與應付金額不變，舊回報及補正說明保留。
+管理員在 `/admin/approvals` 請會員補正，會員再從 `/orders` 的原申請回報另一筆匯款。
+新的一筆不會改掉先前的匯款；申請改回待審核，原單價、抽數與應付金額不變。回報合計與應付不同時，仍可依實際對帳成立訂單。
 
 ## 出貨與運費初始化
 

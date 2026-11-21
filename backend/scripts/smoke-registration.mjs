@@ -30,6 +30,10 @@ try {
   assert.equal(adminLogin.status,200)
   const baseline = (await req('/api/admin/members/stats',undefined,adminLogin.cookie)).body.data
   assert.equal((await req('/api/auth/register',{...data,password:'short'})).status,400)
+  assert.equal((await req('/api/auth/register',{...data,password:'1234567'})).status,400)
+  const eight = {...data,username:`${prefix}_eight`,nickname:`${prefix}_eight`,phone:`08${data.phone.slice(2)}`,password:'12345678'}
+  assert.equal((await req('/api/auth/register',eight)).status,201)
+  await sql`DELETE FROM members WHERE nickname = ${eight.nickname}`
   assert.equal((await req('/api/auth/register',{...data,phone:'invalid'})).status,400)
   assert.equal((await req('/api/auth/register',{...data,contact_url:'notaurl'})).status,400)
   const registered = await req('/api/auth/register',{...data,role:'Admin',approval_status:'Approved',line_user_id:'spoofed'})

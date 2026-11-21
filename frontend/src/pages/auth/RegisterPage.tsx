@@ -3,7 +3,6 @@ import { Link, Navigate } from 'react-router-dom'
 import type { RegisterRequest } from '@yuto-aikatsu/shared'
 import { useAuth } from '../../app/AuthContext'
 import { registerMember } from '../../services/api/registration'
-import { Mark } from '../../components/common/Mark'
 import './login.css'
 
 export function RegisterPage() {
@@ -34,7 +33,7 @@ export function RegisterPage() {
   if (member) return <Navigate to={member.role === 'Admin' ? '/admin' : '/'} replace />
   return <main className="login-shell">
     <section className="login-card" aria-labelledby="register-title">
-      <div className="login-mark" aria-hidden="true"><Mark name="a" /></div>
+      <div className="logo login-logo" aria-hidden="true">✦</div>
       <p className="login-eyebrow">YUTO AIKATSU</p>
       <h1 id="register-title">建立會員帳號</h1>
       {success ? <>
@@ -64,11 +63,11 @@ export function RegisterPage() {
             disabled={busy} onChange={(e) => change('username', e.target.value)} />
           <small id="username-hint">3–32 個英文字母、數字或底線，不區分大小寫。</small>
           <label htmlFor="register-password">密碼</label>
-          <input id="register-password" type="password" autoComplete="new-password" required minLength={12} maxLength={128}
+          <input id="register-password" type="password" autoComplete="new-password" required minLength={8} maxLength={128}
             aria-describedby="password-hint" value={fields.password} disabled={busy} onChange={(e) => change('password', e.target.value)} />
-          <small id="password-hint">12–128 個字元，建議使用不易猜測的長密碼。</small>
+          <small id="password-hint">8–128 個字元，建議使用不易猜測的長密碼。</small>
           <label htmlFor="register-confirm">確認密碼</label>
-          <input id="register-confirm" type="password" autoComplete="new-password" required minLength={12} maxLength={128}
+          <input id="register-confirm" type="password" autoComplete="new-password" required minLength={8} maxLength={128}
             value={confirm} disabled={busy} onChange={(e) => setConfirm(e.target.value)} />
           {error && <p className="login-error" role="alert">{error}</p>}
           <button className="login-submit" disabled={busy} type="submit">{busy ? '註冊中…' : '建立帳號'}</button>

@@ -60,7 +60,7 @@ JSON body：`{ "username": "sakura", "password": "..." }`。
 }
 ```
 
-帳號正規化為小寫，限 3–32 個英文、數字或底線；密碼限 12–128 字元。
+帳號正規化為小寫，限 3–32 個英文、數字或底線；密碼限 8–128 字元。
 本名／暱稱 trim 後限 1–100 字元；電話限 8–15 碼數字，可加前置 +。
 `contact_url` 可省略。有填時接受 http／https 網址，沒有協定會補上 `https://`，最多 500 字元，寫入 `members.contact_url`。
 成功回傳 201：`data: { "approval_status": "Pending" }`，不建立 session。
@@ -409,7 +409,8 @@ Body 上限 4 KiB。
 回傳 `data.applications` 陣列，欄位同上，依送出時間及申請編號由新到舊排序。
 SQL 固定限制為登入會員自己的申請，不接受用 query 指定另一位會員。
 無申請時回傳空陣列；查詢失敗仍回傳錯誤，前端顯示重試狀態。
-有多筆匯款回報時顯示最後一筆，`payment_id` 是目前回報的 bigint 字串。
+有多筆匯款時，`payments` 由舊到新列出每一筆；`actual_amount` 是全部匯款金額的合計。
+`payment_id`、`transfer_last_five`、`transfer_at` 仍是最後一筆，用來避免審核或再回報時用到過期資料。
 
 ### `POST /api/order-applications/:id/payment-corrections`
 
@@ -428,8 +429,8 @@ SQL 固定限制為登入會員自己的申請，不接受用 query 指定另一
 
 UUID、後五碼、金額與匯款時間沿用新申請的驗證規則；body 上限 4 KiB。
 `payment_id` 必須是目前最後一筆回報。批次已截止仍可補正，已取消則拒絕。
-在同一 Transaction 鎖定申請、新增付款回報（不覆寫舊回報），再將狀態改回 Pending，清除目前補正提示與審核欄位。
-補正說明、管理員與時間保留在被取代的付款回報，形成可追溯的回報鏈。
+在同一 Transaction 鎖定申請、新增一筆匯款（不修改舊回報），再將狀態改回 Pending，清除目前補正提示與審核欄位。
+舊匯款、補正說明、管理員與時間都留在原本那一筆；新的一筆是另一次實際匯款。回報合計只供對帳參考，不決定能否核准。
 
 成功回傳 200：`{ "application": { /* 最新會員申請欄位 */ }, "already_submitted": false }`。
 同一申請＋UUID＋相同內容重試只建立一次，回傳 `already_submitted: true` 及目前申請資料；
@@ -467,8 +468,9 @@ UUID、後五碼、金額與匯款時間沿用新申請的驗證規則；body �
 請會員補正另需 migration 011，將狀態改為 `Revision_Required`，保存目前提示與被要求補正的回報稽核資料，不建立訂單。
 Body 上限 4 KiB。付款編號必須與目前最後一筆回報相同，防止審核舊資料。
 
-只允許審核 Pending 申請。核准時確認會員為 Approved / Active、批次未取消，
-且最後一筆回報金額等於應付金額；訂購期間截止後仍可審核之前送出的申請。
+只允許審核 Pending 申請。核准時確認會員為 Approved / Active、批次未取消。
+回報合計與應付不同仍可核准，訂單金額沿用申請當時的單價快照，不採用會員回報金額。
+訂購期間截止後仍可審核之前送出的申請。
 總額依申請的 `draw_cnt / 批次單位抽數 * unit_price_snapshot` 計算，
 採申請當時單價，避免批次後續改價影響舊申請。
 
@@ -496,7 +498,6 @@ Body 上限 4 KiB。付款編號必須與目前最後一筆回報相同，防止
 | 404 | `APPLICATION_NOT_FOUND` | 申請不存在 |
 | 409 | `APPLICATION_REVIEWED` | 已審核或目前狀態不允許審核 |
 | 409 | `PAYMENT_CHANGED` | 付款回報已更新，須重新整理 |
-| 409 | `PAYMENT_MISMATCH` | 回報金額與應付金額不同 |
 | 409 | `MEMBER_UNAVAILABLE`／`BATCH_CANCELLED` | 會員已停用／未核准，或批次已取消 |
 | 409 | `INVALID_APPLICATION` | 申請抽數或計價資料不一致 |
 

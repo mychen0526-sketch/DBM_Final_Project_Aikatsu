@@ -1,6 +1,6 @@
 .login-shell { min-height: 100dvh; display: grid; place-items: center; padding: 32px 20px; background: radial-gradient(ellipse at top left, var(--pale, #fff0f5), transparent 65%), #faf8fb; }
 .login-card { width: min(100%, 430px); background: white; padding: 40px; border: 1px solid var(--border); border-radius: 24px; box-shadow: 0 16px 60px #43334a0c; }
-.login-mark { font-size: 38px; color: var(--pink); }
+.login-card .login-logo { width: 68px; height: 68px; border-radius: 22px; font-size: 36px; }
 .login-eyebrow { font-size: 12px; letter-spacing: 3px; color: var(--muted); font-weight: 700; margin: 14px 0; }
 .login-card h1 { font-size: 30px; margin: 0 0 12px; }
 .login-description, .login-note { color: var(--muted); line-height: 1.8; }

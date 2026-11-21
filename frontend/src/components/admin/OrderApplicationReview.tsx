@@ -74,13 +74,12 @@ export function OrderApplicationReview() {
             <td><b>{app.id}</b><small className="small">{app.batch_name}</small></td>
             <td>{app.member_nickname}<small className="small">會員 {app.member_id}{!memberAvailable && '（尚未核准或已停用）'}</small></td>
             <td>{app.draw_count} 抽</td>
-            <td>{money(app.amount)}<small className="small">已回報 {money(app.actual_amount)}</small>
-              {app.actual_amount !== app.amount && <small className="small">金額不符，不能核准</small>}</td>
-            <td>後五碼 {app.transfer_last_five}<small className="small">{new Date(app.transfer_at).toLocaleString('zh-TW')}</small></td>
+            <td>{money(app.amount)}<small className="small">已匯合計 {money(app.actual_amount)}</small></td>
+            <td>{app.payments.map((payment, index) => <small key={payment.payment_id} className="small">第 {index + 1} 筆 {money(payment.transfer_amount)} · 後五碼 {payment.transfer_last_five} · {new Date(payment.transfer_at).toLocaleString('zh-TW')}</small>)}</td>
             <td><span className={`adm-badge ${app.status === 'Approved' ? 'ok' : app.status === 'Rejected' ? 'fail' : 'wait'}`}>{ORDER_APPLICATION_STATUS_LABEL[app.status]}</span>
               {app.rejection_reason && <small className="small">原因：{app.rejection_reason}</small>}</td>
             <td>{app.status === 'Pending' ? <div className="adm-actions">
-              <button type="button" className="adm-button alt" disabled={busy || app.actual_amount !== app.amount || !memberAvailable} onClick={() => open(app, 'approve')}>付款確認、成立訂單</button>
+              <button type="button" className="adm-button alt" disabled={busy || !memberAvailable} onClick={() => open(app, 'approve')}>付款確認、成立訂單</button>
               <button type="button" className="adm-button alt" disabled={busy} onClick={() => open(app, 'request-revision')}>請會員補正</button>
               <button type="button" className="adm-button alt" disabled={busy} onClick={() => open(app, 'reject')}>拒絕</button>
             </div> : <span>{app.status === 'Revision_Required' ? '等待會員補正' : '已審核'}</span>}</td>
@@ -94,9 +93,10 @@ export function OrderApplicationReview() {
         <div className="modalhead"><h2>{dialog.action === 'approve' ? '確認核准申請' : dialog.action === 'request-revision' ? '請會員補正匯款資料' : '拒絕代抽申請'}</h2>
           <button type="button" className="close" aria-label="關閉" disabled={busy} onClick={() => setDialog(null)}>×</button></div>
         <p>{dialog.application.id} · {dialog.application.member_nickname} · {dialog.application.batch_name}</p>
-        <p>{dialog.application.draw_count} 抽 · 應付 {money(dialog.application.amount)} · 回報 {money(dialog.application.actual_amount)}</p>
-        {dialog.action === 'approve' ? <p>確認已核對收款後送出，系統會建立待抽的正式訂單。</p> :
-          <label htmlFor="order-rejection-reason">{dialog.action === 'request-revision' ? '補正說明' : '拒絕原因'}（會員會看到）
+        <p>{dialog.application.draw_count} 抽 · 應付 {money(dialog.application.amount)} · 已匯合計 {money(dialog.application.actual_amount)}（{dialog.application.payments.length} 筆）</p>
+        {dialog.action === 'approve' ? <p>確認已核對每一筆收款後送出，系統會建立待抽的正式訂單。</p> :
+          dialog.action === 'request-revision' ? <p>會員會再回報一筆新的匯款，不會修改已經回報的那一筆。回報合計只供參考，是否成立訂單請依實際對帳決定。</p> : null}
+        {dialog.action !== 'approve' && <label htmlFor="order-rejection-reason">{dialog.action === 'request-revision' ? '補正說明' : '拒絕原因'}（會員會看到）
             <textarea id="order-rejection-reason" className="adm-input" required maxLength={500} rows={4}
               style={{ maxWidth: 'none', width: '100%', boxSizing: 'border-box' }} disabled={busy}
               value={reason} onChange={e => setReason(e.target.value)} /></label>}

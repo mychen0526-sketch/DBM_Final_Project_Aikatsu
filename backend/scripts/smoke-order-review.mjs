@@ -103,15 +103,17 @@ try {
 
   const mismatch = await application({ transfer_amount: 1 })
   const mismatchResult = await review(mismatch)
-  assert.equal(mismatchResult.status, 409)
-  assert.equal(mismatchResult.body.error.code, 'PAYMENT_MISMATCH')
-  assert.equal(await orderCount(mismatch), 0)
-  const rejected = await review(mismatch, 'reject', { payment_id: mismatch.payment_id, reason: '  匯款金額不符，請重新確認  ' })
+  assert.equal(mismatchResult.status, 200, '回報金額與應付不同仍可依實際對帳成立訂單')
+  assert.equal(await orderCount(mismatch), 1)
+  const [mismatchOrder] = await sql`SELECT total_price FROM orders WHERE application_id = ${mismatch.id.slice(3)}`
+  assert.equal(mismatchOrder.total_price, 1998)
+  const rejectedApp = await application()
+  const rejected = await review(rejectedApp, 'reject', { payment_id: rejectedApp.payment_id, reason: '  匯款金額不符，請重新確認  ' })
   assert.equal(rejected.status, 200)
   assert.equal(rejected.body.data.order_id, null)
-  assert.equal((await review(mismatch)).status, 409)
+  assert.equal((await review(rejectedApp)).status, 409)
   const myApplications = (await request('/api/me/order-applications', undefined, a.cookie)).body.data.applications
-  assert.equal(myApplications.find(item => item.id === mismatch.id).rejection_reason, '匯款金額不符，請重新確認')
+  assert.equal(myApplications.find(item => item.id === rejectedApp.id).rejection_reason, '匯款金額不符，請重新確認')
 
   const changed = await application()
   await sql`INSERT INTO payments (application_id, transfer_last_five, transfer_amount, transfer_at)

@@ -27,7 +27,6 @@ export async function reviewOrderApplication(
       if (!Number.isInteger(units) || units < 1 || !Number.isSafeInteger(total) || total > 2147483647) {
         throw new OrderApplicationError(409, 'INVALID_APPLICATION', '申請抽數或金額不正確，請先確認資料')
       }
-      if (payment.transfer_amount !== total) throw new OrderApplicationError(409, 'PAYMENT_MISMATCH', '回報金額與應付金額不同，請先確認匯款或拒絕申請')
       const [order] = await tx`
         INSERT INTO orders (member_id, batch_id, application_id, draw_cnt, unit_price_snapshot, total_price)
         VALUES (${application.member_id}, ${application.batch_id}, ${applicationId}, ${application.draw_cnt},

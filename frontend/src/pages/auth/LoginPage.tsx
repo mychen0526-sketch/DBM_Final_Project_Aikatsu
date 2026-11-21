@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../app/AuthContext'
-import { Mark } from '../../components/common/Mark'
 import './login.css'
 
 export function LoginPage() {
@@ -27,7 +26,7 @@ export function LoginPage() {
   if (member) return <Navigate to={member.role === 'Admin' ? '/admin' : '/'} replace />
   return <main className="login-shell">
     <section className="login-card" aria-labelledby="login-title">
-      <div className="login-mark" aria-hidden="true"><Mark name="a" /></div>
+      <div className="logo login-logo" aria-hidden="true">✦</div>
       <p className="login-eyebrow">YUTO AIKATSU</p>
       <h1 id="login-title">歡迎回來</h1>
       <p className="login-description">登入帳號，開始你的卡片收藏與交換。</p>

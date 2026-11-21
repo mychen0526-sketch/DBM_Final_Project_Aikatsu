@@ -2,8 +2,8 @@ import {useState,type FormEvent} from 'react'
 import type {ExchangeRequest} from '@yuto-aikatsu/shared'
 import {Modal} from '../common/Modal'
 
-export function ExchangeActionReasonDialog({request,action,busy,onConfirm,onClose}:{
- request:ExchangeRequest;action:'reject'|'cancel';busy:boolean;onConfirm:(reason:string)=>Promise<void>;onClose:()=>void
+export function ExchangeActionReasonDialog({request,action,busy,showId=false,onConfirm,onClose}:{
+ request:ExchangeRequest;action:'reject'|'cancel';busy:boolean;showId?:boolean;onConfirm:(reason:string)=>Promise<void>;onClose:()=>void
 }){
  const [reason,setReason]=useState(''),[error,setError]=useState('')
  const rejecting=action==='reject'
@@ -21,7 +21,7 @@ export function ExchangeActionReasonDialog({request,action,busy,onConfirm,onClos
   <form className="exchange-action-reason" aria-label={title} onSubmit={submit}
    onKeyDown={event=>{if(event.key==='Escape'&&!busy){event.preventDefault();onClose()}}}>
    <div className="modalhead"><h2>{title}</h2><button className="close" type="button" aria-label="關閉原因視窗" disabled={busy} onClick={onClose}>×</button></div>
-   <p className="note">交換申請 #{request.id} · {request.initiator.nickname} ↔ {request.recipient.nickname}</p>
+   <p className="note">{showId ? `交換申請 #${request.id} · ` : ''}{request.initiator.nickname} ↔ {request.recipient.nickname}</p>
    <p className="info">{rejecting?'拒絕後申請會結束，雙方卡片將解除鎖定。':'取消後申請會結束，雙方卡片將解除鎖定。'}原因會顯示在會員的申請紀錄中。</p>
    <label className="exchange-message-field">{rejecting?'拒絕原因':'取消原因'}
     <textarea className="field" aria-label={rejecting?'拒絕原因':'取消原因'} autoFocus rows={4} required maxLength={500}
