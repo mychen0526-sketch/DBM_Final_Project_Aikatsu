@@ -50,7 +50,7 @@ const TITLE_MAP: Record<string, { title: string; subtitle: string }> = {
   },
   '/exchange': {
     title: '交換廣場',
-    subtitle: '想換卡就先發一則貼文。選卡片只是告訴大家你有什麼、想要什麼，不是只能換這些卡。其他要求直接寫在內文就好，也可以私訊其他會員慢慢討論。',
+    subtitle: '發文尋找願意交換的會員，祝大家都換到喜歡的卡',
   },
   '/exchange/requests': {
     title: '交換申請',

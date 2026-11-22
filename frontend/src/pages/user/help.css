@@ -141,13 +141,13 @@
   margin: 14px 0 0;
   padding: 14px 16px;
   border-radius: 14px;
-  background: linear-gradient(120deg, #ffe56a, #ffc83d);
-  border: 2px solid #f08a00;
-  color: #8a3200;
-  font-weight: 900;
-  font-size: 15px;
+  background: linear-gradient(120deg, #fff8e4, #fff1c8);
+  border: 1.5px solid #e4c56a;
+  color: #7a5424;
+  font-weight: 800;
+  font-size: 14px;
   line-height: 1.7;
-  box-shadow: 0 8px 18px #f0b83a66;
+  box-shadow: 0 4px 12px #e4c56a2e;
 }
 
 @media (max-width: 900px) {

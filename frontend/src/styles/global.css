@@ -82,22 +82,31 @@ a {
   margin-bottom: 25px;
 }
 
+.top-copy {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
 .eyebrow {
   color: var(--pink);
   font-size: 12px;
   font-weight: 900;
   letter-spacing: 1.6px;
+  line-height: 1.45;
+  margin: 0 0 6px;
+  overflow-wrap: anywhere;
 }
 
 .top h1 {
   font-size: 30px;
-  margin: 5px 0;
+  margin: 0 0 4px;
   letter-spacing: -1px;
 }
 
 .sub {
   color: var(--muted);
   font-size: 14px;
+  white-space: nowrap;
 }
 
 .account-bar {
@@ -141,6 +150,8 @@ a {
 
 .admin-switch-btn--back {
   background: #fff;
+  min-width: 116px;
+  justify-content: center;
 }
 
 .demo-role-toggle {
@@ -418,31 +429,54 @@ a {
   }
 
   .top {
-    flex-wrap: wrap;
-    align-items: flex-start;
-    row-gap: 14px;
+    display: grid;
+    grid-template-columns: minmax(8.5rem, 1fr) minmax(0, max-content);
+    align-items: start;
+    column-gap: 12px;
+    row-gap: 4px;
+    overflow-x: clip;
   }
 
-  .menu-toggle {
-    order: 1;
+  .top > .menu-toggle {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: start;
+  }
+
+  .top > .top-copy {
+    grid-column: 1;
+    grid-row: 2;
+    flex: none;
+    min-width: 0;
+    margin-top: 6px;
+    overflow: visible;
+  }
+
+  .top .sub {
+    width: max-content;
   }
 
   .top > .account-bar {
-    order: 2;
-    margin-left: auto;
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    max-width: calc(100vw - 10.5rem);
+    align-self: start;
+    justify-self: end;
+    order: 0;
+    flex: none;
+    width: auto;
+    max-width: 100%;
+    min-width: 0;
+    margin-left: 0;
   }
 
-  .top-copy {
-    order: 3;
-    flex: 1 0 100%;
-    min-width: 0;
+  .account,
+  .account-bar > .admin-switch-btn {
+    flex: none;
   }
 
   .top h1 {
     font-size: 25px;
-  }
-
-  .account .text {
-    display: none;
+    margin-top: 0;
   }
 }

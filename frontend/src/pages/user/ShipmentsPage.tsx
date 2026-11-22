@@ -100,12 +100,12 @@ function MemberShipments() {
 
   return (
     <section className="page-shell">
-      <div className="sectiontop">
+      <div className="sectiontop shipments-page-head">
         <div>
           <h2 className="page-banner-title"><BannerArt index={1} />出貨紀錄</h2>
           <p>查看出貨單、國際運費與卡片明細；明細由管理員建立後不可自行修改。</p>
         </div>
-        <Link className="btn soft" to="/cards">
+        <Link className="btn soft shipments-cards-link" to="/cards">
           我的卡片 ↗
         </Link>
       </div>
@@ -219,19 +219,6 @@ function MemberShipments() {
             </article>
           ))
         )}
-      </div>
-
-      <div className="sectiontop">
-        <h2>注意事項</h2>
-      </div>
-      <div className="info">
-        <Mark name="a" /> 出貨單由管理員建立；會員端只可查閱進度與明細。
-        <br />
-        <Mark name="b" /> 建立後卡片明細不可修改；要改只能取消後再建新單。
-        <br />
-        <Mark name="c" /> 管理員取消已出貨的單據時，紀錄仍會保留原出貨時間。
-        <br />
-        <Mark name="d" /> 已列入有效出貨單的卡片，通常不可再參與交換。
       </div>
     </section>
   )

@@ -6,6 +6,7 @@ import { fetchMyOrders } from '../../services/api/orders'
 import { ApiError } from '../../services/api/client'
 import { useAuth } from '../../app/AuthContext'
 import { StatusBadge } from '../../components/common/StatusBadge'
+import { Modal } from '../../components/common/Modal'
 import { PaymentCorrection } from '../../components/orders/PaymentCorrection'
 import { BannerArt } from '../../components/common/BannerArt'
 import './my-orders.css'
@@ -21,6 +22,38 @@ const TABS: { id: TabId; label: string }[] = [
 
 function money(value: number) {
   return `NT$ ${value.toLocaleString('zh-TW')}`
+}
+
+function OrderResults({ title, results }: { title: string; results: FormalOrder['results'] }) {
+  const published = results.filter((result) => result.published)
+  return (
+    <details className="order-results">
+      <summary>
+        <span>{title}</span>
+        <span className="order-results-count">
+          {published.length === 0 ? '尚未發布' : `${published.length} 次`}
+        </span>
+      </summary>
+      <div className="order-results-body">
+        {published.length === 0 ? (
+          <p className="note">結果尚未發布</p>
+        ) : (
+          published.map((result) => (
+            <div key={result.id} className="result-block">
+              <small>抽卡日 {result.drawn_at}</small>
+              <div className="result-items">
+                {result.items.map((item) => (
+                  <span key={`${result.id}-${item.catalog_id}`} className="result-chip">
+                    {item.card_code ? `${item.card_code} · ` : ''}{item.catalog_name} × {item.quantity}
+                  </span>
+                ))}
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+    </details>
+  )
 }
 
 function formatDate(iso: string) {
@@ -43,6 +76,52 @@ function applicationTone(
   return 'wait'
 }
 
+function ApplicationDetail({
+  application,
+  onClose,
+  onUpdated,
+  onReload,
+}: {
+  application: OrderApplication
+  onClose: () => void
+  onUpdated: (application: OrderApplication) => void
+  onReload: () => void
+}) {
+  return (
+    <Modal open onClose={onClose} labelledBy="application-detail-title">
+      <div className="modalhead">
+        <h2 id="application-detail-title">{application.batch_name}</h2>
+        <button type="button" className="close" aria-label="關閉申請詳情" onClick={onClose}>×</button>
+      </div>
+      <div className="application-detail-status">
+        <StatusBadge
+          status={application.status}
+          label={ORDER_APPLICATION_STATUS_LABEL[application.status]}
+          tone={applicationTone(application.status)}
+        />
+        <span>申請時間 {formatDate(application.applied_at)}</span>
+      </div>
+      <p>
+        {application.draw_count} 抽 · 應付 {money(application.amount)} · 已匯合計 {money(application.actual_amount)}
+      </p>
+      <ul className="order-payments">
+        {application.payments.map((payment, index) => (
+          <li key={payment.payment_id}>
+            第 {index + 1} 筆 {money(payment.transfer_amount)} · 後五碼 {payment.transfer_last_five} · {formatDate(payment.transfer_at)}
+          </li>
+        ))}
+      </ul>
+      {application.rejection_reason ? (
+        <div className="order-reason">
+          <b>{application.status === 'Revision_Required' ? '補正說明：' : '拒絕原因：'}</b>
+          {application.rejection_reason}
+        </div>
+      ) : null}
+      <PaymentCorrection application={application} onUpdated={onUpdated} onReload={onReload} />
+    </Modal>
+  )
+}
+
 function orderTone(status: OrderStatus): 'ok' | 'wait' | 'fail' | 'default' {
   if (status === 'Completed') return 'ok'
   return 'wait'
@@ -56,6 +135,7 @@ export function MyOrdersPage() {
   const [error, setError] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
   const [tab, setTab] = useState<TabId>('all')
+  const [openApplicationId, setOpenApplicationId] = useState<string | null>(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -97,19 +177,20 @@ export function MyOrdersPage() {
     [orders],
   )
 
+  const openApplication = applications.find((application) => application.id === openApplicationId) ?? null
   const showApplications = tab === 'all' || tab === 'applications'
   const showActiveOrders = tab === 'all' || tab === 'orders'
   const showHistory = tab === 'all' || tab === 'history'
 
   return (
     <section className="page-shell">
-      <div className="sectiontop">
+      <div className="sectiontop orders-page-head">
         <div>
           <h2 className="page-banner-title"><BannerArt index={2} />我的訂單</h2>
           <p>查看代抽申請、正式訂單、抽卡進度與已發布結果。</p>
         </div>
-        <Link className="btn primary" to="/order">
-          ＋ 前往代抽下單
+        <Link className="btn primary orders-apply-link" to="/order">
+          前往代抽下單
         </Link>
       </div>
 
@@ -157,49 +238,32 @@ export function MyOrdersPage() {
               <p>送出後為待審核；核准後才會成立正式訂單。</p>
             </div>
           </div>
-          <div className="orders-list">
+          <div className="application-list">
             {applicationList.length === 0 ? (
               <div className="empty">目前沒有符合的代抽申請 ♡</div>
             ) : (
               applicationList.map((app) => (
-                <article key={`${member?.id}:${app.id}`} className="order-card" data-application-id={app.id}>
-                  <div className="order-card-head">
-                    <div>
-                      <strong>{app.batch_name}</strong>
-                      <small>
-                        {app.draw_count} 抽 · 應付 {money(app.amount)} · 已匯合計{' '}
-                        {money(app.actual_amount)}
-                      </small>
-                      <ul className="order-payments">
-                        {app.payments.map((payment, index) => (
-                          <li key={payment.payment_id}>
-                            第 {index + 1} 筆 {money(payment.transfer_amount)} · 後五碼 {payment.transfer_last_five} · {formatDate(payment.transfer_at)}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                    <StatusBadge
-                      status={app.status}
-                      label={ORDER_APPLICATION_STATUS_LABEL[app.status]}
-                      tone={applicationTone(app.status)}
-                    />
-                  </div>
-                  {app.rejection_reason ? (
-                    <div className="order-reason">
-                      <b>
-                        {app.status === 'Revision_Required'
-                          ? '補正說明：'
-                          : '拒絕原因：'}
-                      </b>
-                      {app.rejection_reason}
-                    </div>
-                  ) : null}
-                  <PaymentCorrection application={app} onUpdated={updated => setApplications(current => current.map(item => item.id === updated.id ? updated : item))}
-                    onReload={() => setAttempt(value => value + 1)} />
-                </article>
+                <button
+                  key={`${member?.id}:${app.id}`}
+                  type="button"
+                  className="application-row"
+                  data-application-id={app.id}
+                  onClick={() => setOpenApplicationId(app.id)}
+                >
+                  <strong>{app.batch_name}</strong>
+                  <small>{formatDate(app.applied_at)}</small>
+                </button>
               ))
             )}
           </div>
+          {openApplication ? (
+            <ApplicationDetail
+              application={openApplication}
+              onClose={() => setOpenApplicationId(null)}
+              onUpdated={(updated) => setApplications((current) => current.map((item) => item.id === updated.id ? updated : item))}
+              onReload={() => setAttempt((value) => value + 1)}
+            />
+          ) : null}
         </>
       ) : null}
 
@@ -252,26 +316,7 @@ export function MyOrdersPage() {
                       </div>
                     </div>
                     {order.results.some((r) => r.published) ? (
-                      <div className="order-results">
-                        <h4>已發布的部分結果</h4>
-                        {order.results
-                          .filter((r) => r.published)
-                          .map((result) => (
-                            <div key={result.id} className="result-block">
-                              <small>抽卡日 {result.drawn_at}</small>
-                              <div className="result-items">
-                                {result.items.map((item) => (
-                                  <span
-                                    key={`${result.id}-${item.catalog_id}`}
-                                    className="result-chip"
-                                  >
-                                    {item.card_code ? `${item.card_code} · ` : ''}{item.catalog_name} × {item.quantity}
-                                  </span>
-                                ))}
-                              </div>
-                            </div>
-                          ))}
-                      </div>
+                      <OrderResults title="已發布的部分結果" results={order.results} />
                     ) : null}
                   </article>
                 )
@@ -320,30 +365,7 @@ export function MyOrdersPage() {
                       <span style={{ width: '100%' }} />
                     </div>
                   </div>
-                  <div className="order-results">
-                    <h4>抽卡結果</h4>
-                    {order.results.filter((r) => r.published).length === 0 ? (
-                      <p className="note">結果尚未發布</p>
-                    ) : (
-                      order.results
-                        .filter((r) => r.published)
-                        .map((result) => (
-                          <div key={result.id} className="result-block">
-                            <small>抽卡日 {result.drawn_at}</small>
-                            <div className="result-items">
-                              {result.items.map((item) => (
-                                <span
-                                  key={`${result.id}-${item.catalog_id}`}
-                                  className="result-chip"
-                                >
-                                  {item.card_code ? `${item.card_code} · ` : ''}{item.catalog_name} × {item.quantity}
-                                </span>
-                              ))}
-                            </div>
-                          </div>
-                        ))
-                    )}
-                  </div>
+                  <OrderResults title="抽卡結果" results={order.results} />
                   <div className="orders-actions">
                     <Link className="btn soft" to="/cards">
                       查看我的卡片 →

@@ -344,13 +344,9 @@ export function AdminBatchesPage() {
 
   return (
     <section className="page-shell">
-      <div className="admin-head">
-        <div>
-          <h2>代抽批次與交換開放時間</h2>
-          <p>
-            批次是這一輪代抽，例如「2012第一彈第一次」。系列可以選已經建立的，也可以新建一個並為它命名。開放期間就是會員可下單的時間。
-          </p>
-        </div>
+      <div className="admin-head admin-batch-head">
+        <h2>代抽批次與交換開放時間</h2>
+        <p>一批就是一輪代抽。系列可沿用或新建。</p>
         <button
           type="button"
           className="adm-button"

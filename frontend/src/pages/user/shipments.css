@@ -1,3 +1,18 @@
+.shipments-page-head {
+  flex-wrap: wrap;
+}
+
+.shipments-page-head > div:first-child {
+  min-width: 0;
+  flex: 1;
+}
+
+.shipments-cards-link {
+  flex: none;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
 .shipments-stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

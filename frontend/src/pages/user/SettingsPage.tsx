@@ -52,9 +52,6 @@ export function SettingsPage() {
 
       <div className="settings-block">
         <h3>網站風格</h3>
-        <p className="sub">
-          選擇 Cute／Cool／Sexy／Pop。四色共用描邊標題與亮面按鈕風格，只換色調。
-        </p>
 
         <div className="attr-grid">
           {CORE_ATTRIBUTES.map((id) => {

@@ -19,8 +19,8 @@ export function PageHeader({
     <header className="top">
       {menu}
       <div className="top-copy">
-        <div className="eyebrow">{eyebrow}</div>
         <h1>{title}</h1>
+        <div className="eyebrow">{eyebrow}</div>
         <div className="sub">{subtitle}</div>
       </div>
       {account}

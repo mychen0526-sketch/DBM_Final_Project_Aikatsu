@@ -8,7 +8,6 @@ import { fetchMyOrderApplications } from '../../services/api/order-applications'
 import { fetchMyOrders } from '../../services/api/orders'
 import { fetchMyCards } from '../../services/api/draw-results'
 import { StatusBadge } from '../../components/common/StatusBadge'
-import { Mark } from '../../components/common/Mark'
 import { BannerArt } from '../../components/common/BannerArt'
 import './home.css'
 
@@ -87,9 +86,9 @@ export function HomePage() {
     <section className="page-shell">
       <div className="home-hero">
         <div>
-          <p>{member?.nickname}，歡迎回來 <Mark name="a" /></p>
-          <h2>記錄每一次心動</h2>
-          <p>追蹤代抽進度，看看這次又遇見了哪些喜歡的卡片。</p>
+          <p>{member?.nickname}，歡迎回來</p>
+          <h2>今天也要偶像活動</h2>
+          <p>追蹤代抽進度，看看這次有哪些喜歡的卡片</p>
         </div>
         <div className="home-hero-art" aria-hidden="true"><BannerArt index={0} /></div>
       </div>
