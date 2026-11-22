@@ -100,6 +100,7 @@ try {
   const publicBatches = await request('/api/draw-batches')
   assert.equal(publicBatches.status, 200)
   assert.ok(Array.isArray(publicBatches.body.data.batches))
+  assert.ok(publicBatches.body.data.batches.every(batch => batch.status !== 'Cancelled'))
   const openOnly = await request('/api/draw-batches?open_only=true')
   assert.equal(openOnly.status, 200)
   assert.ok(openOnly.body.data.batches.every(batch => batch.status !== 'Cancelled'))
@@ -220,20 +221,27 @@ try {
     order_close_at: iso(3 * day),
     exchange_open_at: iso(2 * day),
     exchange_close_at: iso(4 * day),
-    description: `api_test_${suffix}`,
+    description: `should-not-rename-${suffix}`,
   }
+  const [seriesBefore] = await sql`SELECT COUNT(*)::int AS count FROM card_series`
   for (const body of [
     { ...future, name: ' ' },
     { ...future, order_close_at: future.order_open_at },
     { ...future, unit_price: -1 },
     { ...future, unit_draw_count: 0 },
     { ...future, series_number: 0 },
+    { ...future, series_number: seriesNo + 50 },
+    { ...future, series_id: 'S999999991' },
   ]) {
     const result = await request('/api/admin/draw-batches', { cookie: adminCookie, method: 'POST', body })
     assert.equal(result.status, 400, JSON.stringify(result.body))
   }
   const created = await request('/api/admin/draw-batches', { cookie: adminCookie, method: 'POST', body: future })
   assert.equal(created.status, 201, JSON.stringify(created.body))
+  const [seriesAfter] = await sql`SELECT COUNT(*)::int AS count FROM card_series`
+  assert.equal(seriesAfter.count, seriesBefore.count)
+  const [keptName] = await sql`SELECT description FROM card_series WHERE series_id = ${seriesId}`
+  assert.equal(keptName.description, `api_test_${suffix}`)
   assert.equal(created.body.data.status, 'Scheduled')
   batchIds.push(created.body.data.id)
   const adminList = await request('/api/admin/draw-batches', { cookie: adminCookie })
@@ -267,6 +275,8 @@ try {
   })
   assert.equal(cancelled.status, 200)
   assert.equal(cancelled.body.data.status, 'Cancelled')
+  assert.equal((await request('/api/draw-batches')).body.data.batches.some(batch => batch.id === created.body.data.id), false)
+  assert.equal((await request('/api/admin/draw-batches', { cookie: adminCookie })).body.data.batches.some(batch => batch.id === created.body.data.id), true)
   assert.equal((await request(`/api/admin/draw-batches/${created.body.data.id}/status`, {
     cookie: adminCookie, method: 'PATCH', body: { status: 'Later' },
   })).status, 400)
@@ -279,6 +289,25 @@ try {
   assert.equal((await request('/api/admin/draw-batches/B999999999/status', {
     cookie: adminCookie, method: 'PATCH', body: { status: 'Cancelled' },
   })).status, 404)
+
+  const namedSeries = `新系列_${suffix}`
+  const { series_number: _seriesNumber, ...withoutSeries } = future
+  assert.equal((await request('/api/admin/draw-batches', {
+    cookie: adminCookie, method: 'POST', body: { ...withoutSeries, new_series_name: ' ' },
+  })).status, 400)
+  const named = await request('/api/admin/draw-batches', {
+    cookie: adminCookie, method: 'POST',
+    body: { ...withoutSeries, name: `api-new-series-${suffix}`, new_series_name: `  ${namedSeries}  ` },
+  })
+  assert.equal(named.status, 201, JSON.stringify(named.body))
+  batchIds.push(named.body.data.id)
+  const namedSeriesId = Number(String(named.body.data.series_id).replace(/^S0*/i, ''))
+  seriesIds.push(namedSeriesId)
+  assert.equal(named.body.data.description, namedSeries)
+  assert.notEqual(named.body.data.name, namedSeries)
+  const [namedRow] = await sql`SELECT description, (SELECT COUNT(*)::int FROM card_catalog c WHERE c.series_id = card_series.series_id) AS cards FROM card_series WHERE series_id = ${namedSeriesId}`
+  assert.equal(namedRow.description, namedSeries)
+  assert.equal(namedRow.cards, 0)
 
   console.log('PASS: health, catalog read/edit, site settings, public batches, admin batch lifecycle')
 } finally {

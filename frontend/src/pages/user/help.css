@@ -92,7 +92,8 @@
 .help-flow {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
+  column-gap: 10px;
+  row-gap: 6px;
   margin: 16px 0;
 }
 
@@ -102,12 +103,15 @@
   border-radius: 14px;
   padding: 14px 12px;
   display: grid;
-  gap: 6px;
+  grid-template-rows: subgrid;
+  grid-row: span 3;
+  align-items: start;
   justify-items: start;
 }
 
 .help-flow-item b {
   font-size: 13px;
+  line-height: 1.45;
 }
 
 .help-flow-item small {
@@ -132,9 +136,24 @@
   margin-top: 8px;
 }
 
+.help-page .help-alert {
+  display: block;
+  margin: 14px 0 0;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: linear-gradient(120deg, #ffe56a, #ffc83d);
+  border: 2px solid #f08a00;
+  color: #8a3200;
+  font-weight: 900;
+  font-size: 15px;
+  line-height: 1.7;
+  box-shadow: 0 8px 18px #f0b83a66;
+}
+
 @media (max-width: 900px) {
   .help-flow {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 10px;
   }
 }
 

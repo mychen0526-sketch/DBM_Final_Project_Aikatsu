@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import type { DrawBatch, OrderApplication, OrderApplicationCreateRequest, SiteSettings } from '@yuto-aikatsu/shared'
-import { isDrawBatchOrderOpen, drawBatchOrderAvailabilityLabel } from '@yuto-aikatsu/shared'
+import { deriveDrawBatchStatus, isDrawBatchOrderOpen, drawBatchOrderAvailabilityLabel } from '@yuto-aikatsu/shared'
 import { ApiError } from '../../services/api/client'
 import { fetchDrawBatches } from '../../services/api/draw-batches'
 import { submitOrderApplication } from '../../services/api/order-applications'
@@ -10,6 +10,54 @@ import { BannerArt } from '../../components/common/BannerArt'
 import './order.css'
 
 const money = (value: number) => `NT$ ${value.toLocaleString('zh-TW')}`
+const HOUR_MS = 60 * 60 * 1000
+const DAY_MS = 24 * HOUR_MS
+
+function batchesForOrderPage(batches: DrawBatch[], now = new Date()) {
+  const nowMs = now.getTime()
+  return batches
+    .filter((batch) => {
+      if (batch.status === 'Cancelled') return false
+      const derived = deriveDrawBatchStatus(batch.order_open_at, batch.order_close_at, now)
+      if (derived === 'Open') return true
+      if (derived === 'Scheduled') {
+        const openMs = new Date(batch.order_open_at).getTime()
+        return Number.isFinite(openMs) && openMs > nowMs && openMs - nowMs <= 7 * DAY_MS
+      }
+      if (!batch.order_close_at) return false
+      const closeMs = new Date(batch.order_close_at).getTime()
+      return Number.isFinite(closeMs) && closeMs < nowMs && nowMs - closeMs <= 2 * DAY_MS
+    })
+    .sort((a, b) => {
+      const rank = (batch: DrawBatch) => {
+        const derived = deriveDrawBatchStatus(batch.order_open_at, batch.order_close_at, now)
+        if (derived === 'Open') return 0
+        if (derived === 'Scheduled') return 1
+        return 2
+      }
+      const diff = rank(a) - rank(b)
+      if (diff !== 0) return diff
+      if (rank(a) === 1) {
+        return new Date(a.order_open_at).getTime() - new Date(b.order_open_at).getTime()
+      }
+      if (rank(a) === 2) {
+        return new Date(b.order_close_at ?? 0).getTime() - new Date(a.order_close_at ?? 0).getTime()
+      }
+      return 0
+    })
+}
+
+function opensInLabel(openAt: string, now = new Date()) {
+  const diff = new Date(openAt).getTime() - now.getTime()
+  if (!Number.isFinite(diff) || diff <= 0) return '即將開放'
+  const days = Math.floor(diff / DAY_MS)
+  const hours = Math.floor((diff % DAY_MS) / HOUR_MS)
+  const minutes = Math.floor((diff % HOUR_MS) / 60_000)
+  if (days > 0) return hours > 0 ? `還有 ${days} 天 ${hours} 小時開放` : `還有 ${days} 天開放`
+  if (hours > 0) return minutes > 0 ? `還有 ${hours} 小時 ${minutes} 分鐘開放` : `還有 ${hours} 小時開放`
+  return `還有 ${Math.max(1, minutes)} 分鐘開放`
+}
+
 function localDateTime() {
   const now = new Date()
   return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 16)
@@ -40,9 +88,10 @@ export function OrderApplyPage() {
     setLoadError(null)
     Promise.all([fetchDrawBatches(), getSiteSettings()]).then(([data, settings]) => {
       if (cancelled) return
-      setBatches(data.batches)
+      const visible = batchesForOrderPage(data.batches)
+      setBatches(visible)
       setPayment(settings)
-      setSelectedId(data.batches.find(batch => isDrawBatchOrderOpen(batch))?.id ?? data.batches[0]?.id ?? null)
+      setSelectedId(visible.find(batch => isDrawBatchOrderOpen(batch))?.id ?? visible[0]?.id ?? null)
       setUnits(1)
     }).catch((err: unknown) => {
       if (!cancelled) setLoadError(err instanceof ApiError ? err.message : '無法載入批次，請稍後重試。')
@@ -129,8 +178,8 @@ export function OrderApplyPage() {
                     <input type="radio" name="orderbatch" value={batch.id} checked={selectedId === batch.id} disabled={!open}
                       onChange={() => { setSelectedId(batch.id); setUnits(1) }} />
                     <span><span className="batch-title">{batch.name}</span>
-                      <span className="subtitle order-batch-details">每 {batch.unit_draw_count} 抽 {money(batch.unit_price)}</span>
-                      {!open && <span className="subtitle">{drawBatchOrderAvailabilityLabel(batch)}</span>}
+                      <span className="subtitle order-batch-details">系列：{batch.description?.trim() || `第 ${batch.series_number} 彈`} · 每 {batch.unit_draw_count} 抽 {money(batch.unit_price)}</span>
+                      {!open && <span className="subtitle">{drawBatchOrderAvailabilityLabel(batch)}{deriveDrawBatchStatus(batch.order_open_at, batch.order_close_at) === 'Scheduled' && batch.order_open_at ? ` · ${opensInLabel(batch.order_open_at)}` : ''}</span>}
                     </span>
                   </label>
                 })}

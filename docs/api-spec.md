@@ -181,7 +181,7 @@ JSON body：`{ "username": "sakura", "password": "..." }`。
 
 | Query | 說明 |
 |---|---|
-| `open_only=true` | 只回傳「目前落在開放期間內」且未取消的批次（可下單＝開放期間） |
+| `open_only=true` | 只回傳目前可下單的批次。未加這個參數時，仍會列出尚未開始與已截止的批次。已取消的批次一律不回傳。 |
 
 **回應 `data`**
 
@@ -190,7 +190,8 @@ JSON body：`{ "username": "sakura", "password": "..." }`。
   "batches": [
     {
       "id": "B001",
-      "name": "第 1 彈｜星光收藏",
+      "name": "2012第一彈第一次",
+      "series_id": "S001",
       "series_number": 1,
       "unit_draw_count": 10,
       "unit_price": 300,
@@ -199,11 +200,13 @@ JSON body：`{ "username": "sakura", "password": "..." }`。
       "order_close_at": "2026-10-31T15:59:59.000Z",
       "exchange_open_at": "2026-10-16T02:00:00.000Z",
       "exchange_close_at": "2026-10-25T15:59:59.000Z",
-      "description": "第 1 彈｜星光收藏"
+      "description": "初代アイカツ！｜2012 第1彈"
     }
   ]
 }
 ```
+
+`name` 是這一輪代抽的名字。`series_id` 指向已存在的 `card_series`，`description` 是該系列名稱，不是批次說明。建立或修改批次不會改系列名稱，也不會新建系列。
 
 ### `GET /api/card-series`
 
@@ -316,20 +319,22 @@ JSON body：`{ "username": "sakura", "password": "..." }`。
 
 ```json
 {
-  "name": "第 4 彈｜測試",
-  "series_number": 4,
+  "name": "2012第一彈第一次",
+  "series_id": "S002",
+  "series_number": 2,
   "unit_draw_count": 10,
   "unit_price": 300,
   "status": "Open",
   "order_open_at": "2026-11-01T00:00:00.000Z",
   "order_close_at": "2026-11-30T23:59:59.000Z",
   "exchange_open_at": null,
-  "exchange_close_at": null,
-  "description": "第 4 彈｜測試"
+  "exchange_close_at": null
 }
 ```
 
-未帶交換期間時，後端會以申請期間推預設值（DB 欄位 NOT NULL）。
+`series_id` 與 `series_number` 至少要有一個，而且必須對到已經存在的系列。有 `series_id` 時以它為準。找不到系列回 400。若改帶 `new_series_name`，後端會新建一個尚未匯入卡面的系列，名稱用這個欄位，彈數自動接在現有最大值之後，批次指向該系列。空白名稱不會建系列。`description` 若有送出也不會改到既有系列。
+
+管理畫面新增批次時必填交換開始與截止。API 若沒帶 `exchange_open_at`，開始時間會沿用可下單開始；沒帶 `exchange_close_at` 時，結束時間沿用可下單截止，若可下單截止也沒有，則為開始時間加 14 天。這兩個欄位在資料庫不可為空。
 
 ### `PATCH /api/admin/draw-batches/:id`
 
@@ -340,8 +345,10 @@ JSON body：`{ "username": "sakura", "password": "..." }`。
 只更新狀態。
 
 ```json
-{ "status": "Closed" }
+{ "status": "Cancelled" }
 ```
+
+`Cancelled` 會取消批次。傳其他狀態時不會照字面寫入，而是依可下單期間重新推導，因此已取消的批次可以這樣恢復。
 
 ---
 
@@ -610,8 +617,8 @@ items 欄位為 catalog_id、card_code、catalog_name、quantity；card_code 為
 每張包含 `id`（I001）、`catalog_id`、`card_code`、`result_id`、`name`、`character_name`、
 `rarity`、`part`、`attribute`（cute/cool/sexy/pop，可 null）、`brand`（NOT NULL，無官方品牌為「無品牌」）、`image_url`、
 `series_number`、`series_description`、`batch_id`、`batch_name`、
-`exchange_status`、`original_owner_id`、`current_owner_id`、`acquired_at`。
-狀態 Available 並不取代交換 API 的原始所有權、出貨與期間檢查。
+`exchange_status`、`shipped`、`original_owner_id`、`current_owner_id`、`acquired_at`。
+`shipped` 為 true 代表這張卡有一筆已出貨的出貨單；待出貨與已取消不算。狀態 Available 並不取代交換 API 的原始所有權、出貨與期間檢查。
 共用型別見 `shared/src/draw-results.ts`。
 
 | HTTP | 錯誤碼 | 說明 |

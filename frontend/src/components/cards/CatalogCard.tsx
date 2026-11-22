@@ -10,7 +10,6 @@ interface CatalogCardProps {
   attribute?: CardAttribute | null
   brand?: string
   imageUrl?: string | null
-  sourceUrl?: string | null
   seriesNumber: number
   seriesLabel?: string
   characterName?: string
@@ -25,7 +24,6 @@ export function CatalogCard({
   attribute,
   brand,
   imageUrl,
-  sourceUrl,
   seriesNumber,
   seriesLabel,
   characterName,
@@ -33,7 +31,6 @@ export function CatalogCard({
 }: CatalogCardProps) {
   const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null)
   const showImage = !!imageUrl && imageUrl !== failedImageUrl
-  const attributeLabel = attribute ? ATTRIBUTE_META[attribute].labelEn : null
   const seriesText = seriesLabel?.trim() || `第 ${seriesNumber} 彈`
   const mark: MarkName = attribute === 'cool' ? 'b' : attribute === 'sexy' ? 'c' : attribute === 'pop' ? 'd' : 'a'
 
@@ -60,23 +57,16 @@ export function CatalogCard({
       <div className="catalog-card-code">{cardCode ? `官方卡號 ${cardCode}` : '官方卡號尚未設定'}</div>
       <small>
         {seriesText}
-        {attributeLabel ? ` · ${attributeLabel}` : ''}
-        {brand ? ` · ${brand}` : ''}
         {characterName ? ` · ${characterName}` : ''}
         {part ? ` · ${part}` : ''}
       </small>
       <div className="catalog-card-footer">
-        {brand ? <span className="chip catalogchip">{brand}</span> : null}
         {attribute ? (
           <span className={`chip catalog-attr catalog-attr-${attribute}`}>
             {ATTRIBUTE_META[attribute].label}
           </span>
         ) : null}
-        {sourceUrl ? (
-          <a className="catalog-source-link" href={sourceUrl} target="_blank" rel="noreferrer">
-            官方來源 ↗
-          </a>
-        ) : null}
+        {brand ? <span className="chip catalogchip">{brand}</span> : null}
       </div>
     </article>
   )

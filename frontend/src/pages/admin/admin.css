@@ -6,6 +6,16 @@
   margin-bottom: 18px;
 }
 
+.admin-head > div {
+  min-width: 0;
+  flex: 1;
+}
+
+.admin-head .adm-button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
 .admin-head h2 {
   margin: 0;
   font-size: 22px;
@@ -410,8 +420,20 @@
   color: #765e70;
 }
 
-.adm-form .wide {
+.adm-form .wide,
+.adm-form-actions {
   grid-column: 1 / -1;
+}
+
+.adm-form-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.adm-form-actions .batch-cancel {
+  margin-left: auto;
+  white-space: nowrap;
 }
 
 .adm-form select.adm-input {

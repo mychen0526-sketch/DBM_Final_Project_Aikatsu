@@ -25,6 +25,16 @@ export function CatalogPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [reloadCount, setReloadCount] = useState(0)
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const [narrowFilters, setNarrowFilters] = useState(() => window.matchMedia('(max-width: 760px)').matches)
+
+  useEffect(() => {
+    const query = window.matchMedia('(max-width: 760px)')
+    const update = () => setNarrowFilters(query.matches)
+    update()
+    query.addEventListener('change', update)
+    return () => query.removeEventListener('change', update)
+  }, [])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -116,14 +126,31 @@ export function CatalogPage() {
       <div className="sectiontop">
         <div>
           <h2 className="page-banner-title"><BannerArt index={4} />卡面圖鑑</h2>
-          <p>依彈數、屬性、品牌、角色、稀有度與服裝類型查詢卡面種類。</p>
+          <p>依系列找卡面。還沒匯入的系列會標出來，這裡不跟著某一輪代抽批次。</p>
         </div>
         <span className="tag">
           {loading ? '載入中…' : error ? '載入失敗' : `共 ${cards.length} 種卡面`}
         </span>
       </div>
 
-      <div className="category-panel">
+      <details
+        className="category-panel catalog-filter-panel"
+        open={!narrowFilters || filtersOpen}
+        onToggle={(event) => {
+          if (!narrowFilters) {
+            event.currentTarget.open = true
+            return
+          }
+          setFiltersOpen(event.currentTarget.open)
+        }}
+      >
+        <summary>
+          <span>{hasFilters ? '篩選中' : '篩選'}</span>
+          <span className="category-summary-count">
+            {loading ? '載入中…' : error ? '載入失敗' : `顯示 ${filtered.length} / ${cards.length} 種`}
+          </span>
+        </summary>
+        <div className="catalog-filter-body">
         <div className="category-label">選擇卡片系列</div>
         <div className="category-row">
           <button
@@ -144,7 +171,7 @@ export function CatalogPage() {
               disabled={loading || !!error}
               onClick={() => setSeriesFilter(seriesNumber)}
             >
-              {seriesLabel(seriesNumber)} · {seriesCardCount(seriesNumber)} 種
+              {seriesLabel(seriesNumber)} · {seriesCardCount(seriesNumber) > 0 ? `${seriesCardCount(seriesNumber)} 種` : '尚未匯入'}
             </button>
           ))}
         </div>
@@ -242,7 +269,8 @@ export function CatalogPage() {
             </button>
           </div>
         ) : null}
-      </div>
+        </div>
+      </details>
 
       {loading ? (
         <div className="empty" role="status">載入卡面中…</div>
@@ -277,7 +305,6 @@ export function CatalogPage() {
                 attribute={card.attribute}
                 brand={card.brand}
                 imageUrl={card.image_url}
-                sourceUrl={card.source_url}
                 seriesNumber={card.series_number}
                 seriesLabel={seriesLabel(card.series_number)}
                 characterName={card.character_name}
@@ -290,7 +317,7 @@ export function CatalogPage() {
 
       {!loading && !error && cards.some((card) => card.source_url) ? (
         <p className="micro-note">
-          卡圖與日文原始資料來自官方圖鑑；中文服裝名稱為本專案譯名，可由各卡面的官方來源查核。
+          卡圖與日文原始資料來自官方圖鑑；中文服裝名稱為本專案譯名。
         </p>
       ) : null}
 

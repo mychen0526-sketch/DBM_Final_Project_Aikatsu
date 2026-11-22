@@ -61,8 +61,9 @@ a {
 }
 
 .app-shell {
-  max-width: 1340px;
-  margin: auto;
+  width: 100%;
+  max-width: none;
+  margin: 0;
   min-height: 100vh;
   display: flex;
 }
@@ -413,7 +414,28 @@ a {
 
 @media (max-width: 760px) {
   .main {
-    padding: 18px 15px 95px;
+    padding: 18px 15px 36px;
+  }
+
+  .top {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    row-gap: 14px;
+  }
+
+  .menu-toggle {
+    order: 1;
+  }
+
+  .top > .account-bar {
+    order: 2;
+    margin-left: auto;
+  }
+
+  .top-copy {
+    order: 3;
+    flex: 1 0 100%;
+    min-width: 0;
   }
 
   .top h1 {

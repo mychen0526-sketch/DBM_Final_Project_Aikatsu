@@ -1,10 +1,11 @@
-import { useRef, useState, type FormEvent } from 'react'
+import { useMemo, useRef, useState, type FormEvent } from 'react'
 import { calculateManualOrderTotal, drawBatchOrderAvailabilityLabel, type AdminMember, type AdminOrder, type DrawBatch, type ManualOrderCreateRequest } from '@yuto-aikatsu/shared'
 import { getAdminMembers } from '../../services/api/admin-members'
 import { fetchAdminDrawBatches } from '../../services/api/admin-draw-batches'
 import { createManualOrder } from '../../services/api/orders'
 import { ApiError } from '../../services/api/client'
 import { Modal } from '../common/Modal'
+import { filterAdminMembers, MEMBER_SEARCH_PLACEHOLDER } from '../../pages/admin/member-search'
 
 const money = (amount: number) => `NT$ ${amount.toLocaleString('zh-TW')}`
 
@@ -13,6 +14,7 @@ export function ManualOrderCreate({ onCreated }: { onCreated: (order: AdminOrder
   const [members, setMembers] = useState<AdminMember[]>([])
   const [batches, setBatches] = useState<DrawBatch[]>([])
   const [memberId, setMemberId] = useState('')
+  const [memberQuery, setMemberQuery] = useState('')
   const [batchId, setBatchId] = useState('')
   const [drawCount, setDrawCount] = useState('1')
   const [key, setKey] = useState(() => crypto.randomUUID())
@@ -23,6 +25,11 @@ export function ManualOrderCreate({ onCreated }: { onCreated: (order: AdminOrder
   const [busy, setBusy] = useState(false)
   const busyRef = useRef(false)
   const selected = batches.find(batch => batch.id === batchId)
+  const selectedMember = members.find(member => member.id === memberId)
+  const matchingMembers = useMemo(
+    () => filterAdminMembers(members, memberQuery),
+    [members, memberQuery],
+  )
   let total: number | null = null
   let pricingError = ''
   if (selected && drawCount !== '') {
@@ -47,7 +54,7 @@ export function ManualOrderCreate({ onCreated }: { onCreated: (order: AdminOrder
   function begin() {
     setOpen(true)
     if (pending) { setError('上次建立結果尚未確認，請重試同一筆資料，或關閉後重新整理訂單列表確認。'); return }
-    setError(''); setKey(crypto.randomUUID()); void loadOptions(true)
+    setError(''); setMemberQuery(''); setKey(crypto.randomUUID()); void loadOptions(true)
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -78,12 +85,25 @@ export function ManualOrderCreate({ onCreated }: { onCreated: (order: AdminOrder
         <p>直接替指定會員建立待抽訂單，不經會員申請與付款審核；可補登已截止批次。</p>
         {loading ? <p role="status">載入會員與批次中…</p> : loadError ? <p role="alert">{loadError}</p> : <>
           <fieldset className="manual-order-fields" disabled={busy || !!pending}>
-            <label htmlFor="manual-order-member">會員
-              <select id="manual-order-member" className="adm-input" required value={memberId} onChange={event => setMemberId(event.target.value)}>
-                <option value="">請選擇會員</option>
-                {members.map(member => <option key={member.id} value={member.id}>{member.nickname}（{member.id}）</option>)}
-              </select>
-            </label>
+            <fieldset className="shipping-member-picker">
+              <legend className="adm-mini">會員</legend>
+              <input id="manual-order-member" type="search" className="adm-input" placeholder={MEMBER_SEARCH_PLACEHOLDER}
+                value={memberQuery} onChange={event => setMemberQuery(event.target.value)} />
+              {matchingMembers.length === 0 ? <p className="adm-mini" role="status">沒有符合的會員</p> : (
+                <div className="shipping-member-results">
+                  {matchingMembers.map(member => (
+                    <label key={member.id} className="admin-card-select">
+                      <input type="radio" name="manual-order-member" checked={memberId === member.id} onChange={() => setMemberId(member.id)} />
+                      <span>
+                        <b>{member.nickname}</b>
+                        <small>{[member.username, member.name, member.id, member.phone].filter(Boolean).join(' · ')}</small>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              )}
+            </fieldset>
+            {selectedMember && <p className="adm-mini" role="status">這筆訂單的會員：{selectedMember.nickname}（{selectedMember.id}）</p>}
             <label htmlFor="manual-order-batch">代抽批次
               <select id="manual-order-batch" className="adm-input" required value={batchId} onChange={event => {
                 setBatchId(event.target.value)

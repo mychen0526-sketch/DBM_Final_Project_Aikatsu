@@ -98,7 +98,9 @@
   display: block;
 }
 
-.mobile-nav {
+.menu-toggle,
+.sidebar-close,
+.sidebar-backdrop {
   display: none;
 }
 
@@ -204,48 +206,94 @@
 }
 
 @media (max-width: 760px) {
-  .sidebar {
-    display: none;
-  }
-
-  .mobile-nav {
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    display: flex;
-    background: #ffffffef;
-    backdrop-filter: blur(10px);
-    z-index: 20;
-    border-top: 1px solid var(--border);
-    padding: 9px 5px max(9px, env(safe-area-inset-bottom));
-  }
-
-  .mobile-nav a {
-    flex: 1;
-    border: 0;
-    background: transparent;
-    display: grid;
-    justify-items: center;
-    gap: 3px;
-    color: var(--muted);
-    font-size: 11px;
-  }
-
-  .mobile-nav a .ico {
-    width: 28px;
-    height: 32px;
-  }
-
-  .mobile-nav a .ico img {
-    width: 28px;
-    height: 32px;
-    object-fit: contain;
-    display: block;
-  }
-
-  .mobile-nav a.active {
+  .menu-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex: none;
+    align-self: flex-start;
+    border: 1px solid color-mix(in srgb, var(--pink) 28%, white);
+    background: white;
     color: var(--pink);
-    font-weight: 900;
+    border-radius: 12px;
+    padding: 8px 12px;
+    font-weight: 800;
+    font-size: 13px;
+  }
+
+  .menu-toggle-bars {
+    position: relative;
+    width: 16px;
+    height: 2px;
+    border-radius: 2px;
+    background: currentColor;
+  }
+
+  .menu-toggle-bars::before,
+  .menu-toggle-bars::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    width: 16px;
+    height: 2px;
+    border-radius: 2px;
+    background: currentColor;
+  }
+
+  .menu-toggle-bars::before {
+    top: -5px;
+  }
+
+  .menu-toggle-bars::after {
+    top: 5px;
+  }
+
+  .sidebar {
+    position: fixed;
+    z-index: 40;
+    top: 0;
+    left: 0;
+    width: min(270px, 86vw);
+    height: 100vh;
+    height: 100dvh;
+    transform: translateX(-105%);
+    transition: transform 0.2s ease;
+  }
+
+  .sidebar.open {
+    transform: none;
+    box-shadow: 12px 0 32px rgba(51, 38, 60, 0.16);
+  }
+
+  .sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    border: 0;
+    padding: 0;
+    background: rgba(51, 38, 60, 0.38);
+  }
+
+  .sidebar-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    margin-left: auto;
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: 10px;
+    background: #f6eff4;
+    color: var(--pink);
+    font-size: 20px;
+    line-height: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar {
+    transition: none;
   }
 }

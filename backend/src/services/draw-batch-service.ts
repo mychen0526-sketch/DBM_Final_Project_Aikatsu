@@ -9,6 +9,7 @@ import type { DbEnv } from '../db/client.js'
 import {
   BatchHasApplicationsError,
   BatchHasOrdersError,
+  UnknownSeriesError,
   createDrawBatch,
   getDrawBatchById,
   listDrawBatches,
@@ -81,7 +82,17 @@ export async function createAdminDrawBatch(
   const name = body.name?.trim()
   if (!name) throw new ValidationError('請填寫批次名稱')
 
-  assertPositiveInt(body.series_number, 'series_number')
+  const newSeriesName = body.new_series_name?.trim() ?? ''
+  if (newSeriesName.length > 500) throw new ValidationError('系列名稱請在 500 字以內')
+  if (!newSeriesName) {
+    if (body.series_id?.trim()) {
+      if (body.series_number !== undefined) assertPositiveInt(body.series_number, 'series_number')
+    } else {
+      assertPositiveInt(body.series_number ?? Number.NaN, 'series_number')
+    }
+  } else if (body.series_number !== undefined) {
+    assertPositiveInt(body.series_number, 'series_number')
+  }
   assertPositiveInt(body.unit_draw_count, 'unit_draw_count')
   assertNonNegInt(body.unit_price, 'unit_price')
   if (body.status !== undefined) assertStatus(body.status)
@@ -96,14 +107,19 @@ export async function createAdminDrawBatch(
   assertDateOrder(body.order_open_at, body.order_close_at, '開放期間')
   assertDateOrder(body.exchange_open_at, body.exchange_close_at, '交換期間')
 
-  return createDrawBatch(env, {
-    ...body,
-    name,
-    order_close_at: body.order_close_at || null,
-    exchange_open_at: body.exchange_open_at || null,
-    exchange_close_at: body.exchange_close_at || null,
-    description: body.description?.trim() || name,
-  })
+  try {
+    return await createDrawBatch(env, {
+      ...body,
+      name,
+      new_series_name: newSeriesName || undefined,
+      order_close_at: body.order_close_at || null,
+      exchange_open_at: body.exchange_open_at || null,
+      exchange_close_at: body.exchange_close_at || null,
+    })
+  } catch (error) {
+    if (error instanceof UnknownSeriesError) throw new ValidationError(error.message)
+    throw error
+  }
 }
 
 export async function updateAdminDrawBatch(
@@ -137,6 +153,7 @@ export async function updateAdminDrawBatch(
     if (!updated) throw new NotFoundError(`找不到批次 ${id}`)
     return updated
   } catch (error) {
+    if (error instanceof UnknownSeriesError) throw new ValidationError(error.message)
     if (error instanceof BatchHasApplicationsError || error instanceof BatchHasOrdersError) throw new ValidationError(error.message)
     throw error
   }

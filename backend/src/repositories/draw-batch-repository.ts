@@ -16,10 +16,12 @@ type BatchQuery = Sql | postgres.TransactionSql
 
 export class BatchHasApplicationsError extends Error {}
 export class BatchHasOrdersError extends Error {}
+export class UnknownSeriesError extends Error {}
 
 type BatchRow = {
   batch_id: number | string
   batch_name: string
+  series_id: number | string
   series_no: string
   unit_draw_cnt: number
   unit_price: number
@@ -62,12 +64,26 @@ export function parseBatchId(id: string): number | null {
   return Number.isInteger(n) && n > 0 ? n : null
 }
 
+function formatSeriesId(seriesId: number): string {
+  return `S${String(seriesId).padStart(3, '0')}`
+}
+
+export function parseSeriesId(id: string): number | null {
+  const trimmed = id.trim()
+  const padded = /^S0*(\d+)$/i.exec(trimmed)
+  if (padded) return Number(padded[1])
+  const n = Number(trimmed)
+  return Number.isInteger(n) && n > 0 ? n : null
+}
+
 function mapRow(row: BatchRow): DrawBatch {
   const batchId = Number(row.batch_id)
+  const seriesId = Number(row.series_id)
   const seriesNumber = Number.parseInt(String(row.series_no), 10)
   return {
     id: formatBatchId(batchId),
     name: row.batch_name,
+    series_id: formatSeriesId(seriesId),
     series_number: Number.isFinite(seriesNumber) ? seriesNumber : 0,
     unit_draw_count: Number(row.unit_draw_cnt),
     unit_price: Number(row.unit_price),
@@ -85,6 +101,7 @@ async function fetchAll(sql: BatchQuery): Promise<DrawBatch[]> {
     SELECT
       b.batch_id,
       b.batch_name,
+      s.series_id,
       s.series_no,
       b.unit_draw_cnt,
       b.unit_price,
@@ -106,6 +123,7 @@ async function fetchById(sql: BatchQuery, batchId: number): Promise<DrawBatch | 
     SELECT
       b.batch_id,
       b.batch_name,
+      s.series_id,
       s.series_no,
       b.unit_draw_cnt,
       b.unit_price,
@@ -126,23 +144,43 @@ async function fetchById(sql: BatchQuery, batchId: number): Promise<DrawBatch | 
 
 async function resolveSeriesId(
   sql: BatchQuery,
-  seriesNumber: number,
-  description: string | null | undefined,
+  input: { series_id?: string | null; series_number?: number | null },
 ): Promise<number> {
-  const seriesNo = String(seriesNumber)
-  const existing = await sql`
-    SELECT series_id
-    FROM card_series
-    WHERE series_no = ${seriesNo}
-    ORDER BY series_id ASC
-    LIMIT 1
-  `
-  const found = (existing as unknown as { series_id: number | string }[])[0]
-  if (found) return Number(found.series_id)
+  const missing = '請選擇已經建立的系列。還沒匯入卡面的系列可以選，但不能新增不存在的彈數。'
+  if (input.series_id?.trim()) {
+    const seriesId = parseSeriesId(input.series_id)
+    if (seriesId == null) throw new UnknownSeriesError(missing)
+    const rows = await sql`
+      SELECT series_id FROM card_series WHERE series_id = ${seriesId} LIMIT 1
+    `
+    if (!(rows as unknown[]).length) throw new UnknownSeriesError(missing)
+    return seriesId
+  }
+  if (input.series_number != null) {
+    const rows = await sql`
+      SELECT series_id
+      FROM card_series
+      WHERE series_no = ${String(input.series_number)}
+      ORDER BY series_id ASC
+      LIMIT 1
+    `
+    const found = (rows as unknown as { series_id: number | string }[])[0]
+    if (!found) throw new UnknownSeriesError(missing)
+    return Number(found.series_id)
+  }
+  throw new UnknownSeriesError(missing)
+}
 
+async function insertNamedSeries(sql: BatchQuery, name: string): Promise<number> {
+  const rows = await sql`SELECT series_no FROM card_series FOR UPDATE`
+  let next = 1
+  for (const row of rows as unknown as { series_no: string }[]) {
+    const parsed = Number.parseInt(String(row.series_no), 10)
+    if (Number.isInteger(parsed) && parsed >= next) next = parsed + 1
+  }
   const inserted = await sql`
     INSERT INTO card_series (series_no, is_active, description)
-    VALUES (${seriesNo}, TRUE, ${description ?? null})
+    VALUES (${String(next)}, TRUE, ${name})
     RETURNING series_id
   `
   return Number(
@@ -189,12 +227,14 @@ export async function createDrawBatch(
     throw new Error('DATABASE_URL 未設定，無法寫入資料庫')
   }
 
-  return withDb(env, async (sql) => {
-    const seriesId = await resolveSeriesId(
-      sql,
-      input.series_number,
-      input.description ?? input.name,
-    )
+  return withDb(env, (sql) => sql.begin(async (tx) => {
+    const seriesName = input.new_series_name?.trim()
+    const seriesId = seriesName
+      ? await insertNamedSeries(tx, seriesName)
+      : await resolveSeriesId(tx, {
+          series_id: input.series_id,
+          series_number: input.series_number,
+        })
 
     const exchangeStart = input.exchange_open_at ?? input.order_open_at
     const exchangeEnd =
@@ -209,7 +249,7 @@ export async function createDrawBatch(
             input.order_close_at ?? null,
           )
 
-    const inserted = await sql`
+    const inserted = await tx`
       INSERT INTO draw_batches (
         batch_name,
         series_id,
@@ -238,18 +278,10 @@ export async function createDrawBatch(
       (inserted as unknown as { batch_id: number | string }[])[0].batch_id,
     )
 
-    if (input.description != null) {
-      await sql`
-        UPDATE card_series
-        SET description = ${input.description}
-        WHERE series_id = ${seriesId}
-      `
-    }
-
-    const created = await fetchById(sql, batchId)
+    const created = await fetchById(tx, batchId)
     if (!created) throw new Error('建立批次後讀取失敗')
     return created
-  })
+  }))
 }
 
 export async function updateDrawBatch(
@@ -276,10 +308,6 @@ export async function updateDrawBatch(
     }
 
     const name = input.name ?? current.name
-    if (input.series_number !== undefined && input.series_number !== current.series_number) {
-      const [order] = await sql`SELECT order_id FROM orders WHERE batch_id = ${batchId} LIMIT 1`
-      if (order) throw new BatchHasOrdersError('這個批次已有正式訂單，不能修改卡片系列')
-    }
     const unitDraw = input.unit_draw_count ?? current.unit_draw_count
     const unitPrice = input.unit_price ?? current.unit_price
     const openAt = input.order_open_at ?? current.order_open_at
@@ -310,12 +338,14 @@ export async function updateDrawBatch(
           ? 'Cancelled'
           : deriveDrawBatchStatus(openAt, closeAt)
 
-    const seriesNumber = input.series_number ?? current.series_number
-    const seriesId = await resolveSeriesId(
-      sql,
-      seriesNumber,
-      input.description ?? current.description ?? name,
-    )
+    const seriesId = await resolveSeriesId(sql, {
+      series_id: input.series_id,
+      series_number: input.series_number ?? current.series_number,
+    })
+    if (formatSeriesId(seriesId) !== current.series_id) {
+      const [order] = await sql`SELECT order_id FROM orders WHERE batch_id = ${batchId} LIMIT 1`
+      if (order) throw new BatchHasOrdersError('這個批次已有正式訂單，不能修改卡片系列')
+    }
 
     await sql`
       UPDATE draw_batches SET
@@ -330,14 +360,6 @@ export async function updateDrawBatch(
         unit_draw_cnt = ${unitDraw}
       WHERE batch_id = ${batchId}
     `
-
-    if (input.description !== undefined) {
-      await sql`
-        UPDATE card_series
-        SET description = ${input.description}
-        WHERE series_id = ${seriesId}
-      `
-    }
 
     return fetchById(sql, batchId)
   }))

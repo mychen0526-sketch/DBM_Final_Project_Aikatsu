@@ -7,7 +7,7 @@
 TRUNCATE draw_batches, card_series RESTART IDENTITY CASCADE;
 
 INSERT INTO card_series (series_id, series_no, is_active, description) VALUES
-  (1, '1', TRUE,  'アイカツ！アンコール｜第1彈'),
+  (1, '1', TRUE,  'アイカツ！アンコール｜2026シリーズ第1彈'),
   (2, '2', TRUE,  '初代アイカツ！｜2012 第1彈'),
   (3, '3', TRUE,  '初代アイカツ！｜2014シリーズ第1彈'),
   (4, '4', TRUE,  '初代アイカツ！｜2016シリーズ第1彈');

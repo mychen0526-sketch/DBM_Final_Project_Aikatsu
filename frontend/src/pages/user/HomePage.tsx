@@ -98,7 +98,7 @@ export function HomePage() {
         <div className="sectiontop">
           <div><h2 id="home-personal-title">我的訂單與卡片</h2><p>查看你的申請、抽卡進度與目前持有的卡片。</p></div>
           <button type="button" className="btn soft" disabled={personalLoading}
-            onClick={() => setPersonalAttempt(value => value + 1)}>重新整理摘要</button>
+            onClick={() => setPersonalAttempt(value => value + 1)}>重新整理</button>
         </div>
         {personalLoading ? <div className="empty" role="status">載入你的訂單與卡片中…</div>
           : current?.status === 'error' ? (
@@ -149,7 +149,7 @@ export function HomePage() {
 
       <section aria-labelledby="home-batches-title" className="home-batches">
         <div className="sectiontop">
-          <div><h2 id="home-batches-title">目前開放的代抽批次</h2><p>選擇喜歡的系列，開始新的代抽。</p></div>
+          <div><h2 id="home-batches-title">目前開放的代抽批次</h2><p>選擇這一輪代抽，開始下單。</p></div>
           <Link className="btn primary" to="/order">去下單 →</Link>
         </div>
         {batchesLoading ? <div className="empty" role="status">載入代抽批次中…</div>
@@ -162,8 +162,7 @@ export function HomePage() {
               <div className="home-item-head">
                 <strong>{batch.name}</strong><StatusBadge status={batch.status} label="開放中" tone="ok" />
               </div>
-              <p className="note">第 {batch.series_number} 彈 · 每 {batch.unit_draw_count} 抽 NT$ {batch.unit_price.toLocaleString('zh-TW')}</p>
-              {batch.description ? <p className="sub">{batch.description}</p> : null}
+              <p className="note">系列：{batch.description?.trim() || `第 ${batch.series_number} 彈`} · 每 {batch.unit_draw_count} 抽 NT$ {batch.unit_price.toLocaleString('zh-TW')}</p>
             </article>
           ))}</div>}
       </section>

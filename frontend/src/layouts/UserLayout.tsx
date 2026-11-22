@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../app/AuthContext'
 import { AccountBar } from '../components/common/AccountBar'
@@ -73,6 +73,11 @@ const TITLE_MAP: Record<string, { title: string; subtitle: string }> = {
 export function UserLayout() {
   const { member, loading, error, retry } = useAuth()
   const location = useLocation()
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [narrow, setNarrow] = useState(() => window.matchMedia('(max-width: 760px)').matches)
+  const menuButtonRef = useRef<HTMLButtonElement>(null)
+  const sidebarRef = useRef<HTMLElement>(null)
+  const menuWasOpen = useRef(false)
   const meta = location.pathname.startsWith('/exchange/') && !location.pathname.startsWith('/exchange/requests')
     ? { title: '貼文詳情', subtitle: '看看想出、想求的卡片和聯絡方式，也可以直接留言。' }
     : TITLE_MAP[location.pathname] ?? { title: 'ゆうとアイカツ', subtitle: '' }
@@ -81,6 +86,46 @@ export function UserLayout() {
     window.scrollTo(0, 0)
   }, [location.pathname])
 
+  useEffect(() => {
+    setMenuOpen(false)
+  }, [location.pathname])
+
+  useEffect(() => {
+    const query = window.matchMedia('(max-width: 760px)')
+    const update = () => {
+      setNarrow(query.matches)
+      if (!query.matches) setMenuOpen(false)
+    }
+    update()
+    query.addEventListener('change', update)
+    return () => query.removeEventListener('change', update)
+  }, [])
+
+  useEffect(() => {
+    if (!menuOpen) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      setMenuOpen(false)
+    }
+    document.addEventListener('keydown', onKey)
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    sidebarRef.current?.querySelector('a')?.focus()
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.body.style.overflow = previousOverflow
+    }
+  }, [menuOpen])
+
+  useEffect(() => {
+    if (menuWasOpen.current && !menuOpen) menuButtonRef.current?.focus()
+    menuWasOpen.current = menuOpen
+  }, [menuOpen])
+
+  function closeMenu() {
+    setMenuOpen(false)
+  }
+
   function itemActive(to: string, isActive: boolean) {
     const viewingPost = to === '/exchange' && location.pathname.startsWith('/exchange/') && !location.pathname.startsWith('/exchange/requests')
     return isActive || viewingPost ? 'active' : undefined
@@ -88,10 +133,19 @@ export function UserLayout() {
 
   return (
     <div className="app-shell">
-      <aside className="sidebar">
+      {menuOpen && (
+        <button type="button" className="sidebar-backdrop" aria-label="關閉選單" onClick={closeMenu} />
+      )}
+      <aside
+        id="member-sidebar"
+        ref={sidebarRef}
+        className={menuOpen ? 'sidebar open' : 'sidebar'}
+        inert={narrow && !menuOpen ? true : undefined}
+      >
         <div className="brand">
           <div className="logo">✦</div>
           <span>ゆうとアイカツ</span>
+          <button type="button" className="sidebar-close" aria-label="關閉" onClick={closeMenu}>×</button>
         </div>
         <nav className="nav" aria-label="會員選單">
           {USER_NAV.map((item) => (
@@ -108,31 +162,30 @@ export function UserLayout() {
         </nav>
       </aside>
 
-      <main className="main">
+      <main className="main" inert={menuOpen ? true : undefined}>
         <PageHeader
           eyebrow="AIKATSU CARD EXCHANGE"
           title={meta.title}
           subtitle={meta.subtitle}
           account={<AccountBar />}
+          menu={(
+            <button
+              ref={menuButtonRef}
+              type="button"
+              className="menu-toggle"
+              aria-expanded={menuOpen}
+              aria-controls="member-sidebar"
+              onClick={() => setMenuOpen((open) => !open)}
+            >
+              <span className="menu-toggle-bars" aria-hidden="true" />
+              選單
+            </button>
+          )}
         />
         {loading ? <p role="status">正在載入會員資料…</p> : error ? (
           <div role="alert">{error} <button type="button" className="btn soft" onClick={retry}>重試</button></div>
         ) : member ? <Outlet key={member.id} /> : null}
       </main>
-
-      <nav className="mobile-nav">
-        {USER_NAV.slice(0, 5).map((item) => (
-          <NavLink
-            key={item.to}
-            to={item.to}
-            end={'end' in item ? item.end : false}
-            className={({ isActive }) => itemActive(item.to, isActive)}
-          >
-            <span className="ico">{'icon' in item ? <img src={item.icon} alt="" /> : null}</span>
-            {item.label.replace('代抽', '').replace('我的', '')}
-          </NavLink>
-        ))}
-      </nav>
     </div>
   )
 }
