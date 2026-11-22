@@ -204,8 +204,9 @@ a {
 }
 
 .page-banner-title img {
-  width: 92px;
-  height: 58px;
+  width: auto;
+  height: 75px;
+  max-width: 140px;
   object-fit: contain;
   flex: none;
 }
