@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Toast } from '../../components/common/Toast'
+import { AdminActionDialog } from '../../components/admin/AdminActionDialog'
 import { Mark } from '../../components/common/Mark'
 import { MAX_SHIPPING_FEE, SHIPMENT_STATUS_LABEL, type AdminMember, type AdminAvailableCard, type AdminShipment, type ShipmentStatus } from '@yuto-aikatsu/shared'
 import { getAdminMembers } from '../../services/api/admin-members'
@@ -35,6 +36,7 @@ export function AdminShippingPage() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
+  const [shipmentAction, setShipmentAction] = useState<{ shipment: AdminShipment; action: 'cancel' | 'ship' } | null>(null)
 
   const eligibleMembers = useMemo(
     () => members.filter((m) => m.approval_status === 'Approved' && m.account_status === 'Active' && m.role === 'User'),
@@ -168,37 +170,20 @@ export function AdminShippingPage() {
     }
   }
 
-  async function cancelShipment(id: string) {
-    const s = shipments.find((x) => x.id === id)
-    if (!s || s.status !== 'Pending') return
-    const reason = window.prompt(
-      '請填寫取消原因（取消後保留歷史明細，卡片恢復可分配）',
-      '出貨卡片選取有誤',
-    )
-    if (reason === null || !reason.trim()) return
+  async function confirmShipmentAction(reason: string) {
+    if (!shipmentAction) return
+    const { shipment: { id }, action } = shipmentAction
     setBusy(true)
     try {
-      await cancelAdminShipment(id, { cancellation_reason: reason.trim() })
-      await Promise.all([loadShipments(), loadCards(memberId)])
-      setToast('已取消出貨單，可重新建立')
-    } catch (err) {
-      setToast(err instanceof Error ? err.message : '取消出貨單失敗')
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  async function markShipped(id: string) {
-    const s = shipments.find((x) => x.id === id)
-    if (!s || s.status !== 'Pending') return
-    if (!window.confirm('確定已確認卡片並實際寄出？標記後不可取消。')) return
-    setBusy(true)
-    try {
-      await markAdminShipmentShipped(id)
-      await loadShipments()
-      setToast('出貨單已標記已出貨')
-    } catch (err) {
-      setToast(err instanceof Error ? err.message : '更新出貨狀態失敗')
+      if (action === 'cancel') {
+        await cancelAdminShipment(id, { cancellation_reason: reason })
+        await Promise.all([loadShipments(), loadCards(memberId)])
+        setToast('已取消出貨單，可重新建立')
+      } else {
+        await markAdminShipmentShipped(id)
+        await loadShipments()
+        setToast('出貨單已標記已出貨')
+      }
     } finally {
       setBusy(false)
     }
@@ -328,7 +313,7 @@ export function AdminShippingPage() {
                 </div>
 
                 <p className="adm-note">
-                  <b>建立後不能修改卡片明細。</b> 若選錯，請在出貨前取消並重建。已出貨的單據不能取消。
+                  <b>建立後不能修改卡片明細。</b> 若選錯，可取消後重建。已寄出的卡片請先確認退回，再取消出貨單。
                 </p>
                 <div className="shipping-checkout">
                   <div>
@@ -398,20 +383,20 @@ export function AdminShippingPage() {
                       </span>
                     </td>
                     <td>
-                      {s.status === 'Pending' ? (
+                      {s.status !== 'Cancelled' ? (
                         <div className="adm-actions">
-                          <button
+                          {s.status === 'Pending' && <button
                             type="button"
                             disabled={busy}
-                            onClick={() => void markShipped(s.id)}
+                            onClick={() => setShipmentAction({ shipment: s, action: 'ship' })}
                           >
                             標記已出貨
-                          </button>
+                          </button>}
                           <button
                             type="button"
                             className="secondary"
                             disabled={busy}
-                            onClick={() => void cancelShipment(s.id)}
+                            onClick={() => setShipmentAction({ shipment: s, action: 'cancel' })}
                           >
                             取消出貨單
                           </button>
@@ -428,6 +413,19 @@ export function AdminShippingPage() {
         </div>
       </div>
 
+      {shipmentAction && (
+        <AdminActionDialog
+          title={shipmentAction.action === 'cancel' ? '取消出貨單' : '標記已出貨'}
+          description={shipmentAction.action === 'cancel'
+            ? `取消出貨單 ${shipmentAction.shipment.id} 後，卡片可重新分配。${shipmentAction.shipment.status === 'Shipped' ? '這張單已寄出，請先確認卡片已退回。' : ''}`
+            : `請確認出貨單 ${shipmentAction.shipment.id} 的卡片已寄出。`}
+          confirmLabel={shipmentAction.action === 'cancel' ? '確認取消出貨單' : '確認已出貨'}
+          defaultReason={shipmentAction.action === 'cancel' ? '出貨卡片選取有誤' : undefined}
+          busy={busy}
+          onClose={() => setShipmentAction(null)}
+          onConfirm={confirmShipmentAction}
+        />
+      )}
       <Toast message={toast} onClear={() => setToast(null)} />
     </section>
   )

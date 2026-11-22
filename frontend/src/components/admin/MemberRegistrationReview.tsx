@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import type { RegistrationItem } from '@yuto-aikatsu/shared'
 import { getPendingRegistrations, reviewRegistration } from '../../services/api/registration'
 import { Mark } from '../common/Mark'
+import { AdminActionDialog } from './AdminActionDialog'
 
 export function MemberRegistrationReview() {
   const [members, setMembers] = useState<RegistrationItem[]>([])
@@ -9,6 +10,7 @@ export function MemberRegistrationReview() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
   const [message, setMessage] = useState('')
+  const [dialog, setDialog] = useState<{ member: RegistrationItem; action: 'approve' | 'reject' } | null>(null)
   const load = useCallback(async () => {
     setLoading(true)
     setError('')
@@ -18,7 +20,6 @@ export function MemberRegistrationReview() {
   }, [])
   useEffect(() => { void load() }, [load])
   async function review(member: RegistrationItem, action: 'approve' | 'reject') {
-    if (!window.confirm(`確定${action === 'approve' ? '核准' : '拒絕'} ${member.nickname} 的註冊？`)) return
     setBusy(member.id)
     setError('')
     setMessage('')
@@ -26,8 +27,7 @@ export function MemberRegistrationReview() {
       await reviewRegistration(member.id, action)
       setMembers((prev) => prev.filter((item) => item.id !== member.id))
       setMessage(`${member.nickname} 已${action === 'approve' ? '通過審核，可以登入' : '被拒絕註冊'}`)
-    } catch (err) { setError(err instanceof Error ? err.message : '審核失敗') }
-    finally { setBusy(null) }
+    } finally { setBusy(null) }
   }
   return <section className="admin-panel" aria-labelledby="member-review-title">
     <h3 id="member-review-title"><Mark name="c" /> 會員加入審核</h3>
@@ -43,11 +43,23 @@ export function MemberRegistrationReview() {
           <tbody>{members.map((member) => <tr key={member.id}>
             <td>{member.username}</td><td>{member.name}</td><td>{member.nickname}</td><td>{member.phone}</td>
             <td>{member.contact_url ? <a className="admin-contact-link" href={member.contact_url} target="_blank" rel="noopener noreferrer">{member.contact_url}</a> : '—'}</td>
-            <td><div className="adm-actions"><button type="button" disabled={busy !== null} onClick={() => review(member, 'approve')}>核准</button>{' '}
-              <button type="button" className="secondary" disabled={busy !== null} onClick={() => review(member, 'reject')}>拒絕</button></div></td>
+            <td><div className="adm-actions"><button type="button" disabled={busy !== null} onClick={() => setDialog({ member, action: 'approve' })}>核准</button>{' '}
+              <button type="button" className="secondary" disabled={busy !== null} onClick={() => setDialog({ member, action: 'reject' })}>拒絕</button></div></td>
           </tr>)}</tbody>
         </table>
       </div>
     </>}
+    {dialog && (
+      <AdminActionDialog
+        title={dialog.action === 'approve' ? '核准會員註冊' : '拒絕會員註冊'}
+        description={dialog.action === 'approve'
+          ? `核准後，「${dialog.member.nickname}」可以登入。`
+          : `拒絕「${dialog.member.nickname}」的申請後，這組手機、暱稱與帳號可用於重新註冊。`}
+        confirmLabel={dialog.action === 'approve' ? '確認核准' : '確認拒絕'}
+        busy={busy !== null}
+        onClose={() => setDialog(null)}
+        onConfirm={() => review(dialog.member, dialog.action)}
+      />
+    )}
   </section>
 }

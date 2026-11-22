@@ -207,6 +207,21 @@
   align-items: center;
 }
 
+.adm-action-reason {
+  display: grid;
+  gap: 6px;
+}
+
+.adm-action-reason .adm-input {
+  max-width: none;
+  resize: vertical;
+}
+
+.adm-dialog-actions {
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+
 .adm-input {
   width: 100%;
   max-width: 340px;

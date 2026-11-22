@@ -17,6 +17,7 @@ export interface MemberShipmentItem {
   name: string
   rarity: string
   series_number: number
+  image_url: string | null
 }
 
 export interface MemberShipment {

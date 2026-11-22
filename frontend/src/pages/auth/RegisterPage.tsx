@@ -48,10 +48,10 @@ export function RegisterPage() {
           <label htmlFor="register-nickname">暱稱</label>
           <input id="register-nickname" autoComplete="nickname" required maxLength={100} value={fields.nickname}
             disabled={busy} onChange={(e) => change('nickname', e.target.value)} />
-          <label htmlFor="register-phone">電話</label>
-          <input id="register-phone" type="tel" autoComplete="tel" required pattern="\+?[0-9]{8,15}" maxLength={16}
+          <label htmlFor="register-phone">手機號碼</label>
+          <input id="register-phone" type="tel" autoComplete="tel-national" inputMode="numeric" required pattern="09[0-9]{8}" maxLength={10}
             aria-describedby="phone-hint" value={fields.phone} disabled={busy} onChange={(e) => change('phone', e.target.value)} />
-          <small id="phone-hint">8–15 碼數字，可加國碼 +，不含空白或連字號。</small>
+          <small id="phone-hint">請輸入 09 開頭的 10 碼數字，例如 0912345678。</small>
           <label htmlFor="register-contact">聯絡方式連結（選填）</label>
           <input id="register-contact" type="text" inputMode="url" autoComplete="url" maxLength={500}
             placeholder="例如 Facebook 個人頁網址" aria-describedby="contact-hint" value={fields.contact_url ?? ''}

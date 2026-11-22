@@ -95,7 +95,7 @@ export async function updateAdminShipmentStatus(
   const result = await setShipmentStatus(env, shipmentId, status, cancellationReason)
   if (result === 'not_found') throw new ShipmentNotFoundError('找不到出貨單')
   if (result === 'not_pending') {
-    throw new ShipmentConflictError('只有待出貨單可以取消或標記已出貨')
+    throw new ShipmentConflictError(status === 'Cancelled' ? '這張出貨單已取消' : '只有待出貨單可以標記已出貨')
   }
   return { updated: true }
 }

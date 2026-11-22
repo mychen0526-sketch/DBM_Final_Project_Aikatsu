@@ -81,9 +81,10 @@ try {
     ) RETURNING batch_id
   `
   batchId = batch.batch_id
+  const imageUrl = 'https://example.test/shipping-card.png'
   const [catalog] = await sql`
-    INSERT INTO card_catalog (series_id, character_name, rarity, outfit_name, part, brand)
-    VALUES (${seriesId}, 'Shipping Test', 'PR', 'Test Outfit', 'top', '無品牌')
+    INSERT INTO card_catalog (series_id, character_name, rarity, outfit_name, part, brand, image_url)
+    VALUES (${seriesId}, 'Shipping Test', 'PR', 'Test Outfit', 'top', '無品牌', ${imageUrl})
     RETURNING catalog_id
   `
   catalogId = catalog.catalog_id
@@ -236,6 +237,7 @@ try {
   assert.equal(pendingRecord.id, shipment.body.data.id)
   assert.equal(pendingRecord.status, 'Pending')
   assert.equal(pendingRecord.international_shipping_fee, feePerCard * cardIds.length)
+  assert.equal(pendingRecord.items[0].image_url, imageUrl)
   assert.equal(pendingRecord.items[0].name, 'Shipping Test・Test Outfittop')
   assert.deepEqual(pendingRecord.items.map((item) => item.card_instance_id), available.body.data.cards.map((card) => card.id))
   assert.ok(Number.isInteger(pendingRecord.items[0].series_number))
@@ -275,11 +277,6 @@ try {
     body: { status: 'Shipped' },
   })
   assert.equal(shipped.status, 200)
-  assert.equal((await request(`/api/admin/shipping/shipments/${secondShipment.body.data.id}/cancel`, {
-    cookie: adminCookie,
-    body: { cancellation_reason: 'too late' },
-  })).status, 409)
-
   const history = await request('/api/admin/shipping/shipments', { cookie: adminCookie })
   assert.equal(history.body.data.shipments.find((item) => item.id === secondShipment.body.data.id).status, 'Shipped')
   assert.equal((await request('/api/admin/shipping/shipments')).status, 401)
@@ -296,7 +293,22 @@ try {
   assert.deepEqual(previous.items, pendingRecord.items)
   assert.equal((await dashboard()).pending_shipments, baseline.pending_shipments)
 
-  console.log('PASS: dashboard counts, published draw progress, server-calculated fees, stale quote rejection, shipment lifecycle, private member history, admin authorization')
+  const cancelShipped = () => request(`/api/admin/shipping/shipments/${latest.id}/cancel`, {
+    cookie: adminCookie,
+    body: { cancellation_reason: '卡片已退回' },
+  })
+  assert.equal((await cancelShipped()).status, 200)
+  assert.equal((await cancelShipped()).status, 409)
+  const [returned] = await historyFor(memberLogin.cookie)
+  assert.equal(returned.status, 'Cancelled')
+  assert.equal(returned.shipped_at, latest.shipped_at)
+  assert.equal(returned.cancellation_reason, '卡片已退回')
+  assert.ok(returned.cancelled_at)
+  assert.equal((await request(`/api/admin/shipping/available-cards?member_id=${member.member_id}`, {
+    cookie: adminCookie,
+  })).body.data.cards.length, 2)
+
+  console.log('PASS: shipped cancellation and card images, dashboard counts, published draw progress, server-calculated fees, stale quote rejection, shipment lifecycle, private member history, admin authorization')
 } finally {
   await sql.begin(async (tx) => {
     for (const id of shipmentIds) {

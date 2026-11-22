@@ -137,6 +137,13 @@
 
 .shipment-item .emoji .mark { width: 36px; height: 36px; vertical-align: 0; }
 
+.shipment-item-image {
+  width: 44px;
+  height: 60px;
+  flex: 0 0 auto;
+  object-fit: contain;
+}
+
 .shipment-item strong {
   display: block;
   font-size: 13px;

@@ -13,7 +13,7 @@ export function parseRegistration(body: unknown): RegisterRequest | null {
   const phone = (fields.phone as string).trim()
   if (!/^[a-z0-9_]{3,32}$/.test(username) || password.length < 8 || password.length > 128 ||
     !name || name.length > 100 || !nickname || nickname.length > 100 ||
-    !/^\+?[0-9]{8,15}$/.test(phone)) return null
+    !/^09[0-9]{8}$/.test(phone)) return null
   if (fields.contact_url !== undefined && fields.contact_url !== null && typeof fields.contact_url !== 'string') return null
   let contact_url: string | null
   try { contact_url = normalizeContactUrl(fields.contact_url) }
@@ -51,12 +51,16 @@ export async function pendingRegistrations(env: DbEnv): Promise<RegistrationList
 }
 
 export async function reviewRegistration(env: DbEnv, id: string, status: 'Approved' | 'Rejected'): Promise<boolean> {
-  return withDb(env, async (sql) => {
-    const rows = await sql`
+  return withDb(env, (sql) => sql.begin(async (tx) => {
+    const rows = await tx`
       UPDATE members SET approval_status = ${status}
       WHERE member_id = ${id} AND approval_status = 'Pending' AND role = 'User'
       RETURNING member_id
     `
-    return rows.length > 0
-  })
+    if (!rows.length) return false
+    if (status === 'Rejected') {
+      await tx`UPDATE member_credentials SET registration_rejected = TRUE WHERE member_id = ${id}`
+    }
+    return true
+  }))
 }

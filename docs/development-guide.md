@@ -116,7 +116,6 @@ npm run seed:yuto-batch1
 登入後使用 HttpOnly、SameSite=Strict cookie；HTTPS／非開發環境加 Secure。
 資料庫只保存 session token 的 SHA-256 雜湊，有效期 8 小時，登出立即撤銷。
 每次受保護請求重新查詢會員角色、審核與停權狀態。
-同一帳號連續五次密碼錯誤會鎖定 15 分鐘。
 變更資料的 API 要帶 `X-Requested-With: YutoApp`，前端 client 自動加入。
 
 新的交換路由使用 `requireMember`，以 `c.get('member').id` 取得操作會員，
@@ -128,7 +127,7 @@ npm run seed:yuto-batch1
 正式交換申請已接上資料庫（migration 017），不再使用 `useMemberRecords` 的空集合。
 後續交換申請 API 必須以 session 限制會員身分及卡片所有權；不能把 API 錯誤當作空資料。
 一般會員可從 `/register` 註冊；帳號為 3–32 個英文、數字或底線（不區分大小寫），
-密碼 8–128 字元，並填寫本名、唯一暱稱與唯一電話（8–15 碼數字，可加 + 國碼）。
+密碼 8–128 字元，並填寫本名、暱稱與 09 開頭的 10 碼手機號碼。遭拒的申請會保留歷史，手機、暱稱和帳號可重新使用。
 註冊一律建立 User / Pending / Active，不會自動登入，也不接受前端指定角色或審核狀態。
 管理員登入後，在 `/admin/approvals` 的「會員加入審核」核准或拒絕；核准後新會員才可登入。
 營運總覽的會員總數、待審數，及「會員資料」列表均從資料庫讀取。

@@ -42,6 +42,15 @@ function statusTone(
   return 'wait'
 }
 
+function ShipmentCardThumbnail({ url }: { url: string | null }) {
+  const [failed, setFailed] = useState(false)
+  return url && !failed ? (
+    <img className="shipment-item-image" src={url} alt="" loading="lazy" onError={() => setFailed(true)} />
+  ) : (
+    <span className="emoji" aria-hidden><Mark name="a" /></span>
+  )
+}
+
 export function ShipmentsPage() {
   const { member } = useAuth()
   return member ? <MemberShipments key={member.id} /> : null
@@ -191,9 +200,7 @@ function MemberShipments() {
               <div className="shipment-items">
                 {s.items.map((item) => (
                   <div key={item.card_instance_id} className="shipment-item">
-                    <span className="emoji" aria-hidden>
-                      <Mark name="a" />
-                    </span>
+                    <ShipmentCardThumbnail key={item.image_url} url={item.image_url} />
                     <div>
                       <strong>{item.name}</strong>
                       <small>
@@ -222,7 +229,7 @@ function MemberShipments() {
         <br />
         <Mark name="b" /> 建立後卡片明細不可修改；要改只能取消後再建新單。
         <br />
-        <Mark name="c" /> 標記「已出貨」後不可再當一般待出貨取消。
+        <Mark name="c" /> 管理員取消已出貨的單據時，紀錄仍會保留原出貨時間。
         <br />
         <Mark name="d" /> 已列入有效出貨單的卡片，通常不可再參與交換。
       </div>

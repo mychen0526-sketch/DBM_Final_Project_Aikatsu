@@ -24,7 +24,7 @@ authRoutes.post('/register', async (c) => {
     return fail(c, 400, 'VALIDATION_ERROR', '註冊資料格式不正確')
   }
   const input = parseRegistration(body)
-  if (!input) return fail(c, 400, 'VALIDATION_ERROR', '請檢查註冊欄位：帳號 3–32 個英文、數字或底線，密碼 8–128 字元，電話 8–15 碼數字（可加國碼 +）。聯絡連結可留空，有填時需為網站網址')
+  if (!input) return fail(c, 400, 'VALIDATION_ERROR', '請檢查註冊欄位：帳號 3–32 個英文、數字或底線，密碼 8–128 字元，手機須為 09 開頭的 10 碼數字。聯絡連結可留空，有填時需為網站網址')
   try {
     await registerMember(c.env, input)
   } catch (error) {
@@ -54,25 +54,14 @@ authRoutes.post('/login', async (c) => {
   const oldHash = oldToken ? await hashToken(oldToken) : null
   const result = await withDb(c.env, async (sql) => sql.begin(async (tx) => {
     const [credential] = await tx`
-      SELECT cr.*, m.approval_status, m.account_status FROM member_credentials cr
+      SELECT cr.member_id, cr.password_hash, m.approval_status, m.account_status FROM member_credentials cr
       JOIN members m ON m.member_id = cr.member_id
-      WHERE cr.username = ${username.trim().toLowerCase()} FOR UPDATE OF cr, m
+      WHERE cr.username = ${username.trim().toLowerCase()}
+      ORDER BY cr.registration_rejected, cr.member_id DESC LIMIT 1 FOR UPDATE OF m
     `
     const valid = verifyPassword(password, credential?.password_hash ?? dummyHash)
-    if (!credential) return 'invalid'
-    if (credential.locked_until && new Date(credential.locked_until).getTime() > Date.now()) return 'invalid'
-    if (!valid) {
-      await tx`
-        UPDATE member_credentials SET
-          failed_attempts = CASE WHEN locked_until <= NOW() THEN 1 ELSE failed_attempts + 1 END,
-          locked_until = CASE WHEN locked_until <= NOW() THEN NULL
-            WHEN failed_attempts + 1 >= 5 THEN NOW() + INTERVAL '15 minutes' ELSE NULL END
-        WHERE member_id = ${credential.member_id}
-      `
-      return 'invalid'
-    }
+    if (!credential || !valid) return 'invalid'
     if (credential.approval_status !== 'Approved' || credential.account_status !== 'Active') return 'unavailable'
-    await tx`UPDATE member_credentials SET failed_attempts = 0, locked_until = NULL WHERE member_id = ${credential.member_id}`
     if (oldHash) await tx`DELETE FROM member_sessions WHERE token_hash = ${oldHash}`
     await tx`DELETE FROM member_sessions WHERE expires_at <= NOW()`
     await tx`
@@ -81,7 +70,7 @@ authRoutes.post('/login', async (c) => {
     `
     return 'ok'
   }))
-  if (result === 'invalid') return fail(c, 401, 'INVALID_CREDENTIALS', '帳號或密碼錯誤，或帳號暫時鎖定')
+  if (result === 'invalid') return fail(c, 401, 'INVALID_CREDENTIALS', '帳號或密碼錯誤')
   if (result === 'unavailable') return fail(c, 403, 'MEMBER_UNAVAILABLE', '會員尚未通過審核或帳號已停用')
   setCookie(c, SESSION_COOKIE, token, {
     httpOnly: true, sameSite: 'Strict',

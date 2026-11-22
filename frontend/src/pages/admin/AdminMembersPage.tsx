@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { AdminMember } from '@yuto-aikatsu/shared'
 import { Modal } from '../../components/common/Modal'
+import { AdminActionDialog } from '../../components/admin/AdminActionDialog'
 import { Mark } from '../../components/common/Mark'
 import {
   getAdminMembers,
@@ -32,6 +33,7 @@ export function AdminMembersPage() {
   const [members, setMembers] = useState<AdminMember[]>([])
   const [query, setQuery] = useState('')
   const [detailId, setDetailId] = useState<string | null>(null)
+  const [statusMember, setStatusMember] = useState<AdminMember | null>(null)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState('')
@@ -59,13 +61,6 @@ export function AdminMembersPage() {
 
   async function toggle(member: AdminMember) {
     const status = member.account_status === 'Active' ? 'Suspended' : 'Active'
-    if (
-      !window.confirm(
-        `確定${status === 'Suspended' ? '停權' : '恢復'} ${member.nickname}？`,
-      )
-    ) {
-      return
-    }
     setBusy(member.id)
     setError('')
     setMessage('')
@@ -79,8 +74,6 @@ export function AdminMembersPage() {
       setMessage(
         `${member.nickname} 已${status === 'Suspended' ? '停權並撤銷登入狀態' : '恢復使用'}`,
       )
-    } catch (err) {
-      setError(err instanceof Error ? err.message : '更新失敗')
     } finally {
       setBusy(null)
     }
@@ -178,7 +171,7 @@ export function AdminMembersPage() {
                               type="button"
                               className="secondary"
                               disabled={busy !== null}
-                              onClick={() => void toggle(m)}
+                              onClick={() => setStatusMember(m)}
                             >
                               {m.account_status === 'Active' ? '停權' : '恢復'}
                             </button>
@@ -193,6 +186,19 @@ export function AdminMembersPage() {
           </div>
         )}
       </div>
+
+      {statusMember && (
+        <AdminActionDialog
+          title={statusMember.account_status === 'Active' ? '停權會員' : '恢復會員'}
+          description={statusMember.account_status === 'Active'
+            ? `停權「${statusMember.nickname}」後，會員會被登出，且暫時無法登入。`
+            : `恢復後，「${statusMember.nickname}」可以重新登入。`}
+          confirmLabel={statusMember.account_status === 'Active' ? '確認停權' : '確認恢復'}
+          busy={busy !== null}
+          onClose={() => setStatusMember(null)}
+          onConfirm={() => toggle(statusMember)}
+        />
+      )}
 
       <Modal open={!!detail} onClose={() => setDetailId(null)}>
         {detail ? (

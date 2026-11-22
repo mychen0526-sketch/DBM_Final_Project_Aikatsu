@@ -42,8 +42,7 @@
 
 JSON body：`{ "username": "sakura", "password": "..." }`。
 成功回傳 `data: { "logged_in": true }` 並設定 HttpOnly session cookie，有效期 8 小時。
-角色不接受前端指定，從資料庫取得。錯誤密碼／鎖定回傳 401，停用帳號回傳 403。
-帳號連續五次密碼錯誤後鎖定 15 分鐘。
+角色不接受前端指定，從資料庫取得。帳號或密碼錯誤回傳 401，未通過審核或停用帳號回傳 403。
 
 ### `POST /api/auth/register`
 
@@ -61,7 +60,7 @@ JSON body：`{ "username": "sakura", "password": "..." }`。
 ```
 
 帳號正規化為小寫，限 3–32 個英文、數字或底線；密碼限 8–128 字元。
-本名／暱稱 trim 後限 1–100 字元；電話限 8–15 碼數字，可加前置 +。
+本名／暱稱 trim 後限 1–100 字元；手機須為 09 開頭的 10 碼數字。註冊遭拒後，手機、暱稱與帳號可再次使用。
 `contact_url` 可省略。有填時接受 http／https 網址，沒有協定會補上 `https://`，最多 500 字元，寫入 `members.contact_url`。
 成功回傳 201：`data: { "approval_status": "Pending" }`，不建立 session。
 會員固定為 User / Pending / Active；LINE 識別碼暫為 NULL。
@@ -134,11 +133,11 @@ JSON body：`{ "username": "sakura", "password": "..." }`。
 
 ### `POST /api/admin/shipping/shipments/:id/cancel`
 
-需管理員登入。Body 為 `{ "cancellation_reason": "..." }`。只允許取消 Pending 出貨單，保留原明細，取消後卡片可再次分配。
+需管理員登入。Body 為 `{ "cancellation_reason": "..." }`。可取消待出貨或已出貨的單據，保留原明細及出貨時間，取消後卡片可再次分配。
 
 ### `PATCH /api/admin/shipping/shipments/:id/status`
 
-需管理員登入。只接受 `{ "status": "Shipped" }`，記錄實際出貨時間；已出貨單不可取消。
+需管理員登入。只接受 `{ "status": "Shipped" }`，只允許將待出貨單標記為已出貨，並記錄實際出貨時間。
 
 ### 管理員訂單與抽卡前置 API
 

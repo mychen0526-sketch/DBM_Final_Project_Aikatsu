@@ -313,7 +313,7 @@ Migration 018 新增 initiator_message／recipient_message，各 varchar(1000) N
 | international_shipping_fee | 國際運費 | int | NOT NULL, ≥ 0 |
 | created_by_admin_id | 建立管理員 | bigint | FK → MEMBERS, Restrict |
 
-建立後**不可改卡片明細**；要改只能取消再建。已出貨不可當一般待出貨取消。
+建立後**不可改卡片明細**；要改只能取消再建。待出貨及已出貨的單據均可取消，原有出貨時間保留。
 
 ### 16. SHIPMENT_ITEMS（Weak Entity）
 
@@ -349,7 +349,7 @@ Migration 018 新增 initiator_message／recipient_message，各 varchar(1000) N
 3. **發起／回覆交換**：檢查資格與交換窗口 → 更新 exchange_status 為 Locked → 寫入 EXCHANGE_REQUEST(_ITEMS)  
 4. **核准交換**：檢查鎖定與資格 → 交換 current_owner_id → 更新狀態／解鎖／標記已交換  
 5. **建立出貨單**：確認持有、未鎖、未在其他有效出貨 → 寫入 SHIPMENTS + SHIPMENT_ITEMS  
-6. **取消出貨單**：僅允許未出貨 → 更新狀態並保留明細歷史  
+6. **取消出貨單**：待出貨或已出貨 → 更新狀態並保留出貨時間與明細歷史
 
 ---
 

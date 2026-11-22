@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const base = process.env.AUTH_TEST_BASE ?? 'http://127.0.0.1:8787'
 const suites = [
-  ['登入、cookie、權限、鎖定', 'backend/scripts/smoke-auth.mjs'],
+  ['登入、cookie、權限、停權', 'backend/scripts/smoke-auth.mjs'],
   ['註冊與審核', 'backend/scripts/smoke-registration.mjs'],
   ['會員名單', 'backend/scripts/smoke-admin-members.mjs'],
   ['卡面系列', 'backend/scripts/smoke-card-series.mjs'],

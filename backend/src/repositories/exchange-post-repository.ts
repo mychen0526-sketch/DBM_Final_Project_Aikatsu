@@ -160,12 +160,19 @@ async function visiblePost(sql: Sql, postId: string) {
   return row as { post_id: string; member_id: string }
 }
 
-type CommentRow = { id: string; post_id: string; member_id: string; nickname: string; body: string; created_at: string }
+type CommentRow = {
+  id: string
+  post_id: string
+  member_id: string
+  nickname: string
+  body: string
+  created_at: Date
+}
 
 function mapComment(row: CommentRow): ExchangePostComment {
   return {
     id: row.id, post_id: row.post_id, member_id: row.member_id, member_nickname: row.nickname,
-    body: row.body, created_at: new Date(row.created_at).toISOString(),
+    body: row.body, created_at: row.created_at.toISOString(),
   }
 }
 
