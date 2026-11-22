@@ -114,7 +114,7 @@ export async function createExchangeRequest(env:DbEnv,actor:string,recipient:str
   const db=tx as unknown as Sql
   await tx`SELECT pg_advisory_xact_lock(hashtextextended(${actor+':'+key},0))`
   const [existing]=await tx`SELECT request_id::text AS id,request_hash FROM exchange_requests WHERE initiator_id=${actor} AND submission_key=${key}`
-  if(existing){if(existing.request_hash!==hash)throw new E(409,'SUBMISSION_CONFLICT','同一送出識別碼不能用於不同的申請');return {id:existing.id,already_created:true}}
+  if(existing){if(existing.request_hash!==hash)throw new E(409,'SUBMISSION_CONFLICT','這次送出已建立交換申請，不能改用其他卡片或留言重試。請重新整理頁面確認既有申請；若要另發申請，請重新開啟選卡。');return {id:existing.id,already_created:true}}
   await participants(db,[actor,recipient])
   let title:string|null=null
   if(postId){const [post]=await tx`SELECT title FROM exchange_posts WHERE post_id=${postId} AND member_id=${recipient} FOR SHARE`

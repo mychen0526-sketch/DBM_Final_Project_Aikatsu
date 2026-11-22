@@ -112,7 +112,7 @@ export function ExchangePostPage() {
     try {
       const [{ cards: catalog }, mine] = await Promise.all([fetchCatalog(), fetchMyCards()])
       setCards(catalog)
-      setOwnedCards(mine.cards.filter((card) => card.current_owner_id === member?.id && card.original_owner_id === member?.id && card.exchange_status === 'Available'))
+      setOwnedCards(mine.cards.filter((card) => card.current_owner_id === member?.id && card.original_owner_id === member?.id && card.exchange_status === 'Available' && !card.in_active_shipment))
       setEditor(true)
     } catch (err) {
       setError(err instanceof Error ? err.message : '無法開啟編輯')

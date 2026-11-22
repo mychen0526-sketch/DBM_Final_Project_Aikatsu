@@ -38,7 +38,7 @@ export function ExchangePage() {
   const [editor, setEditor] = useState<{ post?: ExchangePost } | null>(null)
   const [actionBusy, setActionBusy] = useState(false)
   const seriesNumbers = useMemo(() => [...new Set(cards.map((card) => card.series_number))].sort((a, b) => a - b), [cards])
-  const eligibleCards = (items: CardInstance[]) => items.filter((card) => card.current_owner_id === member?.id && card.original_owner_id === member?.id && card.exchange_status === 'Available')
+  const eligibleCards = (items: CardInstance[]) => items.filter((card) => card.current_owner_id === member?.id && card.original_owner_id === member?.id && card.exchange_status === 'Available' && !card.in_active_shipment)
   useEffect(() => {
     const controller = new AbortController()
     setOwnedLoading(true)

@@ -104,7 +104,15 @@ try{
  assert.deepEqual(concurrent.map(r=>r.status).sort(),[201,409]);await check(await action(concurrent.find(r=>r.status===201).body.data.request.id,'cancel'),200)
  const key=randomUUID(),duplicates=await Promise.all([create(11,1,key),create(11,1,key)])
  assert.deepEqual(duplicates.map(r=>r.status).sort(),[200,201]);assert.equal(duplicates[0].body.data.request.id,duplicates[1].body.data.request.id)
- await check(await create(12,1,key),409);await check(await action(duplicates[0].body.data.request.id,'cancel'),200)
+ const beforeConflict=await card(cards[0][12])
+ const conflict=await create(12,1,key)
+ await check(conflict,409)
+ assert.equal(conflict.body.error.code,'SUBMISSION_CONFLICT')
+ assert.match(conflict.body.error.message,/請重新整理頁面/)
+ assert.deepEqual(await card(cards[0][12]),beforeConflict)
+ const conflictRows=await sql`SELECT COUNT(*)::int AS n FROM exchange_requests WHERE initiator_id=${members[0]} AND submission_key=${key}`
+ assert.equal(conflictRows[0].n,1)
+ await check(await action(duplicates[0].body.data.request.id,'cancel'),200)
  const failedReply=(await check(await create(12),201)).request
  await check(await action(failedReply.id,'reply',1,{card_ids:[fmt(cards[1][12]),fmt(cards[0][13])]}),409)
  assert.equal((await card(cards[1][12])).exchange_status,'Available');assert.equal((await state(failedReply.id)).reply.length,0)

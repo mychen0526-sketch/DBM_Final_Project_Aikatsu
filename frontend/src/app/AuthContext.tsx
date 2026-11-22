@@ -21,16 +21,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const retry = useCallback(() => setAttempt((n) => n + 1), [])
   useEffect(() => {
     let cancelled = false
+    let timedOut = false
+    const controller = new AbortController()
+    const timeout = window.setTimeout(() => {
+      timedOut = true
+      controller.abort()
+    }, 15000)
     setLoading(true)
     setError(null)
-    getMe().then(({ member }) => { if (!cancelled) setMember(member) }, (err: unknown) => {
+    getMe(controller.signal).then(({ member }) => { if (!cancelled) setMember(member) }, (err: unknown) => {
       if (cancelled) return
       setMember(null)
       if (!(err instanceof ApiError && err.status === 401)) {
-        setError(err instanceof Error ? err.message : '無法連線，請重試')
+        setError(timedOut ? '確認登入狀態逾時，請確認後端服務已啟動後重試。' : err instanceof Error ? err.message : '無法連線，請重試')
       }
-    }).finally(() => { if (!cancelled) setLoading(false) })
-    return () => { cancelled = true }
+    }).finally(() => { window.clearTimeout(timeout); if (!cancelled) setLoading(false) })
+    return () => { cancelled = true; window.clearTimeout(timeout); controller.abort() }
   }, [attempt])
   useEffect(() => {
     const expired = () => setMember(null)

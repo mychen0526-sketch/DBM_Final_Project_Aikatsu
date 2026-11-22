@@ -609,7 +609,8 @@ items 欄位為 catalog_id、card_code、catalog_name、quantity；card_code 為
 每張包含 `id`（I001）、`catalog_id`、`card_code`、`result_id`、`name`、`character_name`、
 `rarity`、`part`、`attribute`（cute/cool/sexy/pop，可 null）、`brand`（NOT NULL，無官方品牌為「無品牌」）、`image_url`、
 `series_number`、`series_description`、`batch_id`、`batch_name`、
-`exchange_status`、`original_owner_id`、`current_owner_id`、`acquired_at`。
+`exchange_status`、`original_owner_id`、`current_owner_id`、`acquired_at`、`in_active_shipment`。
+`in_active_shipment` 表示該實體卡已列入待出貨或已出貨的有效出貨單；取消出貨後為 false。收藏仍保留這些卡，交換貼文的想出選單排除它們。
 狀態 Available 並不取代交換 API 的原始所有權、出貨與期間檢查。
 共用型別見 `shared/src/draw-results.ts`。
 
@@ -673,7 +674,7 @@ items 欄位為 catalog_id、card_code、catalog_name、quantity；card_code 為
 `link` 時 `contact_url` 必填，規則與註冊相同；成功後同時更新會員自己的預設聯絡連結。另外兩種模式不保存、也不回傳連結。
 `comment` 會在貼文顯示「請留言」，會員可在貼文詳情留下討論，見下方貼文留言。
 想出／想求可以是空陣列，最多各 20 種卡面，每種數量為 1–999 整數，同一側不能重複同一卡面。
-`catalog_id` 使用圖鑑 API 的 `C001` 格式，卡面必須存在。想出數量不得超過 session 會員目前原始持有、已發布、Available 的張數；不足回傳 409 `OFFER_UNAVAILABLE`。
+`catalog_id` 使用圖鑑 API 的 `C001` 格式，卡面必須存在。想出數量不得超過 session 會員目前原始持有、已發布、Available 且未列入有效出貨單的張數；待出貨、已出貨不計入，已取消的出貨單不影響可提供張數。不足回傳 409 `OFFER_UNAVAILABLE`，新增與編輯都會重新檢查。
 作者一律取自 session，忽略 body 的 member_id。
 成功回傳 201：`data: { post: ExchangePost }`。
 
