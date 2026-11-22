@@ -149,6 +149,7 @@ export async function listMemberShipments(env: DbEnv, memberId: string): Promise
           'card_instance_id', i.instance_id::text,
           'name', c.character_name || '・' || c.outfit_name || c.part,
           'rarity', c.rarity,
+          'image_url', c.image_url,
           'series_number', s.series_no
         ) ORDER BY i.instance_id) FILTER (WHERE i.instance_id IS NOT NULL), '[]'::jsonb) AS items
       FROM shipments sh
@@ -306,7 +307,7 @@ export async function setShipmentStatus(
           UPDATE shipments
           SET status = 'Cancelled', cancelled_at = NOW(),
               cancellation_reason = ${reason}
-          WHERE shipment_id = ${shipmentId} AND status = 'Pending'
+          WHERE shipment_id = ${shipmentId} AND status IN ('Pending', 'Shipped')
           RETURNING shipment_id
         `
     if (rows.length) return 'updated'

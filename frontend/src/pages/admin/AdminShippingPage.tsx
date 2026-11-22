@@ -36,7 +36,7 @@ export function AdminShippingPage() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
-  const [shipmentAction, setShipmentAction] = useState<{ id: string; action: 'cancel' | 'ship' } | null>(null)
+  const [shipmentAction, setShipmentAction] = useState<{ shipment: AdminShipment; action: 'cancel' | 'ship' } | null>(null)
 
   const eligibleMembers = useMemo(
     () => members.filter((m) => m.approval_status === 'Approved' && m.account_status === 'Active' && m.role === 'User'),
@@ -172,7 +172,7 @@ export function AdminShippingPage() {
 
   async function confirmShipmentAction(reason: string) {
     if (!shipmentAction) return
-    const { id, action } = shipmentAction
+    const { shipment: { id }, action } = shipmentAction
     setBusy(true)
     try {
       if (action === 'cancel') {
@@ -313,7 +313,7 @@ export function AdminShippingPage() {
                 </div>
 
                 <p className="adm-note">
-                  <b>建立後不能修改卡片明細。</b> 若選錯，請在出貨前取消並重建。已出貨的單據不能取消。
+                  <b>建立後不能修改卡片明細。</b> 若選錯，可取消後重建。已寄出的卡片請先確認退回，再取消出貨單。
                 </p>
                 <div className="shipping-checkout">
                   <div>
@@ -383,20 +383,20 @@ export function AdminShippingPage() {
                       </span>
                     </td>
                     <td>
-                      {s.status === 'Pending' ? (
+                      {s.status !== 'Cancelled' ? (
                         <div className="adm-actions">
-                          <button
+                          {s.status === 'Pending' && <button
                             type="button"
                             disabled={busy}
-                            onClick={() => setShipmentAction({ id: s.id, action: 'ship' })}
+                            onClick={() => setShipmentAction({ shipment: s, action: 'ship' })}
                           >
                             標記已出貨
-                          </button>
+                          </button>}
                           <button
                             type="button"
                             className="secondary"
                             disabled={busy}
-                            onClick={() => setShipmentAction({ id: s.id, action: 'cancel' })}
+                            onClick={() => setShipmentAction({ shipment: s, action: 'cancel' })}
                           >
                             取消出貨單
                           </button>
@@ -417,8 +417,8 @@ export function AdminShippingPage() {
         <AdminActionDialog
           title={shipmentAction.action === 'cancel' ? '取消出貨單' : '標記已出貨'}
           description={shipmentAction.action === 'cancel'
-            ? `取消出貨單 ${shipmentAction.id} 後會保留歷史明細，卡片可重新分配。`
-            : `請確認出貨單 ${shipmentAction.id} 的卡片已寄出。標記後無法取消。`}
+            ? `取消出貨單 ${shipmentAction.shipment.id} 後，卡片可重新分配。${shipmentAction.shipment.status === 'Shipped' ? '這張單已寄出，請先確認卡片已退回。' : ''}`
+            : `請確認出貨單 ${shipmentAction.shipment.id} 的卡片已寄出。`}
           confirmLabel={shipmentAction.action === 'cancel' ? '確認取消出貨單' : '確認已出貨'}
           defaultReason={shipmentAction.action === 'cancel' ? '出貨卡片選取有誤' : undefined}
           busy={busy}

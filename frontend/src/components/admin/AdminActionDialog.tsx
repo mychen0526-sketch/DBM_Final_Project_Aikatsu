@@ -7,12 +7,13 @@ interface AdminActionDialogProps {
   confirmLabel: string
   busy: boolean
   defaultReason?: string
+  reasonLabel?: string
   onClose: () => void
   onConfirm: (reason: string) => Promise<void>
 }
 
 export function AdminActionDialog({
-  title, description, confirmLabel, busy, defaultReason, onClose, onConfirm,
+  title, description, confirmLabel, busy, defaultReason, reasonLabel = '取消原因', onClose, onConfirm,
 }: AdminActionDialogProps) {
   const titleId = useId()
   const formRef = useRef<HTMLFormElement>(null)
@@ -62,7 +63,7 @@ export function AdminActionDialog({
     if (busy || submitting.current) return
     const value = reason.trim()
     if (defaultReason !== undefined && (!value || value.length > 500)) {
-      setError('請填寫 1 至 500 字的取消原因。')
+      setError(`請填寫 1 至 500 字的${reasonLabel}。`)
       return
     }
     submitting.current = true
@@ -87,7 +88,7 @@ export function AdminActionDialog({
         <p>{description}</p>
         {defaultReason !== undefined && (
           <label className="adm-action-reason">
-            取消原因
+            {reasonLabel}
             <textarea
               className="adm-input"
               rows={3}

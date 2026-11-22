@@ -2,6 +2,7 @@ import {useEffect,useState} from 'react'
 import type {ExchangeRequest,ExchangeAction,ExchangeRequestCard} from '@yuto-aikatsu/shared'
 import {EXCHANGE_REQUEST_STATUS_LABEL} from '@yuto-aikatsu/shared'
 import {useAuth} from '../../app/AuthContext'
+import {AdminActionDialog} from '../admin/AdminActionDialog'
 import {Modal} from '../common/Modal'
 import {ExchangeActionReasonDialog} from './ExchangeActionReasonDialog'
 import {ExchangeRequestComposer} from './ExchangeRequestComposer'
@@ -26,6 +27,7 @@ export function ExchangeRequestPanel({admin=false,refresh=0,highlightId,initialS
  const [requests,setRequests]=useState<ExchangeRequest[]>([]),[scope,setScope]=useState(initialScope),[status,setStatus]=useState(initialStatus??(admin?'Pending_Admin':'active'))
  const [offset,setOffset]=useState(0),[hasMore,setHasMore]=useState(false),[loading,setLoading]=useState(true),[error,setError]=useState(''),[message,setMessage]=useState('')
  const [reasonAction,setReasonAction]=useState<{request:ExchangeRequest;action:'reject'|'cancel'}|null>(null)
+ const [adminAction,setAdminAction]=useState<{request:ExchangeRequest;action:'approve'|'reject'|'cancel'}|null>(null)
  const [version,setVersion]=useState(0),[busy,setBusy]=useState(false),[detail,setDetail]=useState<ExchangeRequest|null>(null),[reply,setReply]=useState<ExchangeRequest|null>(null)
  useEffect(()=>{
   const controller=new AbortController();setLoading(true);setError('');setRequests([])
@@ -53,10 +55,13 @@ export function ExchangeRequestPanel({admin=false,refresh=0,highlightId,initialS
  }
  async function act(request:ExchangeRequest,action:ExchangeAction){
   if(busy)return
-  if(action==='reject'||(admin&&action==='cancel')){
+  if(admin&&(action==='approve'||action==='reject'||action==='cancel')){
+   setAdminAction({request,action});return
+  }
+  if(action==='reject'){
    setReasonAction({request,action});return
   }
-  if(!window.confirm(action==='approve'?'核准後將移轉雙方卡片所有權，確定核准？':action==='confirm'?'確認雙方卡片並送交管理員審核？':action==='renegotiate'?'重新協商將解除對方卡片的鎖定，請對方重新選卡。確定繼續？':'確定取消申請並解除卡片鎖定？'))return
+  if(!window.confirm(action==='confirm'?'確認雙方卡片並送交管理員審核？':action==='renegotiate'?'重新協商將解除對方卡片的鎖定，請對方重新選卡。確定繼續？':'確定取消申請並解除卡片鎖定？'))return
   try{await performAction(request,action)}catch(err){setError(err instanceof Error?err.message:'操作失敗，請重新整理')}
  }
  function actions(request:ExchangeRequest){
@@ -105,6 +110,16 @@ export function ExchangeRequestPanel({admin=false,refresh=0,highlightId,initialS
   {reply&&<ExchangeRequestComposer recipient={reply.initiator} request={reply} onClose={()=>setReply(null)} onSaved={()=>{setReply(null);setVersion(n=>n+1);setMessage('已回覆並鎖定選中的卡片，等待發起人確認')}}/>}
   {reasonAction&&<ExchangeActionReasonDialog key={`${reasonAction.request.id}-${reasonAction.action}`} request={reasonAction.request} action={reasonAction.action}
    busy={busy} showId={admin} onClose={()=>setReasonAction(null)} onConfirm={reason=>performAction(reasonAction.request,reasonAction.action,reason)}/>}
+  {adminAction&&<AdminActionDialog
+   title={adminAction.action==='approve'?'核准交換':adminAction.action==='reject'?'拒絕交換申請':'協助取消交換申請'}
+   description={`交換申請 #${adminAction.request.id} · ${adminAction.request.initiator.nickname} ↔ ${adminAction.request.recipient.nickname}。${adminAction.action==='approve'?'核准後會移轉雙方卡片的所有權。':'申請結束後會解除卡片鎖定，原因會顯示在會員的申請紀錄。'}`}
+   confirmLabel={adminAction.action==='approve'?'確認核准':adminAction.action==='reject'?'確認拒絕':'確認取消申請'}
+   defaultReason={adminAction.action==='approve'?undefined:''}
+   reasonLabel={adminAction.action==='reject'?'拒絕原因':'取消原因'}
+   busy={busy}
+   onClose={()=>setAdminAction(null)}
+   onConfirm={reason=>performAction(adminAction.request,adminAction.action,reason)}
+  />}
   <Modal open={!!detail} onClose={()=>setDetail(null)}>{detail&&<><div className="modalhead"><h2>{admin?`交換申請 #${detail.id}`:'交換申請'}</h2><button type="button" className="close" aria-label="關閉申請詳情" onClick={()=>setDetail(null)}>×</button></div>
    <p>{EXCHANGE_REQUEST_STATUS_LABEL[detail.status]} · 建立於 {new Date(detail.created_at).toLocaleString('zh-TW')}</p>
    <Messages request={detail}/>

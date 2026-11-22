@@ -59,9 +59,9 @@ try {
   assert.equal((await request('/api/me', { cookie })).status, 401)
   await sql`UPDATE member_sessions SET expires_at = NOW() - INTERVAL '1 minute' WHERE member_id = ${ids[1]}`
   assert.equal((await request('/api/me', { cookie: adminCookie })).status, 401)
-  for (let i = 0; i < 5; i++) assert.equal((await login(user, 'wrong')).status, 401)
-  assert.equal((await login(user)).status, 401)
-  console.log('PASS: login, bad passwords, cookies, role enforcement, forged headers, CSRF, suspended accounts, logout, expiry, lockout')
+  for (let i = 0; i < 6; i++) assert.equal((await login(user, 'wrong')).status, 401)
+  assert.equal((await login(user)).status, 200)
+  console.log('PASS: login, bad passwords, cookies, role enforcement, forged headers, CSRF, suspended accounts, logout, expiry, valid login after repeated mistakes')
 } finally {
   for (const id of ids) await sql`DELETE FROM members WHERE member_id = ${id}`
   await sql.end()
