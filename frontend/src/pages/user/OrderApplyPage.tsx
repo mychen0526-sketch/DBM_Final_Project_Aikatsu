@@ -21,6 +21,7 @@ function batchesForOrderPage(batches: DrawBatch[], now = new Date()) {
       const derived = deriveDrawBatchStatus(batch.order_open_at, batch.order_close_at, now)
       if (derived === 'Open') return true
       if (derived === 'Scheduled') {
+        if (!batch.order_open_at) return false
         const openMs = new Date(batch.order_open_at).getTime()
         return Number.isFinite(openMs) && openMs > nowMs && openMs - nowMs <= 7 * DAY_MS
       }
@@ -38,7 +39,7 @@ function batchesForOrderPage(batches: DrawBatch[], now = new Date()) {
       const diff = rank(a) - rank(b)
       if (diff !== 0) return diff
       if (rank(a) === 1) {
-        return new Date(a.order_open_at).getTime() - new Date(b.order_open_at).getTime()
+        return new Date(a.order_open_at ?? 0).getTime() - new Date(b.order_open_at ?? 0).getTime()
       }
       if (rank(a) === 2) {
         return new Date(b.order_close_at ?? 0).getTime() - new Date(a.order_close_at ?? 0).getTime()
