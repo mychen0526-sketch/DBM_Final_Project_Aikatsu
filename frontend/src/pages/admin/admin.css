@@ -38,6 +38,25 @@
   white-space: nowrap;
 }
 
+.admin-order-head {
+  flex-wrap: wrap;
+}
+
+.admin-order-head > div:first-child {
+  flex: 1 1 auto;
+  min-width: min(100%, 12rem);
+}
+
+.admin-order-head > .adm-actions {
+  flex: 1 1 auto;
+  margin-left: auto;
+  justify-content: flex-end;
+}
+
+.admin-order-head > .adm-actions > * {
+  white-space: nowrap;
+}
+
 .admin-panel {
   background: #fff;
   border: 1px solid var(--border);

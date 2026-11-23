@@ -788,6 +788,18 @@ message 為選填字串，最多 1,000 字元，trim 後儲存；省略或全空
 
 錯誤：400（輸入錯誤）、401（未登入）、403（無權操作）、404（不存在／非當事人）、409（資格／狀態／期限已改變）。
 
+### 站內通知
+
+`GET /api/notifications` 需登入。先補上這位會員還沒看過的批次提醒，再回傳最近 40 則。
+
+- `notifications[]`：`id`、`kind`、`title`、`body`、`href`、`menu`、`read`、`created_at`
+- `dots`：各選單未讀數。`menu` 為空的通知只出現在通知區，不計入紅點
+- 紅點選單：`order` 代抽下單、`orders` 我的訂單、`exchange` 交換廣場、`exchange-requests` 交換申請、`shipments` 出貨紀錄、`admin-approvals` 待辦審核
+
+只進通知區、不亮紅點：對方同意或確認後申請往下走、下單截止前一天、交換截止前一天、交換窗口開放。
+
+`POST /api/notifications/read` body 可帶 `menu`（進入該頁時清掉這一頁的紅點）或 `ids`（點開單則）。回傳與 GET 相同。
+
 ## 規劃中（草案，尚未實作）
 
 ```text

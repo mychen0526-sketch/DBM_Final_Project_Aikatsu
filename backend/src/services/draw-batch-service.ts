@@ -5,6 +5,7 @@ import type {
   DrawBatchStatus,
   DrawBatchUpdateRequest,
 } from '@yuto-aikatsu/shared'
+import { notifyBatchChange } from './notification-service.js'
 import type { DbEnv } from '../db/client.js'
 import {
   BatchHasApplicationsError,
@@ -149,8 +150,10 @@ export async function updateAdminDrawBatch(
   assertDateOrder(body.exchange_open_at, body.exchange_close_at, '交換期間')
 
   try {
+    const before = await getDrawBatchById(env, id)
     const updated = await updateDrawBatch(env, id, body)
     if (!updated) throw new NotFoundError(`找不到批次 ${id}`)
+    await notifyBatchChange(env, before, updated)
     return updated
   } catch (error) {
     if (error instanceof UnknownSeriesError) throw new ValidationError(error.message)
@@ -168,8 +171,10 @@ export async function setAdminDrawBatchStatus(
   status: DrawBatchStatus,
 ): Promise<DrawBatch> {
   assertStatus(status)
+  const before = await getDrawBatchById(env, id)
   const updated = await updateDrawBatchStatus(env, id, status)
   if (!updated) throw new NotFoundError(`找不到批次 ${id}`)
+  await notifyBatchChange(env, before, updated)
   return updated
 }
 

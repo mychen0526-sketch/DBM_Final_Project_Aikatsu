@@ -63,14 +63,14 @@ async function unlock(sql:Sql,id:string){
 export async function expireExchangeRequests(env:DbEnv){
  return withDb(env,sql=>sql.begin(async tx=>{
   const db=tx as unknown as Sql
-  const rows=await tx`SELECT request_id::text AS id FROM exchange_requests
+  const rows=await tx`SELECT request_id::text AS id, initiator_id::text AS initiator, recipient_id::text AS recipient FROM exchange_requests
    WHERE status IN ('Pending_Recipient','Pending_Initiator','Renegotiating')
    AND reply_deadline_at<=clock_timestamp() ORDER BY request_id LIMIT 100 FOR UPDATE SKIP LOCKED`
   for(const row of rows){
    await tx`UPDATE exchange_requests SET status='Expired',updated_at=clock_timestamp() WHERE request_id=${row.id}`
    await unlock(db,row.id)
   }
-  return rows.length
+  return rows.map(row=>({id:String(row.id),initiator:String(row.initiator),recipient:String(row.recipient)}))
  }))
 }
 async function loadRequests(sql:Sql,actor:string,admin:boolean,id:string|null,scope:string,status:string,offset:number,limit:number){
@@ -137,7 +137,7 @@ export async function actOnExchangeRequest(env:DbEnv,actor:string,admin:boolean,
   if(!ACTIVE.includes(r.status))throw new E(409,'INVALID_STATE','申請狀態已變更，請重新載入')
   if(r.status!=='Pending_Admin'&&new Date(r.reply_deadline_at).getTime()<=Date.now()){
    await tx`UPDATE exchange_requests SET status='Expired',updated_at=clock_timestamp() WHERE request_id=${id}`
-   await unlock(db,id);return {expired:true}
+   await unlock(db,id);return {expired:true as const,initiator:String(r.initiator),recipient:String(r.recipient)}
   }
   const initiator=actor===r.initiator,recipient=actor===r.recipient
   const allowed=admin ? (action==='approve'?r.status==='Pending_Admin':['reject','cancel'].includes(action)) :

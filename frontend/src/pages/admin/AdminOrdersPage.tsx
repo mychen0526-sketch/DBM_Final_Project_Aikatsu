@@ -25,7 +25,7 @@ export function AdminOrdersPage() {
   }, [attempt])
 
   return <section className="page-shell">
-    <div className="admin-head">
+    <div className="admin-head admin-order-head">
       <div><h2>正式訂單與代抽進度</h2><p>查看審核通過或由管理員手動建立的正式訂單。</p></div>
       <div className="adm-actions">
         <ManualOrderCreate onCreated={(order, existing) => {

@@ -16,6 +16,7 @@ import { exchangePostRoutes } from './routes/exchange-posts.js'
 import { cardSeriesRoutes } from './routes/card-series.js'
 import { drawBatchRoutes } from './routes/draw-batches.js'
 import { healthRoutes } from './routes/health.js'
+import { notificationRoutes } from './routes/notifications.js'
 import { meRoutes } from './routes/me.js'
 import { orderApplicationRoutes } from './routes/order-applications.js'
 import { adminOrderApplicationRoutes } from './routes/admin-order-applications.js'
@@ -59,6 +60,7 @@ app.route('/api/admin/members', adminMemberRoutes)
 app.route('/api/admin/shipping', adminShippingRoutes)
 app.route('/api/admin/dashboard', adminDashboardRoutes)
 app.route('/api/health', healthRoutes)
+app.route('/api/notifications', notificationRoutes)
 app.route('/api/me', meRoutes)
 app.route('/api/order-applications', orderApplicationRoutes)
 app.route('/api/admin/order-applications', adminOrderApplicationRoutes)

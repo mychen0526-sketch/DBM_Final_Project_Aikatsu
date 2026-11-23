@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { AccountBar } from '../components/common/AccountBar'
+import { menuForPath, useNotices } from '../components/common/NoticeCenter'
 import { useAuth } from '../app/AuthContext'
 import icon1 from '../assets/nav-icons/1.png'
 import icon2 from '../assets/nav-icons/2.png'
@@ -27,6 +28,7 @@ const ADMIN_NAV = [
 export function AdminLayout() {
   const { member, loading, error, retry } = useAuth()
   const location = useLocation()
+  const notices = useNotices(member?.role === 'Admin' ? member.id : undefined)
   const [menuOpen, setMenuOpen] = useState(false)
   const [narrow, setNarrow] = useState(() => window.matchMedia('(max-width: 760px)').matches)
   const menuButtonRef = useRef<HTMLButtonElement>(null)
@@ -37,6 +39,11 @@ export function AdminLayout() {
     if (location.hash) return
     window.scrollTo(0, 0)
   }, [location.pathname])
+
+  useEffect(() => {
+    const menu = menuForPath(location.pathname)
+    if (menu && (notices.dots[menu] ?? 0) > 0) void notices.markMenu(menu)
+  }, [location.pathname, notices.dots, notices.markMenu])
 
   useEffect(() => {
     setMenuOpen(false)
@@ -98,7 +105,9 @@ export function AdminLayout() {
           <button type="button" className="sidebar-close" aria-label="關閉" onClick={closeMenu}>×</button>
         </div>
         <nav className="nav" aria-label="管理員選單">
-          {ADMIN_NAV.map((item) => (
+          {ADMIN_NAV.map((item) => {
+            const menu = menuForPath(item.to)
+            return (
             <NavLink
               key={item.to}
               to={item.to}
@@ -107,8 +116,10 @@ export function AdminLayout() {
             >
               <span className="ico"><img src={item.icon} alt="" /></span>
               {item.label}
+              {menu && (notices.dots[menu] ?? 0) > 0 ? <span className="nav-dot" /> : null}
             </NavLink>
-          ))}
+            )
+          })}
         </nav>
       </aside>
 
@@ -130,7 +141,7 @@ export function AdminLayout() {
             <div className="eyebrow">ADMIN</div>
           </div>
           <div className="account-bar">
-            <AccountBar />
+            <AccountBar notices={notices} />
             <Link to="/" className="admin-switch-btn admin-switch-btn--back">
               ← 回到會員前台
             </Link>

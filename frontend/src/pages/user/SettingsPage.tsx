@@ -11,12 +11,15 @@ import {
   type ThemeAttribute,
 } from '../../styles/siteTheme'
 import { BannerArt } from '../../components/common/BannerArt'
+import { noticePanelEnabled, setNoticePanelEnabled } from '../../components/common/notice-prefs'
+import '../../components/common/notices.css'
 import './settings.css'
 
 export function SettingsPage() {
   const initial = useMemo(() => loadSiteTheme(), [])
   const [attribute, setAttribute] = useState<ThemeAttribute>(initial.attribute)
   const [locale, setLocale] = useState<LocaleCode>(initial.locale)
+  const [noticesOn, setNoticesOn] = useState(() => noticePanelEnabled())
 
   function selectAttribute(nextAttr: ThemeAttribute) {
     const palette = getPaletteForAttribute(nextAttr)
@@ -87,6 +90,22 @@ export function SettingsPage() {
             )
           })}
         </div>
+      </div>
+
+      <div className="settings-block">
+        <h3>通知</h3>
+        <label className="notice-switch">
+          <input
+            type="checkbox"
+            checked={noticesOn}
+            onChange={(event) => {
+              setNoticesOn(event.target.checked)
+              setNoticePanelEnabled(event.target.checked)
+            }}
+          />
+          顯示通知區
+        </label>
+        <p>關掉之後，右上角的通知列表會收起來。需要處理的事仍會在選單顯示紅點。</p>
       </div>
 
       <div className="settings-block">

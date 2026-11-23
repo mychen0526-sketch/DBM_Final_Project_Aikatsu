@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../app/AuthContext'
 import { AccountBar } from '../components/common/AccountBar'
+import { menuForPath, useNotices } from '../components/common/NoticeCenter'
 import { PageHeader } from '../components/common/PageHeader'
 import icon1 from '../assets/nav-icons/1.png'
 import icon2 from '../assets/nav-icons/2.png'
@@ -73,6 +74,7 @@ const TITLE_MAP: Record<string, { title: string; subtitle: string }> = {
 export function UserLayout() {
   const { member, loading, error, retry } = useAuth()
   const location = useLocation()
+  const notices = useNotices(member?.id)
   const [menuOpen, setMenuOpen] = useState(false)
   const [narrow, setNarrow] = useState(() => window.matchMedia('(max-width: 760px)').matches)
   const menuButtonRef = useRef<HTMLButtonElement>(null)
@@ -85,6 +87,11 @@ export function UserLayout() {
     if (location.hash) return
     window.scrollTo(0, 0)
   }, [location.pathname])
+
+  useEffect(() => {
+    const menu = menuForPath(location.pathname)
+    if (menu && (notices.dots[menu] ?? 0) > 0) void notices.markMenu(menu)
+  }, [location.pathname, notices.dots, notices.markMenu])
 
   useEffect(() => {
     setMenuOpen(false)
@@ -148,7 +155,9 @@ export function UserLayout() {
           <button type="button" className="sidebar-close" aria-label="關閉" onClick={closeMenu}>×</button>
         </div>
         <nav className="nav" aria-label="會員選單">
-          {USER_NAV.map((item) => (
+          {USER_NAV.map((item) => {
+            const menu = menuForPath(item.to)
+            return (
             <NavLink
               key={item.to}
               to={item.to}
@@ -157,8 +166,10 @@ export function UserLayout() {
             >
               <span className="ico">{'icon' in item ? <img src={item.icon} alt="" /> : null}</span>
               {item.label}
+              {menu && (notices.dots[menu] ?? 0) > 0 ? <span className="nav-dot" /> : null}
             </NavLink>
-          ))}
+            )
+          })}
         </nav>
       </aside>
 
@@ -167,7 +178,7 @@ export function UserLayout() {
           eyebrow="AIKATSU CARD EXCHANGE"
           title={meta.title}
           subtitle={meta.subtitle}
-          account={<AccountBar />}
+          account={<AccountBar notices={notices} />}
           menu={(
             <button
               ref={menuButtonRef}

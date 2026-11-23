@@ -1,6 +1,7 @@
 import type { OrderApplicationCreateRequest } from '@yuto-aikatsu/shared'
 import type { DbEnv } from '../db/client.js'
 import { correctApplicationPayment, insertOrderApplication, listMemberOrderApplications } from '../repositories/order-application-repository.js'
+import { notifyOrderApplication } from './notification-service.js'
 import { OrderApplicationError } from '../utils/order-application-error.js'
 import { parseApplicationEntityId, parsePaymentReport } from '../utils/payment-validation.js'
 
@@ -24,7 +25,9 @@ export function parseOrderApplication(body: unknown): OrderApplicationCreateRequ
 
 export async function createOrderApplication(env: DbEnv, memberId: string, body: unknown) {
   const input = parseOrderApplication(body)
-  return { application: await insertOrderApplication(env, memberId, input) }
+  const application = await insertOrderApplication(env, memberId, input)
+  await notifyOrderApplication(env, application.batch_name, false, `application:new:${application.id}`)
+  return { application }
 }
 
 export async function getMyOrderApplications(env: DbEnv, memberId: string) {
@@ -35,7 +38,11 @@ export async function correctMyApplicationPayment(env: DbEnv, memberId: string, 
   const applicationId = parseApplicationEntityId(id, 'APP', '申請編號')
   if (!body || typeof body !== 'object' || Array.isArray(body)) return invalid('請提供完整的補正資料')
   const value = body as Record<string, unknown>
-  return correctApplicationPayment(env, memberId, applicationId, {
+  const result = await correctApplicationPayment(env, memberId, applicationId, {
     ...parsePaymentReport(value), payment_id: parseApplicationEntityId(value.payment_id, '', '付款編號'),
   })
+  if (!result.already_submitted) {
+    await notifyOrderApplication(env, result.application.batch_name, true, `application:revised:${result.application.id}:${result.application.payment_id}`)
+  }
+  return result
 }
