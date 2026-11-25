@@ -38,8 +38,8 @@ function batchesForOrderPage(batches: DrawBatch[], now = new Date()) {
       }
       const diff = rank(a) - rank(b)
       if (diff !== 0) return diff
-      if (rank(a) === 1) {
-        return new Date(a.order_open_at ?? 0).getTime() - new Date(b.order_open_at ?? 0).getTime()
+      if (rank(a) === 1 && a.order_open_at && b.order_open_at) {
+        return new Date(a.order_open_at).getTime() - new Date(b.order_open_at).getTime()
       }
       if (rank(a) === 2) {
         return new Date(b.order_close_at ?? 0).getTime() - new Date(a.order_close_at ?? 0).getTime()
