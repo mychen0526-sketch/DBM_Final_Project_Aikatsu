@@ -15,6 +15,11 @@ export async function listMemberCards(env: DbEnv, memberId: string, status?: Car
         i.original_owner_id::text, i.exchange_status, i.acquired_at, c.card_code, c.character_name,
         c.rarity, c.part, c.attribute, c.brand, c.image_url, c.outfit_name, s.series_no, s.description AS series_description,
         b.batch_id::text, b.batch_name,
+        EXISTS (
+          SELECT 1 FROM shipment_items si
+          JOIN shipments sh ON sh.shipment_id = si.shipment_id
+          WHERE si.card_instance_id = i.instance_id AND sh.status = 'Shipped'
+        ) AS shipped,
         EXISTS (SELECT 1 FROM shipment_items si JOIN shipments sh ON sh.shipment_id = si.shipment_id
           WHERE si.card_instance_id = i.instance_id AND sh.status <> 'Cancelled') AS in_active_shipment
       FROM card_instances i JOIN card_catalog c ON c.catalog_id = i.catalog_id JOIN card_series s ON s.series_id = c.series_id
@@ -35,8 +40,10 @@ export async function listMemberCards(env: DbEnv, memberId: string, status?: Car
       series_description: row.series_description ?? null,
       batch_id: `B${row.batch_id.padStart(3, '0')}`, batch_name: row.batch_name,
       current_owner_id: row.current_owner_id, original_owner_id: row.original_owner_id,
-      exchange_status: row.exchange_status, acquired_at: new Date(row.acquired_at).toISOString(),
-      in_active_shipment: row.in_active_shipment,
+      exchange_status: row.exchange_status,
+      shipped: Boolean(row.shipped),
+      in_active_shipment: Boolean(row.in_active_shipment),
+      acquired_at: new Date(row.acquired_at).toISOString(),
     }))
   })
 }

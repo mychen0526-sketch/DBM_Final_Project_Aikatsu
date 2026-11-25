@@ -73,3 +73,4 @@ export type { ExchangeContactMode, ExchangePostInputItem, ExchangePostInput, Exc
 export type { ExchangePostStatsResponse } from './exchange-post.js'
 export { EXCHANGE_REQUEST_STATUS_LABEL } from './exchange-request.js'
 export type { ExchangeRequestStatus, ExchangeMember, ExchangeRequestCard, ExchangeRequest, ExchangeRequestInput, ExchangeRequestResponse, ExchangeRequestListResponse, ExchangeEligibleCardsResponse, ExchangeAction } from './exchange-request.js'
+export type { NotificationMenu, AppNotification, NotificationListResponse, NotificationReadRequest } from './notifications.js'

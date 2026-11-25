@@ -15,6 +15,8 @@ export type DrawBatchStatus =
 export interface DrawBatch {
   id: string
   name: string
+  /** 對應 card_series，格式 S001 */
+  series_id: string
   /** 對應卡片系列（第幾彈） */
   series_number: number
   /** 每個計價單位的抽數，例如 10 */
@@ -37,7 +39,12 @@ export interface DrawBatchListResponse {
 /** 新增代抽批次（status 可由期間自動推導，不必手動帶） */
 export interface DrawBatchCreateRequest {
   name: string
-  series_number: number
+  /** 已存在的系列。有帶時以這個為準。 */
+  series_id?: string
+  /** 未帶 series_id、也沒有 new_series_name 時必填，而且該彈數必須已經有系列。 */
+  series_number?: number
+  /** 有填時改為建立新系列，並用這個名稱當系列名稱。不會沿用批次名稱。 */
+  new_series_name?: string
   unit_draw_count: number
   unit_price: number
   /** 若省略則依開放期間推導；僅 Cancelled 需明確指定 */
@@ -52,6 +59,7 @@ export interface DrawBatchCreateRequest {
 /** 更新代抽批次（部分欄位） */
 export interface DrawBatchUpdateRequest {
   name?: string
+  series_id?: string
   series_number?: number
   unit_draw_count?: number
   unit_price?: number

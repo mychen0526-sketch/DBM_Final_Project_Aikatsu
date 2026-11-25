@@ -1,4 +1,5 @@
 import { ContactUrlError, normalizeContactUrl, type RegisterRequest, type RegistrationListResponse } from '@yuto-aikatsu/shared'
+import { notifyRegistration } from './notification-service.js'
 import { hashPassword } from '../auth/password.js'
 import { withDb, type DbEnv } from '../db/client.js'
 
@@ -23,7 +24,7 @@ export function parseRegistration(body: unknown): RegisterRequest | null {
 
 export async function registerMember(env: DbEnv, input: RegisterRequest): Promise<void> {
   const passwordHash = hashPassword(input.password)
-  await withDb(env, (sql) => sql.begin(async (tx) => {
+  const memberId = await withDb(env, (sql) => sql.begin(async (tx) => {
     const [member] = await tx`
       INSERT INTO members (name, nickname, phone, contact_url, role, approval_status, account_status)
       VALUES (${input.name}, ${input.nickname}, ${input.phone}, ${input.contact_url ?? null}, 'User', 'Pending', 'Active')
@@ -33,7 +34,9 @@ export async function registerMember(env: DbEnv, input: RegisterRequest): Promis
       INSERT INTO member_credentials (member_id, username, password_hash)
       VALUES (${member.member_id}, ${input.username}, ${passwordHash})
     `
+    return String(member.member_id)
   }))
+  await notifyRegistration(env, memberId, input.nickname)
 }
 
 export async function pendingRegistrations(env: DbEnv): Promise<RegistrationListResponse> {

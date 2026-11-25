@@ -1,3 +1,4 @@
+import { notifyShipment } from './notification-service.js'
 import { MAX_SHIPPING_FEE, type AdminShipmentCreateRequest } from '@yuto-aikatsu/shared'
 import type { DbEnv } from '../db/client.js'
 import {
@@ -97,5 +98,6 @@ export async function updateAdminShipmentStatus(
   if (result === 'not_pending') {
     throw new ShipmentConflictError(status === 'Cancelled' ? '這張出貨單已取消' : '只有待出貨單可以標記已出貨')
   }
+  await notifyShipment(env, shipmentId, status)
   return { updated: true }
 }

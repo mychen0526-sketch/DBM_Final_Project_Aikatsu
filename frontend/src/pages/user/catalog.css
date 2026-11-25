@@ -73,6 +73,12 @@
   }
 }
 
+@media (min-width: 761px) {
+  details.catalog-filter-panel > summary {
+    display: none;
+  }
+}
+
 .chip.catalogchip {
   background: #eff4ff;
   color: #6172ac;
@@ -137,7 +143,7 @@
 .catalog-card-footer {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 8px;
@@ -145,10 +151,7 @@
 
 .catalog-card-footer .chip {
   margin-top: 0;
-}
-
-.catalog-source-link {
-  color: var(--muted);
-  font-size: 11px;
-  text-decoration: underline;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }

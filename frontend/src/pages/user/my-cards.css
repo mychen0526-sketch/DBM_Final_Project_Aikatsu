@@ -1,3 +1,17 @@
+.my-cards-head {
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.cards-exchange-link {
+  flex: none;
+  margin-left: auto;
+  padding: 8px 12px;
+  font-size: 13px;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
 .category-panel {
   background: #fff;
   border: 1px solid var(--border);
@@ -5,6 +19,56 @@
   border-radius: 19px;
   margin: 16px 0 20px;
   box-shadow: var(--shadow);
+}
+
+details.category-panel summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 850;
+  list-style: none;
+}
+
+details.category-panel summary::-webkit-details-marker {
+  display: none;
+}
+
+.category-summary-count {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+details.category-panel summary::after {
+  content: '展開';
+  flex: none;
+  color: var(--pink);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+details.category-panel[open] summary {
+  margin-bottom: 14px;
+}
+
+details.category-panel[open] summary::after {
+  content: '收合';
+}
+
+details.category-panel:not([open]) > :not(summary) {
+  display: none;
+}
+
+.cards-status-note {
+  margin-top: 16px;
+}
+
+.cards-status-note h3 {
+  margin: 0 0 8px;
+  font-size: 14px;
 }
 
 .category-label {
@@ -54,7 +118,7 @@
 
 .cards-summary {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 10px;
   margin-bottom: 8px;
 }
@@ -88,9 +152,39 @@
   margin-bottom: 16px;
 }
 
-.dup-panel h3 {
-  margin: 0 0 8px;
+.dup-panel summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
   font-size: 13px;
+  font-weight: 800;
+  list-style: none;
+}
+
+.dup-panel summary::-webkit-details-marker {
+  display: none;
+}
+
+.dup-panel summary::after {
+  content: '展開';
+  flex: none;
+  color: var(--pink);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.dup-panel[open] summary {
+  margin-bottom: 8px;
+}
+
+.dup-panel[open] summary::after {
+  content: '收合';
+}
+
+.dup-panel:not([open]) .dup-chips {
+  display: none;
 }
 
 .dup-chips {
@@ -110,7 +204,7 @@
 
 .collection {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
   gap: 13px;
 }
 
@@ -221,11 +315,12 @@
   color: #80678f;
 }
 
-@media (max-width: 1050px) {
-  .collection {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
+.chip.shipped {
+  background: #eef3f8;
+  color: #5d6e80;
+}
 
+@media (max-width: 1050px) {
   .cards-summary {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

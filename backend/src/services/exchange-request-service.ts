@@ -1,9 +1,10 @@
 import type {ExchangeAction} from '@yuto-aikatsu/shared'
 import type {DbEnv} from '../db/client.js'
 import {hashToken} from '../auth/password.js'
-import {createExchangeRequest,actOnExchangeRequest,getExchangeRequest,listExchangeRequests} from '../repositories/exchange-request-repository.js'
+import {createExchangeRequest,actOnExchangeRequest,getExchangeRequest,listExchangeRequests,expireExchangeRequests as expireStoredExchangeRequests} from '../repositories/exchange-request-repository.js'
 import {ExchangeRequestError as E,exchangeId,exchangeCardIds,exchangeReason,exchangeBody,exchangeMessage} from '../utils/exchange-request-validation.js'
-export {eligibleExchangeCards,expireExchangeRequests,searchExchangeMembers} from '../repositories/exchange-request-repository.js'
+import {notifyExchangeAction,notifyExchangeExpired,notifyIncomingExchange} from './notification-service.js'
+export {eligibleExchangeCards,searchExchangeMembers} from '../repositories/exchange-request-repository.js'
 export {ExchangeRequestError} from '../utils/exchange-request-validation.js'
 export function getRequest(env:DbEnv,actor:string,admin:boolean,id:string){return getExchangeRequest(env,actor,admin,exchangeId(id))}
 export function listRequests(env:DbEnv,actor:string,admin:boolean,q:Record<string,string>){
@@ -21,7 +22,13 @@ export async function createRequest(env:DbEnv,actor:string,body:unknown){
  // Keep the hash for an empty message compatible with pre-migration requests.
  const hash=await hashToken(JSON.stringify({recipient,ids,post:post??null,...(message?{message}:{})}))
  const result=await createExchangeRequest(env,actor,recipient,ids,data.submission_key.toLowerCase(),hash,post,message)
+ if(!result.already_created)await notifyIncomingExchange(env,recipient,result.id)
  return {request:await getExchangeRequest(env,actor,false,result.id),already_created:result.already_created}
+}
+export async function expireExchangeRequests(env:DbEnv){
+ const rows=await expireStoredExchangeRequests(env)
+ if(rows.length)await notifyExchangeExpired(env,rows)
+ return rows.length
 }
 export async function actOnRequest(env:DbEnv,actor:string,admin:boolean,id:string,action:ExchangeAction,body:unknown){
  const data=exchangeBody(body),requestId=exchangeId(id)
@@ -29,6 +36,12 @@ export async function actOnRequest(env:DbEnv,actor:string,admin:boolean,id:strin
  const reason=action==='reject'||(admin&&action==='cancel')?exchangeReason(data.reason):null
  const message=action==='reply'?exchangeMessage(data.message):''
  const result=await actOnExchangeRequest(env,actor,admin,requestId,action,ids,reason,message)
+ if(result.expired && result.initiator && result.recipient){
+  await notifyExchangeExpired(env,[{id:requestId,initiator:result.initiator,recipient:result.recipient}])
+  throw new E(409,'REQUEST_EXPIRED','申請已逾期，卡片已解除鎖定')
+ }
  if(result.expired)throw new E(409,'REQUEST_EXPIRED','申請已逾期，卡片已解除鎖定')
- return {request:await getExchangeRequest(env,actor,admin,requestId)}
+ const request=await getExchangeRequest(env,actor,admin,requestId)
+ await notifyExchangeAction(env,actor,admin,action,request)
+ return {request}
 }

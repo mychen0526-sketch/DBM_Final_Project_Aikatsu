@@ -8,6 +8,7 @@ export const mockDrawBatches: DrawBatch[] = [
   {
     id: 'B001',
     name: '第 1 彈｜星光收藏',
+    series_id: 'S001',
     series_number: 1,
     unit_draw_count: 10,
     unit_price: 300,
@@ -21,6 +22,7 @@ export const mockDrawBatches: DrawBatch[] = [
   {
     id: 'B002',
     name: '第 2 彈｜夢幻舞台',
+    series_id: 'S002',
     series_number: 2,
     unit_draw_count: 10,
     unit_price: 350,
@@ -34,6 +36,7 @@ export const mockDrawBatches: DrawBatch[] = [
   {
     id: 'B003',
     name: '第 3 彈｜彩虹之約',
+    series_id: 'S003',
     series_number: 3,
     unit_draw_count: 10,
     unit_price: 320,

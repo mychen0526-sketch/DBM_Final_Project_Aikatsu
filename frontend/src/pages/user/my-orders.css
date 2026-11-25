@@ -1,3 +1,13 @@
+.orders-page-head {
+  flex-wrap: wrap;
+}
+
+.orders-apply-link {
+  flex: none;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
 .orders-tabs {
   display: flex;
   gap: 8px;
@@ -48,9 +58,52 @@
   font-family: var(--font-title);
 }
 
-.orders-list {
+.orders-list,
+.application-list {
   display: grid;
   gap: 12px;
+}
+
+.application-list {
+  gap: 8px;
+}
+
+.application-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 12px 14px;
+  box-shadow: var(--shadow);
+  color: inherit;
+  font: inherit;
+}
+
+.application-row strong {
+  min-width: 0;
+  font-size: 14px;
+}
+
+.application-row small {
+  flex: none;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.application-detail-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  color: var(--muted);
+  font-size: 12px;
 }
 
 .order-card {
@@ -126,9 +179,45 @@
   border-top: 1px dashed var(--border);
 }
 
-.order-results h4 {
-  margin: 0 0 8px;
+details.order-results summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
   font-size: 13px;
+  font-weight: 850;
+  list-style: none;
+}
+
+details.order-results summary::-webkit-details-marker {
+  display: none;
+}
+
+.order-results-count {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+details.order-results summary::after {
+  content: '展開';
+  flex: none;
+  color: var(--pink);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+details.order-results[open] summary {
+  margin-bottom: 10px;
+}
+
+details.order-results[open] summary::after {
+  content: '收合';
+}
+
+details.order-results:not([open]) > :not(summary) {
+  display: none;
 }
 
 .result-block {

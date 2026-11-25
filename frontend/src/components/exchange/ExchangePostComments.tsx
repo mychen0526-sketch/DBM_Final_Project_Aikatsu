@@ -76,7 +76,7 @@ export function ExchangePostComments({ postId, postAuthorId, viewerId, onCount }
     </ol>}
     {count > comments.length && <p className="note">還有較早的留言沒有顯示。</p>}
     <form onSubmit={submit}>
-      <label className="exchange-comment-field"><span>寫留言</span><textarea className="field" maxLength={1000} rows={3} value={body} disabled={busy} placeholder="例如：這組可以 1:2，再私訊我細節" onChange={(event) => setBody(event.target.value)} /></label>
+      <label className="exchange-comment-field"><span>寫留言</span><textarea className="field" maxLength={1000} rows={3} value={body} disabled={busy} onChange={(event) => setBody(event.target.value)} /></label>
       {error && <p role="alert" className="exchange-error">{error}</p>}
       <button type="submit" className="btn primary" disabled={busy || !body.trim()}>{busy ? '送出中…' : '送出留言'}</button>
     </form>

@@ -5,6 +5,7 @@ interface PageHeaderProps {
   title: string
   subtitle: string
   account?: ReactNode
+  menu?: ReactNode
 }
 
 export function PageHeader({
@@ -12,12 +13,14 @@ export function PageHeader({
   title,
   subtitle,
   account,
+  menu,
 }: PageHeaderProps) {
   return (
     <header className="top">
-      <div>
-        <div className="eyebrow">{eyebrow}</div>
+      {menu}
+      <div className="top-copy">
         <h1>{title}</h1>
+        <div className="eyebrow">{eyebrow}</div>
         <div className="sub">{subtitle}</div>
       </div>
       {account}

@@ -12,16 +12,26 @@ import './my-cards.css'
 import './catalog.css'
 
 type SeriesFilter = 'all' | number
-type StatusFilter = 'all' | CardExchangeStatus
+type StatusFilter = 'unshipped' | CardExchangeStatus | 'shipped' | 'all'
 
 const clothingTypeForPart = (part: string) => part === '裙子' || part === '褲子' ? '下身' : part
 
 const STATUS_OPTIONS: { value: StatusFilter; label: string }[] = [
-  { value: 'all', label: '全部狀態' },
+  { value: 'unshipped', label: '全部未出貨卡片' },
   { value: 'Available', label: '可交換' },
-  { value: 'Locked', label: '已鎖定' },
+  { value: 'Locked', label: '交換申請中(鎖卡)' },
   { value: 'Exchanged', label: '已交換' },
+  { value: 'shipped', label: '已出貨' },
+  { value: 'all', label: '全部卡片（包含已出貨與未出貨）' },
 ]
+
+function matchesStatus(card: CardInstance, status: StatusFilter) {
+  if (status === 'all') return true
+  if (status === 'shipped') return card.shipped
+  if (card.shipped) return false
+  if (status === 'unshipped') return true
+  return card.exchange_status === status
+}
 
 export function MyCardsPage() {
   const { member } = useAuth()
@@ -30,7 +40,7 @@ export function MyCardsPage() {
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
   const [seriesFilter, setSeriesFilter] = useState<SeriesFilter>('all')
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('unshipped')
   const [characterFilter, setCharacterFilter] = useState('')
   const [rarityFilter, setRarityFilter] = useState('')
   const [clothingTypeFilter, setClothingTypeFilter] = useState('')
@@ -43,7 +53,7 @@ export function MyCardsPage() {
     setError('')
     setCards([])
     setSeriesFilter('all')
-    setStatusFilter('all')
+    setStatusFilter('unshipped')
     setCharacterFilter('')
     setRarityFilter('')
     setClothingTypeFilter('')
@@ -72,50 +82,54 @@ export function MyCardsPage() {
     return () => controller.abort()
   }, [member?.id, attempt])
 
+  const statusScoped = useMemo(
+    () => cards.filter((card) => matchesStatus(card, statusFilter)),
+    [cards, statusFilter],
+  )
+
   const seriesNumbers = useMemo(
-    () => [...new Set(cards.map((card) => card.series_number))].sort((a, b) => a - b),
-    [cards],
+    () => [...new Set(statusScoped.map((card) => card.series_number))].sort((a, b) => a - b),
+    [statusScoped],
   )
 
   function seriesLabel(seriesNumber: number) {
-    const match = cards.find((card) => card.series_number === seriesNumber)
+    const match = statusScoped.find((card) => card.series_number === seriesNumber)
     return match?.series_description?.trim() || `第 ${seriesNumber} 彈`
   }
 
   function seriesCardCount(seriesNumber: number) {
-    return cards.filter((card) => card.series_number === seriesNumber).length
+    return statusScoped.filter((card) => card.series_number === seriesNumber).length
   }
 
   const filterOptions = useMemo(() => ({
-    characters: [...new Set(cards.map((card) => card.character_name))]
+    characters: [...new Set(statusScoped.map((card) => card.character_name))]
       .sort((a, b) => a.localeCompare(b, 'zh-Hant')),
-    rarities: [...new Set(cards.map((card) => card.rarity))].sort(),
-    clothingTypes: [...new Set(cards.map((card) => clothingTypeForPart(card.part)))]
+    rarities: [...new Set(statusScoped.map((card) => card.rarity))].sort(),
+    clothingTypes: [...new Set(statusScoped.map((card) => clothingTypeForPart(card.part)))]
       .sort((a, b) => a.localeCompare(b, 'zh-Hant')),
     attributes: CORE_ATTRIBUTES.filter((attr) =>
-      cards.some((card) => card.attribute === attr),
+      statusScoped.some((card) => card.attribute === attr),
     ),
-    brands: [...new Set(cards.map((card) => card.brand).filter(Boolean))]
+    brands: [...new Set(statusScoped.map((card) => card.brand).filter(Boolean))]
       .sort((a, b) => a.localeCompare(b, 'zh-Hant')),
-  }), [cards])
+  }), [statusScoped])
 
-  const filtered = useMemo(() => cards.filter((card) => (
+  const filtered = useMemo(() => statusScoped.filter((card) => (
     (seriesFilter === 'all' || card.series_number === seriesFilter) &&
-    (statusFilter === 'all' || card.exchange_status === statusFilter) &&
     (!characterFilter || card.character_name === characterFilter) &&
     (!rarityFilter || card.rarity === rarityFilter) &&
     (!clothingTypeFilter || clothingTypeForPart(card.part) === clothingTypeFilter) &&
     (!attributeFilter || card.attribute === attributeFilter) &&
     (!brandFilter || card.brand === brandFilter)
-  )), [cards, seriesFilter, statusFilter, characterFilter, rarityFilter, clothingTypeFilter, attributeFilter, brandFilter])
+  )), [statusScoped, seriesFilter, characterFilter, rarityFilter, clothingTypeFilter, attributeFilter, brandFilter])
 
-  const hasFilters = seriesFilter !== 'all' || statusFilter !== 'all' ||
+  const hasFilters = seriesFilter !== 'all' || statusFilter !== 'unshipped' ||
     characterFilter !== '' || rarityFilter !== '' || clothingTypeFilter !== '' ||
     attributeFilter !== '' || brandFilter !== ''
 
   function clearFilters() {
     setSeriesFilter('all')
-    setStatusFilter('all')
+    setStatusFilter('unshipped')
     setCharacterFilter('')
     setRarityFilter('')
     setClothingTypeFilter('')
@@ -124,10 +138,14 @@ export function MyCardsPage() {
   }
 
   const stats = useMemo(() => {
-    const available = cards.filter((c) => c.exchange_status === 'Available').length
-    const locked = cards.filter((c) => c.exchange_status === 'Locked').length
-    const exchanged = cards.filter((c) => c.exchange_status === 'Exchanged').length
-    return { total: cards.length, available, locked, exchanged }
+    const unshipped = cards.filter((card) => !card.shipped)
+    return {
+      total: cards.length,
+      available: unshipped.filter((card) => card.exchange_status === 'Available').length,
+      locked: unshipped.filter((card) => card.exchange_status === 'Locked').length,
+      exchanged: unshipped.filter((card) => card.exchange_status === 'Exchanged').length,
+      shipped: cards.filter((card) => card.shipped).length,
+    }
   }, [cards])
 
   const duplicates = useMemo(() => {
@@ -142,12 +160,12 @@ export function MyCardsPage() {
 
   return (
     <section className="page-shell">
-      <div className="sectiontop">
+      <div className="sectiontop my-cards-head">
         <div>
           <h2 className="page-banner-title"><BannerArt index={3} />我的卡片</h2>
-          <p>依彈數、屬性、品牌、角色、稀有度、服裝類型與交換狀態查詢持有卡片。</p>
+          <p>用彈數、屬性、品牌、角色、稀有度和服裝來找。已經寄出的卡要另外選「已出貨」。</p>
         </div>
-        <Link className="btn soft" to="/exchange">
+        <Link className="btn soft cards-exchange-link" to="/exchange">
           去交換廣場 ↗
         </Link>
       </div>
@@ -173,16 +191,26 @@ export function MyCardsPage() {
               <strong>{stats.available}</strong>
             </div>
             <div className="cards-summary-item">
-              <small>已鎖定</small>
+              <small>交換申請中</small>
               <strong>{stats.locked}</strong>
             </div>
             <div className="cards-summary-item">
-              <small>已交換取得</small>
+              <small>已交換</small>
               <strong>{stats.exchanged}</strong>
+            </div>
+            <div className="cards-summary-item">
+              <small>已出貨</small>
+              <strong>{stats.shipped}</strong>
             </div>
           </div>
 
-          <div className="category-panel">
+          <details className="category-panel">
+            <summary>
+              <span>{hasFilters ? '篩選中' : '篩選'}</span>
+              <span className="category-summary-count" role="status" aria-live="polite" aria-atomic="true">
+                顯示 {filtered.length} / {statusScoped.length} 張
+              </span>
+            </summary>
             <div className="category-label">選擇卡片系列</div>
             <div className="category-row">
               <button
@@ -285,7 +313,15 @@ export function MyCardsPage() {
                   id="my-cards-status"
                   className="field"
                   value={statusFilter}
-                  onChange={(event) => setStatusFilter(event.target.value as StatusFilter)}
+                  onChange={(event) => {
+                    setStatusFilter(event.target.value as StatusFilter)
+                    setSeriesFilter('all')
+                    setCharacterFilter('')
+                    setRarityFilter('')
+                    setClothingTypeFilter('')
+                    setAttributeFilter('')
+                    setBrandFilter('')
+                  }}
                 >
                   {STATUS_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>{opt.label}</option>
@@ -295,8 +331,8 @@ export function MyCardsPage() {
             </div>
 
             <div className="catalog-filter-footer">
-              <p className="micro-note" role="status" aria-live="polite" aria-atomic="true">
-                顯示 {filtered.length} / {cards.length} 張卡片
+              <p className="micro-note">
+                顯示 {filtered.length} / {statusScoped.length} 張卡片
               </p>
               <button
                 type="button"
@@ -307,11 +343,27 @@ export function MyCardsPage() {
                 清除篩選
               </button>
             </div>
-          </div>
+            <div className="cards-status-note">
+              <h3>卡片狀態說明</h3>
+              <div className="info">
+                <Mark name="a" /> <b>可交換：</b>自己抽到的、還沒寄出、也沒有在跟別人換。
+                <br />
+                <Mark name="b" /> <b>交換申請中：</b>正在跟別人換，暫時不能再拿去換。
+                <br />
+                <Mark name="c" /> <b>已交換：</b>已經交換過的，不能再拿去換。
+                <br />
+                <Mark name="d" /> <b>已出貨：</b>已經寄出的卡不會混進上面那些分類。想一次看全部，選最下面的「全部卡片」。
+                <br />
+                <span className="note">
+                  還沒寄出、但已經被排進出貨單的卡，仍會留在原本的分類，只是暫時不能拿去換。
+                </span>
+              </div>
+            </div>
+          </details>
 
           {duplicates.length > 0 ? (
-            <div className="dup-panel">
-              <h3>同款式數量（依目前篩選）</h3>
+            <details className="dup-panel">
+              <summary>同款式數量（依目前篩選）</summary>
               <div className="dup-chips">
                 {duplicates.map((item) => (
                   <span key={item.catalog_id} className="dup-chip">
@@ -319,15 +371,17 @@ export function MyCardsPage() {
                   </span>
                 ))}
               </div>
-            </div>
+            </details>
           ) : null}
 
           <div className="collection">
             {filtered.length === 0 ? (
               <div className="empty" style={{ gridColumn: '1 / -1' }}>
                 {cards.length === 0
-                  ? '尚未持有已發布的卡片'
-                  : '沒有符合目前篩選條件的卡片，請調整條件。'}
+                  ? '還沒有公布到你手上的卡'
+                  : statusScoped.length === 0 && statusFilter === 'unshipped'
+                    ? '還沒寄出的卡目前沒有。已經寄出的請改選「已出貨」。'
+                    : '沒有符合目前條件的卡，請調整條件。'}
               </div>
             ) : (
               filtered.map((card) => (
@@ -343,25 +397,12 @@ export function MyCardsPage() {
                   seriesNumber={card.series_number}
                   seriesLabel={card.series_description}
                   exchangeStatus={card.exchange_status}
+                  shipped={card.shipped}
                 />
               ))
             )}
           </div>
 
-          <div className="sectiontop">
-            <h2>卡片狀態說明</h2>
-          </div>
-          <div className="info">
-            <Mark name="a" /> <b>可交換：</b>原始抽得、未出貨、未鎖定的卡片。
-            <br />
-            <Mark name="b" /> <b>交換鎖定：</b>正在正式交換申請中，不能再用於另一筆交換。
-            <br />
-            <Mark name="c" /> <b>已交換：</b>透過交換取得的卡片不可再次交換。
-            <br />
-            <span className="note">
-              此處顯示已發布結果中的持有卡片；能否交換仍須符合交換期間、所有權與出貨規則。
-            </span>
-          </div>
         </>
       )}
     </section>

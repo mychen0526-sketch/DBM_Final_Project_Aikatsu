@@ -24,7 +24,7 @@ const SERIES = [
   {
     seriesId: 1,
     seriesNo: '1',
-    description: 'アイカツ！アンコール｜第1彈',
+    description: 'アイカツ！アンコール｜2026シリーズ第1彈',
     active: true,
     catalogFile: null, // 不動第 1 彈正式圖鑑
   },

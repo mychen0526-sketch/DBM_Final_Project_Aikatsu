@@ -17,6 +17,7 @@ interface CollectionCardProps {
   seriesNumber: number
   seriesLabel?: string | null
   exchangeStatus: CardExchangeStatus
+  shipped?: boolean
 }
 
 export function CollectionCard({
@@ -30,10 +31,12 @@ export function CollectionCard({
   seriesNumber,
   seriesLabel,
   exchangeStatus,
+  shipped = false,
 }: CollectionCardProps) {
   const [failedImage, setFailedImage] = useState<string | null>(null)
-  const chipClass =
-    exchangeStatus === 'Locked'
+  const chipClass = shipped
+    ? 'chip shipped'
+    : exchangeStatus === 'Locked'
       ? 'chip locked'
       : exchangeStatus === 'Exchanged'
         ? 'chip exchanged'
@@ -58,20 +61,16 @@ export function CollectionCard({
         <em>{rarity}</em>
       </div>
       <strong>{name}</strong>
-      <small>{cardCode ? `官方卡號 ${cardCode}` : '官方卡號尚未設定'}</small>
-      <small>
-        {seriesText}
-        {attribute ? ` · ${ATTRIBUTE_META[attribute].labelEn}` : ''}
-        {brand ? ` · ${brand}` : ''}
-      </small>
+      <div className="catalog-card-code">{cardCode ? `官方卡號 ${cardCode}` : '官方卡號尚未設定'}</div>
+      <small>{seriesText}</small>
       <div className="catalog-card-footer">
-        <span className={chipClass}>{EXCHANGE_STATUS_LABEL[exchangeStatus]}</span>
-        {brand ? <span className="chip catalogchip">{brand}</span> : null}
+        <span className={chipClass}>{shipped ? '已出貨' : EXCHANGE_STATUS_LABEL[exchangeStatus]}</span>
         {attribute ? (
           <span className={`chip catalog-attr catalog-attr-${attribute}`}>
             {ATTRIBUTE_META[attribute].label}
           </span>
         ) : null}
+        {brand ? <span className="chip catalogchip">{brand}</span> : null}
       </div>
     </article>
   )

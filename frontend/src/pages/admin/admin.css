@@ -6,6 +6,16 @@
   margin-bottom: 18px;
 }
 
+.admin-head > div {
+  min-width: 0;
+  flex: 1;
+}
+
+.admin-head .adm-button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
 .admin-head h2 {
   margin: 0;
   font-size: 22px;
@@ -16,6 +26,35 @@
   margin: 6px 0 0;
   color: var(--muted);
   font-size: 13px;
+}
+
+.admin-batch-head {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.admin-batch-head h2,
+.admin-batch-head p {
+  white-space: nowrap;
+}
+
+.admin-order-head {
+  flex-wrap: wrap;
+}
+
+.admin-order-head > div:first-child {
+  flex: 1 1 auto;
+  min-width: min(100%, 12rem);
+}
+
+.admin-order-head > .adm-actions {
+  flex: 1 1 auto;
+  margin-left: auto;
+  justify-content: flex-end;
+}
+
+.admin-order-head > .adm-actions > * {
+  white-space: nowrap;
 }
 
 .admin-panel {
@@ -425,8 +464,20 @@
   color: #765e70;
 }
 
-.adm-form .wide {
+.adm-form .wide,
+.adm-form-actions {
   grid-column: 1 / -1;
+}
+
+.adm-form-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.adm-form-actions .batch-cancel {
+  margin-left: auto;
+  white-space: nowrap;
 }
 
 .adm-form select.adm-input {
@@ -481,6 +532,10 @@
 .adm-link-btn {
   display: inline-flex;
   align-items: center;
+}
+
+.admin-table .adm-link-btn {
+  white-space: nowrap;
 }
 
 .adm-actions button:disabled {

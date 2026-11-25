@@ -2,6 +2,7 @@ import type { OrderApplicationReviewAction, OrderApplicationReviewRequest } from
 import type { DbEnv } from '../db/client.js'
 import { listAdminOrderApplications } from '../repositories/order-application-repository.js'
 import { reviewOrderApplication } from '../repositories/order-review-repository.js'
+import { notifyOrderReview } from './notification-service.js'
 import { OrderApplicationError } from '../utils/order-application-error.js'
 import { parseApplicationEntityId as parseId } from '../utils/payment-validation.js'
 
@@ -20,5 +21,7 @@ export async function reviewApplication(env: DbEnv, adminId: string, id: string,
     }
     input.reason = value.reason.trim()
   }
-  return reviewOrderApplication(env, adminId, applicationId, action, input)
+  const result = await reviewOrderApplication(env, adminId, applicationId, action, input)
+  await notifyOrderReview(env, result.application_id, result.status)
+  return result
 }
