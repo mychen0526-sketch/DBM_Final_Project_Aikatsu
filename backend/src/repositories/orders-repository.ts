@@ -11,7 +11,8 @@ async function readOrders(sql: postgres.Sql | postgres.TransactionSql, memberId?
         COALESCE((SELECT jsonb_agg(published_result ORDER BY published_result.drawn_at, published_result.id) FROM (
           SELECT r.result_id::text AS id, r.drawn_at, TRUE AS published,
             COALESCE((SELECT jsonb_agg(jsonb_build_object('catalog_id', c.catalog_id::text,
-              'card_code', c.card_code, 'catalog_name', c.character_name || '・' || c.outfit_name || c.part, 'quantity', q.quantity) ORDER BY c.catalog_id)
+              'card_code', c.card_code, 'catalog_name', c.character_name || '・' || c.outfit_name || c.part,
+              'image_url', c.image_url, 'quantity', q.quantity) ORDER BY c.catalog_id)
               FROM (SELECT i.catalog_id, count(*)::int AS quantity FROM card_instances i WHERE i.result_id = r.result_id GROUP BY i.catalog_id) q
               JOIN card_catalog c ON c.catalog_id = q.catalog_id), '[]'::jsonb) AS items
           FROM draw_results r WHERE r.order_id = o.order_id AND r.status = 'Published'
@@ -23,7 +24,7 @@ async function readOrders(sql: postgres.Sql | postgres.TransactionSql, memberId?
       ORDER BY o.created_at DESC, o.order_id DESC
     `
     return rows.map(row => {
-      const results = row.results.map((result: { id: string; drawn_at: string; published: boolean; items: { catalog_id: string; card_code: string | null; catalog_name: string; quantity: number }[] }) => ({
+      const results = row.results.map((result: { id: string; drawn_at: string; published: boolean; items: { catalog_id: string; card_code: string | null; catalog_name: string; image_url: string | null; quantity: number }[] }) => ({
         ...result, id: `DR${result.id.padStart(3, '0')}`, drawn_at: new Date(result.drawn_at).toISOString(),
         items: result.items.map(item => ({ ...item, catalog_id: `C${item.catalog_id.padStart(3, '0')}` })),
       }))

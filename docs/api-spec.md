@@ -515,7 +515,7 @@ Body 上限 4 KiB。付款編號必須與目前最後一筆回報相同，防止
 `total_price`、`unit_price_snapshot`、`status`、`created_at`、
 `source_application_id`（APP001 或 null）與 `results`。
 `drawn_count` 與 `results` 只統計已發布的實體卡，不回傳草稿或草稿占用張數。
-結果包含 `id`、`drawn_at`、`published: true` 及以實體卡聚合的 `items`（catalog_id、card_code、catalog_name、quantity）。
+結果包含 `id`、`drawn_at`、`published: true` 及以實體卡聚合的 `items`（catalog_id、card_code、catalog_name、image_url、quantity）。
 共用型別見 `shared/src/orders.ts`。
 
 ### `GET /api/admin/orders`

@@ -238,19 +238,64 @@ details.order-results:not([open]) > :not(summary) {
 }
 
 .result-items {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-  margin-top: 8px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+  gap: 10px;
+  margin-top: 10px;
 }
 
-.result-chip {
+.order-result-card {
+  min-width: 0;
+}
+
+.order-result-art {
+  position: relative;
+  aspect-ratio: 460 / 670;
+  border-radius: 11px;
+  overflow: hidden;
   background: #fff;
   border: 1px solid var(--border);
+}
+
+.order-result-art img,
+.order-result-fallback {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.order-result-fallback {
+  background: linear-gradient(150deg, #fff3b0, #ffbcdd);
+}
+
+.order-result-art b {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  padding: 2px 7px;
   border-radius: 999px;
-  padding: 5px 10px;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--ink);
   font-size: 12px;
-  font-weight: 750;
+  line-height: 1.4;
+}
+
+.order-result-card strong,
+.order-result-card small {
+  display: block;
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+}
+
+.order-result-card strong {
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.order-result-card small {
+  color: var(--muted);
+  font-size: 11px;
 }
 
 .orders-actions {
