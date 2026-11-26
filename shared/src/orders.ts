@@ -4,7 +4,7 @@ export interface OrderDrawResult {
   id: string
   drawn_at: string
   published: boolean
-  items: { catalog_id: string; card_code: string | null; catalog_name: string; quantity: number }[]
+  items: { catalog_id: string; card_code: string | null; catalog_name: string; image_url: string | null; quantity: number }[]
 }
 
 export interface FormalOrder {

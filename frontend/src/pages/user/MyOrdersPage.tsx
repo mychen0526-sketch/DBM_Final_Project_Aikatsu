@@ -24,6 +24,30 @@ function money(value: number) {
   return `NT$ ${value.toLocaleString('zh-TW')}`
 }
 
+function ResultCard({ item }: { item: FormalOrder['results'][number]['items'][number] }) {
+  const [failed, setFailed] = useState(false)
+  const showImage = Boolean(item.image_url) && !failed
+  return (
+    <article className="order-result-card">
+      <div className="order-result-art">
+        {showImage ? (
+          <img
+            src={item.image_url!}
+            alt={item.catalog_name}
+            loading="lazy"
+            onError={() => setFailed(true)}
+          />
+        ) : (
+          <span className="order-result-fallback" aria-hidden="true" />
+        )}
+        <b>× {item.quantity}</b>
+      </div>
+      <strong>{item.catalog_name}</strong>
+      {item.card_code ? <small>{item.card_code}</small> : null}
+    </article>
+  )
+}
+
 function OrderResults({ title, results }: { title: string; results: FormalOrder['results'] }) {
   const published = results.filter((result) => result.published)
   return (
@@ -40,12 +64,10 @@ function OrderResults({ title, results }: { title: string; results: FormalOrder[
         ) : (
           published.map((result) => (
             <div key={result.id} className="result-block">
-              <small>抽卡日 {result.drawn_at}</small>
+              <small>抽卡日 {formatDate(result.drawn_at)}</small>
               <div className="result-items">
                 {result.items.map((item) => (
-                  <span key={`${result.id}-${item.catalog_id}`} className="result-chip">
-                    {item.card_code ? `${item.card_code} · ` : ''}{item.catalog_name} × {item.quantity}
-                  </span>
+                  <ResultCard key={`${result.id}-${item.catalog_id}`} item={item} />
                 ))}
               </div>
             </div>

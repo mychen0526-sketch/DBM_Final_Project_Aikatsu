@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ORDER_STATUS_LABEL, type AdminOrder } from '@yuto-aikatsu/shared'
 import { fetchAdminOrders } from '../../services/api/orders'
@@ -7,12 +7,31 @@ import './admin.css'
 
 const money = (value: number) => `NT$ ${value.toLocaleString('zh-TW')}`
 
+function orderSearchText(order: AdminOrder) {
+  return [
+    order.id,
+    order.member_nickname,
+    order.member_id,
+    order.batch_name,
+    order.batch_id,
+    order.source_application_id ?? '管理員建立',
+    ORDER_STATUS_LABEL[order.status],
+    ...order.results.flatMap((result) => result.items.flatMap((item) => [item.catalog_name, item.card_code ?? ''])),
+  ].join(' ').toLowerCase()
+}
+
 export function AdminOrdersPage() {
   const [orders, setOrders] = useState<AdminOrder[]>([])
+  const [query, setQuery] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
   const [notice, setNotice] = useState('')
+  const filtered = useMemo(() => {
+    const keyword = query.trim().toLowerCase()
+    if (!keyword) return orders
+    return orders.filter((order) => orderSearchText(order).includes(keyword))
+  }, [orders, query])
   useEffect(() => {
     const controller = new AbortController()
     setLoading(true); setError('')
@@ -38,11 +57,22 @@ export function AdminOrdersPage() {
     </div>
     {notice && <p role="status">{notice}</p>}
     <div className="admin-panel">
+      <div className="adm-filters">
+        <input
+          className="adm-input"
+          type="search"
+          aria-label="搜尋訂單"
+          placeholder="搜尋訂單編號、會員、批次、狀態或卡面"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+        {query.trim() ? <span className="small">顯示 {filtered.length} / {orders.length} 筆</span> : null}
+      </div>
       {loading ? <p role="status">載入訂單中…</p> : error ? <p role="alert">{error}</p> : <div className="admin-table-scroll">
         <table className="admin-table"><thead><tr>
           <th>訂單</th><th>會員／批次</th><th>抽卡進度</th><th>金額</th><th>狀態</th><th>操作</th>
         </tr></thead><tbody>
-          {!orders.length ? <tr><td colSpan={6}>目前沒有正式訂單</td></tr> : orders.map(order => <tr key={order.id} data-order-id={order.id}>
+          {!filtered.length ? <tr><td colSpan={6}>{orders.length ? '沒有符合的訂單' : '目前沒有正式訂單'}</td></tr> : filtered.map(order => <tr key={order.id} data-order-id={order.id}>
             <td><b>{order.id}</b><small className="small">{order.source_application_id ? `來源 ${order.source_application_id}` : '管理員建立'}</small>
               <small className="small">{new Date(order.created_at).toLocaleString('zh-TW')}</small></td>
             <td>{order.member_nickname}<small className="small">{order.batch_name}</small></td>
