@@ -22,7 +22,7 @@ export interface CardInstanceMock {
 
 export const EXCHANGE_STATUS_LABEL: Record<CardExchangeStatus, string> = {
   Available: '✓ 可交換',
-  Locked: '🔒 已鎖定',
+  Locked: '🔒 交換申請中',
   Exchanged: '✧ 已交換',
 }
 

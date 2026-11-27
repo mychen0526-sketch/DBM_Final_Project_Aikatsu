@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../../app/AuthContext'
 import type { CardAttribute, CardInstance, CardExchangeStatus } from '@yuto-aikatsu/shared'
 import { fetchMyCards } from '../../services/api/draw-results'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { CollectionCard } from '../../components/cards/CollectionCard'
 import { BannerArt } from '../../components/common/BannerArt'
 import { Mark } from '../../components/common/Mark'
@@ -35,17 +35,29 @@ function matchesStatus(card: CardInstance, status: StatusFilter) {
 
 export function MyCardsPage() {
   const { member } = useAuth()
+  const [params, setParams] = useSearchParams()
+  const requestedStatus = params.get('exchange_status') ?? 'unshipped'
+  const invalidStatus = !STATUS_OPTIONS.some(option => option.value === requestedStatus)
+  const statusFilter: StatusFilter = invalidStatus ? 'unshipped' : requestedStatus as StatusFilter
   const [cards, setCards] = useState<CardInstance[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
   const [seriesFilter, setSeriesFilter] = useState<SeriesFilter>('all')
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('unshipped')
   const [characterFilter, setCharacterFilter] = useState('')
   const [rarityFilter, setRarityFilter] = useState('')
   const [clothingTypeFilter, setClothingTypeFilter] = useState('')
   const [attributeFilter, setAttributeFilter] = useState('')
   const [brandFilter, setBrandFilter] = useState('')
+
+  function setStatusFilter(value: StatusFilter) {
+    setParams(current => {
+      const next = new URLSearchParams(current)
+      if (value === 'unshipped') next.delete('exchange_status')
+      else next.set('exchange_status', value)
+      return next
+    }, { replace: true })
+  }
 
   useEffect(() => {
     const controller = new AbortController()
@@ -53,12 +65,15 @@ export function MyCardsPage() {
     setError('')
     setCards([])
     setSeriesFilter('all')
-    setStatusFilter('unshipped')
     setCharacterFilter('')
     setRarityFilter('')
     setClothingTypeFilter('')
     setAttributeFilter('')
     setBrandFilter('')
+
+    if (invalidStatus) {
+      return () => controller.abort()
+    }
 
     fetchMyCards(controller.signal)
       .then((data) => {
@@ -80,7 +95,7 @@ export function MyCardsPage() {
       })
 
     return () => controller.abort()
-  }, [member?.id, attempt])
+  }, [member?.id, attempt, invalidStatus])
 
   const statusScoped = useMemo(
     () => cards.filter((card) => matchesStatus(card, statusFilter)),
@@ -170,7 +185,12 @@ export function MyCardsPage() {
         </Link>
       </div>
 
-      {loading ? (
+      {invalidStatus ? (
+        <div className="info" role="alert">
+          <p>卡片狀態不正確</p>
+          <button type="button" className="btn soft" onClick={clearFilters}>清除無效狀態</button>
+        </div>
+      ) : loading ? (
         <div className="empty" role="status">載入卡片中…</div>
       ) : error ? (
         <div className="info" role="alert">

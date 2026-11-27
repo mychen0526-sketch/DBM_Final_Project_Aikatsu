@@ -58,7 +58,7 @@ export function AdminDrawResultsPage() {
   const cardTerm = cardQuery.normalize('NFKC').trim().toUpperCase().replace(/\s|_/g, '')
   const visibleCatalog = useMemo(() => batchCatalog.filter(card => {
     if (!cardTerm) return true
-    const text = [card.card_code, card.character_name, card.outfit_name, card.part, card.rarity, card.brand, card.catalog_id]
+    const text = [card.card_code, card.character_name, card.outfit_name, card.part, card.rarity, card.brand]
       .filter(Boolean).join(' ').normalize('NFKC').toUpperCase().replace(/\s|_/g, '')
     return text.includes(cardTerm)
   }), [batchCatalog, cardTerm])

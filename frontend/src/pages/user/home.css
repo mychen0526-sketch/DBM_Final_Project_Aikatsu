@@ -11,6 +11,12 @@
   box-shadow: var(--shadow);
 }
 
+.home-unavailable {
+  width: min(100%, 1080px);
+  margin: 0 auto;
+  padding: 32px 20px;
+}
+
 .home-hero > div:first-child { min-width: 0; flex: 1; }
 .home-hero h2 { margin: 8px 0; font-size: 25px; }
 .home-hero p { margin: 0; line-height: 1.8; }

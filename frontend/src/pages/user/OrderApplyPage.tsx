@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import type { DrawBatch, OrderApplication, OrderApplicationCreateRequest, SiteSettings } from '@yuto-aikatsu/shared'
 import { deriveDrawBatchStatus, isDrawBatchOrderOpen, drawBatchOrderAvailabilityLabel } from '@yuto-aikatsu/shared'
 import { ApiError } from '../../services/api/client'
+import { useAuth } from '../../app/AuthContext'
+import { clearPendingOrderApplication, loadPendingOrderApplication, savePendingOrderApplication } from '../../services/pending-order-application'
 import { fetchDrawBatches } from '../../services/api/draw-batches'
 import { submitOrderApplication } from '../../services/api/order-applications'
 import { getSiteSettings } from '../../services/api/site-settings'
@@ -59,27 +61,38 @@ function opensInLabel(openAt: string, now = new Date()) {
   return `還有 ${Math.max(1, minutes)} 分鐘開放`
 }
 
-function localDateTime() {
-  const now = new Date()
+function localDateTime(value?: string) {
+  const now = value ? new Date(value) : new Date()
   return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 16)
 }
 
 export function OrderApplyPage() {
+  const { member } = useAuth()
+  return member ? <OrderApplyForm key={member.id} memberId={member.id} /> : null
+}
+
+function OrderApplyForm({ memberId }: { memberId: string }) {
+  const [recovery] = useState(() => {
+    try { return { pending: loadPendingOrderApplication(window.localStorage, memberId), error: null } }
+    catch { return { pending: null, error: '無法讀取本機申請紀錄，請先到「我的訂單」確認，再允許此網站使用本機儲存。' } }
+  })
+  const restoringRef = useRef(!!recovery.pending)
   const [batches, setBatches] = useState<DrawBatch[]>([])
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [selectedId, setSelectedId] = useState<string | null>(recovery.pending?.input.batch_id ?? null)
   const [units, setUnits] = useState(1)
-  const [step, setStep] = useState<1 | 2 | 3>(1)
+  const [step, setStep] = useState<1 | 2 | 3>(recovery.pending ? 2 : 1)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [loadAttempt, setLoadAttempt] = useState(0)
-  const [lastFive, setLastFive] = useState('')
-  const [transferAmount, setTransferAmount] = useState('')
-  const [transferAt, setTransferAt] = useState(localDateTime)
-  const [submissionKey, setSubmissionKey] = useState(() => crypto.randomUUID())
-  const [pendingRequest, setPendingRequest] = useState<OrderApplicationCreateRequest | null>(null)
+  const [lastFive, setLastFive] = useState(recovery.pending?.input.transfer_last_five ?? '')
+  const [transferAmount, setTransferAmount] = useState(recovery.pending ? String(recovery.pending.input.transfer_amount) : '')
+  const [transferAt, setTransferAt] = useState(() => localDateTime(recovery.pending?.input.transfer_at))
+  const [submissionKey, setSubmissionKey] = useState(() => recovery.pending?.input.submission_key ?? crypto.randomUUID())
+  const [pendingRequest, setPendingRequest] = useState<OrderApplicationCreateRequest | null>(recovery.pending?.input ?? null)
+  const [pendingBatch, setPendingBatch] = useState(recovery.pending?.batch ?? null)
   const [submitting, setSubmitting] = useState(false)
   const submittingRef = useRef(false)
-  const [submitError, setSubmitError] = useState<string | null>(null)
+  const [submitError, setSubmitError] = useState<string | null>(recovery.error)
   const [receipt, setReceipt] = useState<OrderApplication | null>(null)
   const [payment, setPayment] = useState<SiteSettings | null>(null)
 
@@ -92,8 +105,10 @@ export function OrderApplyPage() {
       const visible = batchesForOrderPage(data.batches)
       setBatches(visible)
       setPayment(settings)
-      setSelectedId(visible.find(batch => isDrawBatchOrderOpen(batch))?.id ?? visible[0]?.id ?? null)
-      setUnits(1)
+      if (!restoringRef.current) {
+        setSelectedId(visible.find(batch => isDrawBatchOrderOpen(batch))?.id ?? visible[0]?.id ?? null)
+        setUnits(1)
+      }
     }).catch((err: unknown) => {
       if (!cancelled) setLoadError(err instanceof ApiError ? err.message : '無法載入批次，請稍後重試。')
     }).finally(() => { if (!cancelled) setLoading(false) })
@@ -103,9 +118,12 @@ export function OrderApplyPage() {
   const selected = useMemo(() => batches.find(b => b.id === selectedId) ?? null, [batches, selectedId])
   const selectedOpen = selected ? isDrawBatchOrderOpen(selected) : false
   const total = selected ? selected.unit_price * units : 0
+  const paymentBatch = pendingRequest ? pendingBatch : selected
+  const paymentUnits = pendingRequest?.units ?? units
+  const paymentTotal = paymentBatch ? paymentBatch.unit_price * paymentUnits : 0
 
   function openPaymentStep() {
-    if (!selected || !isDrawBatchOrderOpen(selected)) return
+    if (recovery.error || !selected || !isDrawBatchOrderOpen(selected)) return
     setTransferAmount(String(total))
     setTransferAt(localDateTime())
     setSubmitError(null)
@@ -114,7 +132,7 @@ export function OrderApplyPage() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (submittingRef.current || !selected) return
+    if (submittingRef.current || recovery.error || !paymentBatch || (!pendingRequest && !selected)) return
     const date = new Date(transferAt)
     if (!pendingRequest && !Number.isFinite(date.getTime())) {
       setSubmitError('請填寫有效的匯款時間。')
@@ -122,8 +140,16 @@ export function OrderApplyPage() {
     }
     // 未確認送出結果時，重試沿用同一份資料與 UUID。
     const input = pendingRequest ?? {
-      submission_key: submissionKey, batch_id: selected.id, units,
+      submission_key: submissionKey, batch_id: selected!.id, units,
       transfer_last_five: lastFive, transfer_amount: Number(transferAmount), transfer_at: date.toISOString(),
+    }
+    // Persist synchronously before POST; storage failure must not create an unrecoverable request.
+    try {
+      const saved = savePendingOrderApplication(window.localStorage, memberId, input, paymentBatch)
+      setPendingBatch(saved.batch)
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : '無法保存申請紀錄，請允許本機儲存後再試。')
+      return
     }
     setPendingRequest(input)
     submittingRef.current = true
@@ -133,11 +159,22 @@ export function OrderApplyPage() {
       const data = await submitOrderApplication(input)
       setReceipt(data.application)
       setStep(3)
+      try { clearPendingOrderApplication(window.localStorage, memberId, input.submission_key) }
+      catch { setSubmitError('申請已送出，但無法清除本機重試紀錄。請先到「我的訂單」確認申請。') }
     } catch (err) {
-      if (err instanceof ApiError && err.status >= 400 && err.status < 500 && err.code !== 'SUBMISSION_CONFLICT') {
-        setPendingRequest(null)
-        setSubmissionKey(crypto.randomUUID())
-        setSubmitError(err.message)
+      if (err instanceof ApiError && ['VALIDATION_ERROR', 'BATCH_NOT_FOUND', 'BATCH_NOT_OPEN'].includes(err.code)) {
+        try {
+          clearPendingOrderApplication(window.localStorage, memberId, input.submission_key)
+          setPendingRequest(null)
+          setPendingBatch(null)
+          setSubmissionKey(crypto.randomUUID())
+          setSubmitError(err.message)
+          if (err.code !== 'VALIDATION_ERROR' || !selected) {
+            restoringRef.current = false
+            setStep(1)
+            setLoadAttempt(n => n + 1)
+          }
+        } catch { setSubmitError('無法更新本機申請紀錄，請先到「我的訂單」確認申請。') }
       } else {
         setSubmitError(err instanceof ApiError ? err.message : '尚未確認送出結果，請重試相同資料，或先到「我的訂單」確認申請。')
       }
@@ -207,15 +244,17 @@ export function OrderApplyPage() {
           </div>
           <div className="order-foot">
             <button type="button" className="btn soft" onClick={() => setLoadAttempt(n => n + 1)}>重新整理批次</button>
-            <button type="button" className="btn primary" disabled={!selectedOpen} onClick={openPaymentStep}>下一步：匯款資訊 →</button>
+            <button type="button" className="btn primary" disabled={!selectedOpen || !!recovery.error} onClick={openPaymentStep}>下一步：匯款資訊 →</button>
           </div>
           {!batches.some(batch => isDrawBatchOrderOpen(batch)) && <p className="note">目前沒有開放申請的批次，請稍後再查看。</p>}
         </div>
       ))}
 
-      {step === 2 && selected && <form className="order-panel" onSubmit={submit}>
+      {submitError && step === 1 && <div className="info" role="alert"><p>{submitError}</p><Link to="/orders">查看我的訂單 →</Link></div>}
+      {step === 2 && paymentBatch && <form className="order-panel" onSubmit={submit}>
         <h3>② 填寫匯款資訊</h3>
-        <p className="subtitle">{selected.name} · {selected.unit_draw_count * units} 抽 · 應付試算 {money(total)}</p>
+        <p className="subtitle">{paymentBatch.name} · {paymentBatch.unit_draw_count * paymentUnits} 抽 · 應付試算 {money(paymentTotal)}</p>
+        {pendingRequest && <p className="note" role="status">已保留這筆申請的送出資料，重開頁面仍可重試同一筆。請重試相同資料，或先到<Link to="/orders">「我的訂單」</Link>確認。</p>}
         <p className="note">請先匯入下方帳戶，再填寫你的匯款紀錄。送出申請不會自動扣款。</p>
         {payment && <dl className="order-dl">
           <dt>銀行</dt><dd>{payment.bank}（{payment.bank_code}）</dd>
@@ -236,7 +275,7 @@ export function OrderApplyPage() {
             <input id="transfer-at" className="field" type="datetime-local" required value={transferAt} onChange={e => setTransferAt(e.target.value)} />
           </label>
         </fieldset>
-        {transferAmount !== '' && Number(transferAmount) !== total && <p className="note">匯款金額與應付試算不同，請確認填寫內容；管理員會依實際紀錄審核。</p>}
+        {transferAmount !== '' && Number(transferAmount) !== paymentTotal && <p className="note">匯款金額與應付試算不同，請確認填寫內容；管理員會依實際紀錄審核。</p>}
         {submitError && <div className="info" role="alert"><p>{submitError}</p><Link to="/orders">查看我的訂單 →</Link></div>}
         <div className="order-foot">
           <button type="button" className="btn soft" disabled={submitting || !!pendingRequest} onClick={() => {
@@ -258,9 +297,13 @@ export function OrderApplyPage() {
           <dt>帳號後五碼</dt><dd>{receipt.transfer_last_five}</dd>
         </dl>
         <p className="note">管理員核對匯款並核准後，才會成立正式訂單。</p>
+        {submitError && <p className="info" role="alert">{submitError}</p>}
         <div className="order-foot">
           <button type="button" className="btn soft" onClick={() => {
-            setStep(1); setReceipt(null); setPendingRequest(null); setSubmissionKey(crypto.randomUUID())
+            try { clearPendingOrderApplication(window.localStorage, memberId, submissionKey) }
+            catch { setSubmitError('無法清除本機申請紀錄，請先到「我的訂單」確認申請。'); return }
+            restoringRef.current = false
+            setStep(1); setReceipt(null); setPendingRequest(null); setPendingBatch(null); setSubmissionKey(crypto.randomUUID())
             setLastFive(''); setSubmitError(null); setLoadAttempt(n => n + 1)
           }}>新增另一筆申請</button>
           <Link className="btn primary" to="/orders">查看我的訂單 →</Link>
