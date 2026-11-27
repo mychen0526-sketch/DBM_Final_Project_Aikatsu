@@ -16,6 +16,25 @@ function localTime() {
 }
 const cardName = (card: CatalogCard) => `${card.card_code ?? '未設定官方卡號'} · ${card.character_name}・${card.outfit_name}${card.part}`
 
+function ResultCard({ item }: { item: AdminDrawResult['items'][number] }) {
+  const [failed, setFailed] = useState(false)
+  const showImage = Boolean(item.image_url) && !failed
+  return (
+    <article className="order-result-card">
+      <div className="order-result-art">
+        {showImage ? (
+          <img src={item.image_url!} alt={item.catalog_name} loading="lazy" onError={() => setFailed(true)} />
+        ) : (
+          <span className="order-result-fallback" aria-hidden="true" />
+        )}
+        <b>× {item.quantity}</b>
+      </div>
+      <strong>{item.catalog_name}</strong>
+      {item.card_code ? <small>{item.card_code}</small> : null}
+    </article>
+  )
+}
+
 export function AdminDrawResultsPage() {
   const [params] = useSearchParams()
   const preset = params.get('order') ?? ''
@@ -173,7 +192,9 @@ export function AdminDrawResultsPage() {
         {!orderQueryValid ? <p>請從選單確認正式訂單後查看結果。</p> : !shownResults.length ? <p>目前沒有抽卡結果</p> : shownResults.map(result => <article className="draw-result-entry" key={result.id} data-result-id={result.id}>
           <div><b>{result.id} · {result.card_count} 張</b> <span className={`adm-badge ${result.status === 'Published' ? 'ok' : 'wait'}`}>{result.status === 'Published' ? '已發布' : '未發布草稿'}</span></div>
           <p>抽卡時間 {new Date(result.drawn_at).toLocaleString('zh-TW')}{result.published_at && ` · 發布 ${new Date(result.published_at).toLocaleString('zh-TW')}`}</p>
-          <p>{result.items.map(item => `${item.card_code ? `${item.card_code} · ` : ''}${item.catalog_name} × ${item.quantity}`).join('；')}</p>
+          <div className="result-items">
+            {result.items.map((item) => <ResultCard key={`${result.id}-${item.catalog_id}`} item={item} />)}
+          </div>
           {result.status === 'Draft' && <div className="adm-actions">
             <button type="button" className="adm-button" disabled={frozen} onClick={() => { setError(''); setDialog({ result, action: 'publish' }) }}>發布結果</button>
             <button type="button" className="adm-button secondary" disabled={frozen} onClick={() => { setError(''); setDialog({ result, action: 'delete' }) }}>刪除草稿</button>

@@ -591,7 +591,7 @@ order 欄位同管理員查詢。會員查詢仍只回傳自己的訂單，不�
 回傳 `data.results` 陣列，包含 Draft 與 Published，依結果編號由新到舊排序。
 每筆有 `id`（DR001）、`order_id`、`member_id`、`member_nickname`、`batch_name`、
 `drawn_at`、`published_at`、`status`、`card_count`、`items`。
-items 欄位為 catalog_id、card_code、catalog_name、quantity；card_code 為官方卡號，未設定時為 null。
+items 欄位為 catalog_id、card_code、catalog_name、image_url、quantity；card_code 為官方卡號，未設定時為 null，沒有圖片時 image_url 為 null。
 草稿讀暫存明細並 JOIN 圖鑑取得卡號，已發布結果由 CARD_INSTANCES 聚合。
 
 ### `POST /api/admin/draw-results/:id/publish`

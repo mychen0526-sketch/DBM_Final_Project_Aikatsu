@@ -1,11 +1,27 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ORDER_STATUS_LABEL, type AdminOrder } from '@yuto-aikatsu/shared'
+import { ORDER_STATUS_LABEL, type AdminOrder, type OrderStatus } from '@yuto-aikatsu/shared'
 import { fetchAdminOrders } from '../../services/api/orders'
 import { ManualOrderCreate } from '../../components/admin/ManualOrderCreate'
 import './admin.css'
 
 const money = (value: number) => `NT$ ${value.toLocaleString('zh-TW')}`
+
+type OrderListFilter = 'incomplete' | OrderStatus | 'all'
+
+const ORDER_FILTERS: { id: OrderListFilter; label: string }[] = [
+  { id: 'incomplete', label: '未完成' },
+  { id: 'Pending_Draw', label: '待抽' },
+  { id: 'Drawing', label: '抽取中' },
+  { id: 'Completed', label: '抽取完成' },
+  { id: 'all', label: '全部訂單' },
+]
+
+function matchesOrderFilter(order: AdminOrder, filter: OrderListFilter) {
+  if (filter === 'all') return true
+  if (filter === 'incomplete') return order.drawn_count < order.draw_count
+  return order.status === filter
+}
 
 function orderSearchText(order: AdminOrder) {
   return [
@@ -23,15 +39,15 @@ function orderSearchText(order: AdminOrder) {
 export function AdminOrdersPage() {
   const [orders, setOrders] = useState<AdminOrder[]>([])
   const [query, setQuery] = useState('')
+  const [progress, setProgress] = useState<OrderListFilter>('incomplete')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
   const [notice, setNotice] = useState('')
   const filtered = useMemo(() => {
     const keyword = query.trim().toLowerCase()
-    if (!keyword) return orders
-    return orders.filter((order) => orderSearchText(order).includes(keyword))
-  }, [orders, query])
+    return orders.filter((order) => matchesOrderFilter(order, progress) && (!keyword || orderSearchText(order).includes(keyword)))
+  }, [orders, progress, query])
   useEffect(() => {
     const controller = new AbortController()
     setLoading(true); setError('')
@@ -45,7 +61,7 @@ export function AdminOrdersPage() {
 
   return <section className="page-shell">
     <div className="admin-head admin-order-head">
-      <div><h2>正式訂單與代抽進度</h2><p>查看審核通過或由管理員手動建立的正式訂單。</p></div>
+      <div><h2>正式訂單與代抽進度</h2><p>預設只列出還沒發布完結果的訂單，可改看全部或依狀態篩選。</p></div>
       <div className="adm-actions">
         <ManualOrderCreate onCreated={(order, existing) => {
           setNotice(existing ? `${order.id} 已經建立，不會重複新增` : `已建立正式訂單 ${order.id}，會員可在「我的訂單」查看`)
@@ -58,6 +74,14 @@ export function AdminOrdersPage() {
     {notice && <p role="status">{notice}</p>}
     <div className="admin-panel">
       <div className="adm-filters">
+        <select
+          className="adm-input"
+          aria-label="篩選訂單"
+          value={progress}
+          onChange={(event) => setProgress(event.target.value as OrderListFilter)}
+        >
+          {ORDER_FILTERS.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
+        </select>
         <input
           className="adm-input"
           type="search"
@@ -66,7 +90,7 @@ export function AdminOrdersPage() {
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
-        {query.trim() ? <span className="small">顯示 {filtered.length} / {orders.length} 筆</span> : null}
+        {!loading && !error ? <span className="small">顯示 {filtered.length} / {orders.length} 筆</span> : null}
       </div>
       {loading ? <p role="status">載入訂單中…</p> : error ? <p role="alert">{error}</p> : <div className="admin-table-scroll">
         <table className="admin-table"><thead><tr>

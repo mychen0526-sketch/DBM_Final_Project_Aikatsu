@@ -22,12 +22,13 @@
 \quit 1
 \endif
 
-DO $$
-BEGIN
-  IF :'confirm_formal' <> 'yes' THEN
-    RAISE EXCEPTION '請加上 -v confirm_formal=yes 才會寫入正式庫';
-  END IF;
-END $$;
+-- psql 不會替換 $$ 區塊裡的變數，所以在送進資料庫前先檢查。
+SELECT CASE WHEN :'confirm_formal' = 'yes' THEN 'yes' ELSE '' END AS confirm_formal_ok \gset
+\if :confirm_formal_ok
+\else
+\echo 請加上 -v confirm_formal=yes 才會寫入正式庫
+\quit 1
+\endif
 
 DO $$
 BEGIN
