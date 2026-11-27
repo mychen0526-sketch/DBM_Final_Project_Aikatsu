@@ -1,6 +1,10 @@
--- 正式庫示範資料。現在不要執行。
+-- 正式庫示範資料。
 -- 會清掉 yuto_aikatsu 的會員、訂單、卡片、交換、出貨、通知。
--- 五個系列、277 張圖鑑、七個批次保留。
+-- 也會刪掉沒有卡面的系列（例如第 5 彈）和全部舊批次。
+-- 只保留已有卡面的第 1 到第 4 彈，並重建批次：
+--   第 1、2、4 彈各 2 次，第 3 彈 1 次。
+-- 已完成訂單在各彈第 1 次；進行中與未核准申請在第 1、2 彈第 2 次。
+-- 第 4 彈第 2 次尚未開始，沒有訂單。
 --
 -- 確認要替換目前的測試會員時才跑：
 --   docker compose exec -T db psql -v ON_ERROR_STOP=1 -v confirm_formal=yes -U yuto -d yuto_aikatsu -f /database/formal/generate.sql
@@ -35,16 +39,13 @@ BEGIN
   IF current_database() <> 'yuto_aikatsu' THEN
     RAISE EXCEPTION '只能在 yuto_aikatsu 執行，目前是 %', current_database();
   END IF;
-  IF (SELECT count(*) FROM draw_batches WHERE batch_id IN (1, 2, 3, 4, 45)) <> 5 THEN
-    RAISE EXCEPTION '找不到批次 1、2、3、4、45，沒有寫入';
-  END IF;
   IF (
-    SELECT count(DISTINCT b.batch_id)
-    FROM draw_batches b
-    JOIN card_catalog c ON c.series_id = b.series_id
-    WHERE b.batch_id IN (1, 2, 3, 4)
-  ) <> 4 THEN
-    RAISE EXCEPTION '第 1 到第 4 彈都要有卡面，沒有寫入';
+    SELECT count(*) FROM card_series s
+    WHERE s.series_no IN ('1', '2', '3', '4')
+      AND EXISTS (SELECT 1 FROM card_catalog c WHERE c.series_id = s.series_id)
+  ) <> 4
+  OR (SELECT count(DISTINCT series_no) FROM card_series WHERE series_no IN ('1', '2', '3', '4')) <> 4 THEN
+    RAISE EXCEPTION '第 1 到第 4 彈都要各有一個系列且有卡面，沒有寫入';
   END IF;
 END $$;
 
@@ -55,14 +56,15 @@ SELECT slot, slot + 2, CASE WHEN slot <= 3 THEN 2 WHEN slot <= 6 THEN 4 ELSE 3 E
 FROM generate_series(1, 140) AS slot;
 
 DROP TABLE IF EXISTS batch_quota;
-CREATE TEMP TABLE batch_quota (batch_id int PRIMARY KEY, remaining int NOT NULL);
-INSERT INTO batch_quota VALUES (4, 140), (3, 120), (1, 100), (2, 60);
+CREATE TEMP TABLE batch_quota (series_no text PRIMARY KEY, remaining int NOT NULL);
+INSERT INTO batch_quota VALUES ('4', 140), ('3', 120), ('1', 100), ('2', 60);
 
 DROP TABLE IF EXISTS completed_plan;
 CREATE TEMP TABLE completed_plan (
   ord serial PRIMARY KEY,
   member_id int NOT NULL,
-  batch_id int NOT NULL,
+  series_no text NOT NULL,
+  round_no int NOT NULL DEFAULT 1,
   submission_key uuid NOT NULL DEFAULT gen_random_uuid(),
   applied_at timestamptz
 );
@@ -70,7 +72,7 @@ CREATE TEMP TABLE completed_plan (
 DO $$
 DECLARE
   rec record;
-  bid int;
+  chosen text;
 BEGIN
   FOR rec IN
     SELECT member_id, seq
@@ -78,16 +80,16 @@ BEGIN
     JOIN LATERAL generate_series(1, order_count) AS seq ON true
     ORDER BY seq, member_id
   LOOP
-    SELECT q.batch_id INTO bid
+    SELECT q.series_no INTO chosen
     FROM batch_quota q
     WHERE q.remaining > 0
-    ORDER BY q.remaining DESC, q.batch_id
+    ORDER BY q.remaining DESC, q.series_no
     LIMIT 1;
-    IF bid IS NULL THEN
+    IF chosen IS NULL THEN
       RAISE EXCEPTION '批次名額不夠';
     END IF;
-    INSERT INTO completed_plan (member_id, batch_id) VALUES (rec.member_id, bid);
-    UPDATE batch_quota SET remaining = remaining - 1 WHERE batch_id = bid;
+    INSERT INTO completed_plan (member_id, series_no) VALUES (rec.member_id, chosen);
+    UPDATE batch_quota SET remaining = remaining - 1 WHERE series_no = chosen;
   END LOOP;
   IF (SELECT count(*) FROM completed_plan) <> 420 OR EXISTS (SELECT 1 FROM batch_quota WHERE remaining <> 0) THEN
     RAISE EXCEPTION '已完成訂單沒有剛好分完 420 筆';
@@ -95,24 +97,26 @@ BEGIN
 END $$;
 
 UPDATE completed_plan SET applied_at =
-  CASE batch_id
-    WHEN 4 THEN timestamptz '2025-11-01 10:00+08'
-    WHEN 3 THEN timestamptz '2026-01-15 10:00+08'
-    WHEN 1 THEN timestamptz '2026-06-01 10:00+08'
-    WHEN 2 THEN timestamptz '2026-08-01 10:00+08'
+  CASE series_no
+    WHEN '4' THEN timestamptz '2025-11-01 10:00+08'
+    WHEN '3' THEN timestamptz '2026-01-15 10:00+08'
+    WHEN '1' THEN timestamptz '2026-06-01 10:00+08'
+    WHEN '2' THEN timestamptz '2026-04-01 10:00+08'
   END + (ord || ' hours')::interval;
 
 DROP TABLE IF EXISTS progress_plan;
 CREATE TEMP TABLE progress_plan (
   ord serial PRIMARY KEY,
   member_id int NOT NULL,
-  batch_id int NOT NULL,
+  series_no text NOT NULL,
+  round_no int NOT NULL,
   submission_key uuid NOT NULL DEFAULT gen_random_uuid(),
   applied_at timestamptz NOT NULL
 );
-INSERT INTO progress_plan (member_id, batch_id, applied_at)
+INSERT INTO progress_plan (member_id, series_no, round_no, applied_at)
 SELECT slot + 2,
-  CASE WHEN slot <= 20 THEN 1 WHEN slot <= 35 THEN 2 ELSE 45 END,
+  CASE WHEN slot <= 25 THEN '1' ELSE '2' END,
+  2,
   timestamptz '2026-11-01 12:00+08' + (slot || ' hours')::interval
 FROM generate_series(1, 50) AS slot;
 
@@ -120,20 +124,55 @@ DROP TABLE IF EXISTS loose_plan;
 CREATE TEMP TABLE loose_plan (
   ord serial PRIMARY KEY,
   member_id int NOT NULL,
-  batch_id int NOT NULL,
+  series_no text NOT NULL,
+  round_no int NOT NULL,
   status varchar(20) NOT NULL,
   submission_key uuid NOT NULL DEFAULT gen_random_uuid(),
   applied_at timestamptz NOT NULL
 );
-INSERT INTO loose_plan (member_id, batch_id, status, applied_at)
+INSERT INTO loose_plan (member_id, series_no, round_no, status, applied_at)
 SELECT 142 + g.n,
-  CASE
-    WHEN g.n <= 28 THEN (ARRAY[1, 2, 45])[1 + ((g.n - 1) % 3)]
-    ELSE (ARRAY[1, 2, 3, 4, 45])[1 + ((g.n - 1) % 5)]
-  END,
+  CASE WHEN g.n % 2 = 1 THEN '1' ELSE '2' END,
+  2,
   CASE WHEN g.n <= 20 THEN 'Pending' WHEN g.n <= 28 THEN 'Revision_Required' ELSE 'Rejected' END,
   timestamptz '2026-11-12 12:00+08' + (g.n || ' hours')::interval
 FROM generate_series(1, 38) AS g(n);
+
+DROP TABLE IF EXISTS batch_plan;
+CREATE TEMP TABLE batch_plan (
+  series_no text NOT NULL,
+  round_no int NOT NULL,
+  batch_name text NOT NULL,
+  status varchar(20) NOT NULL,
+  unit_price int NOT NULL,
+  open_at timestamptz NOT NULL,
+  close_at timestamptz NOT NULL,
+  exchange_start_at timestamptz NOT NULL,
+  exchange_end_at timestamptz NOT NULL,
+  PRIMARY KEY (series_no, round_no)
+);
+INSERT INTO batch_plan VALUES
+  ('1', 1, 'アンコール 第1彈 第1次', 'Closed', 200,
+    timestamptz '2026-06-01 00:00+08', timestamptz '2026-08-31 23:59+08',
+    timestamptz '2026-07-01 00:00+08', timestamptz '2026-08-20 23:59+08'),
+  ('1', 2, 'アンコール 第1彈 第2次', 'Open', 200,
+    timestamptz '2026-11-01 00:00+08', timestamptz '2026-12-31 23:59+08',
+    timestamptz '2026-11-15 00:00+08', timestamptz '2026-12-20 23:59+08'),
+  ('2', 1, '第2彈 第1次', 'Closed', 280,
+    timestamptz '2026-03-01 00:00+08', timestamptz '2026-05-31 23:59+08',
+    timestamptz '2026-04-01 00:00+08', timestamptz '2026-05-20 23:59+08'),
+  ('2', 2, '第2彈 第2次', 'Open', 280,
+    timestamptz '2026-11-01 00:00+08', timestamptz '2026-12-31 23:59+08',
+    timestamptz '2026-11-10 00:00+08', timestamptz '2026-12-25 23:59+08'),
+  ('3', 1, '第3彈 第1次', 'Closed', 300,
+    timestamptz '2026-01-05 00:00+08', timestamptz '2026-02-28 23:59+08',
+    timestamptz '2026-02-01 00:00+08', timestamptz '2026-02-20 23:59+08'),
+  ('4', 1, '第4彈 第1次', 'Closed', 320,
+    timestamptz '2025-10-01 00:00+08', timestamptz '2025-12-15 23:59+08',
+    timestamptz '2025-11-01 00:00+08', timestamptz '2025-12-01 23:59+08'),
+  ('4', 2, '第4彈 第2次', 'Scheduled', 320,
+    timestamptz '2027-01-10 00:00+08', timestamptz '2027-02-28 23:59+08',
+    timestamptz '2027-01-20 00:00+08', timestamptz '2027-02-20 23:59+08');
 
 BEGIN;
 SET LOCAL statement_timeout = 0;
@@ -157,6 +196,19 @@ TRUNCATE TABLE
   member_credentials,
   members
 RESTART IDENTITY CASCADE;
+
+DELETE FROM draw_batches;
+DELETE FROM card_series s
+WHERE NOT EXISTS (SELECT 1 FROM card_catalog c WHERE c.series_id = s.series_id);
+
+INSERT INTO draw_batches (
+  batch_name, series_id, open_at, close_at, exchange_start_at, exchange_end_at,
+  status, unit_price, unit_draw_cnt
+)
+SELECT p.batch_name, s.series_id, p.open_at, p.close_at, p.exchange_start_at, p.exchange_end_at,
+  p.status, p.unit_price, 10
+FROM batch_plan p
+JOIN card_series s ON s.series_no = p.series_no;
 
 INSERT INTO members (member_id, name, nickname, phone, approval_status, account_status, role) VALUES
   (1, '陳管理', '管理員', '0900000001', 'Approved', 'Active', 'Admin'),
@@ -208,35 +260,41 @@ INSERT INTO order_applications (
   member_id, batch_id, submission_key, draw_cnt, unit_price_snapshot, status,
   applied_at, approved_at, last_admin_response_at, rejected_at, rejection_reason, reviewed_by_admin_id
 )
-SELECT p.member_id, p.batch_id, p.submission_key, 30, b.unit_price, 'Approved',
+SELECT p.member_id, b.batch_id, p.submission_key, 30, b.unit_price, 'Approved',
   p.applied_at, p.applied_at + interval '8 hours', p.applied_at + interval '8 hours',
   NULL, NULL, 1
 FROM completed_plan p
-JOIN draw_batches b ON b.batch_id = p.batch_id
+JOIN card_series s ON s.series_no = p.series_no
+JOIN batch_plan bp ON bp.series_no = p.series_no AND bp.round_no = p.round_no
+JOIN draw_batches b ON b.series_id = s.series_id AND b.batch_name = bp.batch_name
 ORDER BY p.ord;
 
 INSERT INTO order_applications (
   member_id, batch_id, submission_key, draw_cnt, unit_price_snapshot, status,
   applied_at, approved_at, last_admin_response_at, reviewed_by_admin_id
 )
-SELECT p.member_id, p.batch_id, p.submission_key, 20, b.unit_price, 'Approved',
+SELECT p.member_id, b.batch_id, p.submission_key, 20, b.unit_price, 'Approved',
   p.applied_at, p.applied_at + interval '6 hours', p.applied_at + interval '6 hours', 1
 FROM progress_plan p
-JOIN draw_batches b ON b.batch_id = p.batch_id
+JOIN card_series s ON s.series_no = p.series_no
+JOIN batch_plan bp ON bp.series_no = p.series_no AND bp.round_no = p.round_no
+JOIN draw_batches b ON b.series_id = s.series_id AND b.batch_name = bp.batch_name
 ORDER BY p.ord;
 
 INSERT INTO order_applications (
   member_id, batch_id, submission_key, draw_cnt, unit_price_snapshot, status,
   applied_at, last_admin_response_at, rejected_at, rejection_reason, reviewed_by_admin_id
 )
-SELECT p.member_id, p.batch_id, p.submission_key, 10, b.unit_price, p.status,
+SELECT p.member_id, b.batch_id, p.submission_key, 10, b.unit_price, p.status,
   p.applied_at,
   CASE WHEN p.status = 'Pending' THEN NULL ELSE p.applied_at + interval '1 day' END,
   CASE WHEN p.status = 'Rejected' THEN p.applied_at + interval '1 day' END,
   CASE WHEN p.status = 'Rejected' THEN '匯款金額和申請抽數不一致' END,
   CASE WHEN p.status = 'Pending' THEN NULL ELSE 1 END
 FROM loose_plan p
-JOIN draw_batches b ON b.batch_id = p.batch_id
+JOIN card_series s ON s.series_no = p.series_no
+JOIN batch_plan bp ON bp.series_no = p.series_no AND bp.round_no = p.round_no
+JOIN draw_batches b ON b.series_id = s.series_id AND b.batch_name = bp.batch_name
 ORDER BY p.ord;
 
 INSERT INTO payments (application_id, transfer_last_five, transfer_amount, transfer_at)
@@ -542,8 +600,17 @@ BEGIN
   IF (SELECT count(*) FROM exchange_post_comments) <> 150 THEN RAISE EXCEPTION '留言數不對'; END IF;
   IF (SELECT count(*) FROM exchange_requests) <> 70 OR (SELECT count(*) FROM exchange_request_items) <> 200 THEN RAISE EXCEPTION '交換申請數不對'; END IF;
   IF (SELECT count(*) FROM member_notifications) <> 800 THEN RAISE EXCEPTION '通知數不對'; END IF;
-  IF (SELECT count(*) FROM card_series) <> 5 THEN RAISE EXCEPTION '系列被改到了'; END IF;
-  IF (SELECT count(*) FROM draw_batches) <> 7 THEN RAISE EXCEPTION '批次被改到了'; END IF;
+  IF (SELECT count(*) FROM card_series) <> 4 THEN RAISE EXCEPTION '系列數不對'; END IF;
+  IF (SELECT count(*) FROM draw_batches) <> 7 THEN RAISE EXCEPTION '批次數不對'; END IF;
+  IF (SELECT count(*) FROM draw_batches b JOIN card_series s ON s.series_id = b.series_id WHERE s.series_no = '1') <> 2 THEN RAISE EXCEPTION '第1彈批次數不對'; END IF;
+  IF (SELECT count(*) FROM draw_batches b JOIN card_series s ON s.series_id = b.series_id WHERE s.series_no = '2') <> 2 THEN RAISE EXCEPTION '第2彈批次數不對'; END IF;
+  IF (SELECT count(*) FROM draw_batches b JOIN card_series s ON s.series_id = b.series_id WHERE s.series_no = '3') <> 1 THEN RAISE EXCEPTION '第3彈批次數不對'; END IF;
+  IF (SELECT count(*) FROM draw_batches b JOIN card_series s ON s.series_id = b.series_id WHERE s.series_no = '4') <> 2 THEN RAISE EXCEPTION '第4彈批次數不對'; END IF;
+  IF EXISTS (
+    SELECT 1 FROM draw_batches b
+    JOIN card_series s ON s.series_id = b.series_id
+    WHERE NOT EXISTS (SELECT 1 FROM card_catalog c WHERE c.series_id = s.series_id)
+  ) THEN RAISE EXCEPTION '有批次用到沒有卡面的系列'; END IF;
 END $$;
 
 COMMIT;
