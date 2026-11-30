@@ -31,7 +31,9 @@
     "test:api": "node backend/scripts/run-api-tests.mjs",
     "db:setup-demo": "node backend/scripts/setup-demo.mjs",
     "db:backup": "node backend/scripts/db-backup.mjs backup",
-    "db:verify-backup": "node backend/scripts/db-backup.mjs verify"
+    "db:verify-backup": "node backend/scripts/db-backup.mjs verify",
+    "db:bench-setup": "node backend/scripts/benchmark.mjs setup",
+    "db:bench-measure": "node backend/scripts/benchmark.mjs measure"
   },
   "engines": {
     "node": ">=22.12.0"

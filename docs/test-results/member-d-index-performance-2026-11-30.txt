@@ -1,0 +1,42 @@
+組員D：索引前後效能比較
+日期：2026-11-30（Asia/Taipei）
+測試庫：yuto_aikatsu_bench（獨立資料庫）
+PostgreSQL 16.16 on aarch64-unknown-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+
+資料規模：{"members": 2001, "orders": 20000, "card_instances": 200000, "exchange_posts": 5000, "exchange_post_items": 10000, "exchange_requests": 8000, "shipments": 3000, "member_notifications": 30000}
+
+方法：每個查詢各條件執行5次，捨棄第一次暖機，取其餘4次Execution Time中位數。
+以EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)記錄實際執行計畫、規劃及執行時間、buffer使用量。
+順序：保留索引組→移除指定5個索引組；未關閉任何planner選項，其餘索引保留。
+移除索引在交易內進行，測完強制ROLLBACK，再核對索引名稱及完整定義一致。
+量測為本機Docker PostgreSQL的暖快取查詢時間；不是API/網頁端到端延遲，不是冷啟動磁碟測試。
+
+查詢,保留指定索引中位數ms,移除指定索引中位數ms,移除/保留倍率
+我的訂單,0.0400,0.4025,10.06
+我的卡片,0.0200,0.0370,1.85
+交換廣場最新,0.0165,0.5025,30.45
+卡面找貼文,0.0125,0.1925,15.40
+通知列表,0.0270,0.6020,22.30
+低選擇性對照,14.9905,13.4085,0.89
+
+逐項說明：
+1. 我的訂單：idx_orders_member，Bitmap Index Scan/Heap Scan＋Sort，相較全表Seq Scan，buffer hit由267降到12。
+2. 我的卡片：idx_card_instances_current_owner可依時間順序Index Scan；移除後改用idx_card_instances_owner_status再排序。這不是完全無索引的比較，收益較小（1.85倍）。
+3. 交換廣場最新：idx_exchange_posts_newest Index Scan直接取最新20筆，避免Seq Scan後排序。
+4. 卡面找貼文：idx_exchange_post_items_catalog定位少量符合卡面的明細，取代Seq Scan。
+5. 通知列表：member_notifications_member_created以會員先定位再排序，buffer hit由492降到17。
+6. 低選擇性對照：Available涵蓋幾乎全部卡，兩組都是Seq Scan，buffer hit同為2273、read同為0。時間差為本次執行波動，不能宣稱移除索引使查詢更快。
+
+限制：
+- 單次本機批次、單一代表會員及卡面；每個條件僅4次計入中位數，極短毫秒級查詢仍會受排程和快取影響。
+- 沒有同時多使用者壓測、寫入成本、索引建置時間或冷快取量測；不能外推為正式部署容量或吞吐量。
+- 表中的倍率只代表這個資料分布和查詢條件，沒有強迫planner使用某個索引。
+
+安全核對：
+原展示庫維持191會員、12600實體卡、90貼文、70交換申請。
+測試庫全部索引已回滾恢復；效能庫保留供重跑，網站仍連yuto_aikatsu。
+
+重現：
+npm run db:bench-setup（首次建立，已存在時停止不覆寫）
+npm run db:bench-measure（既有測試庫可重跑）
+原始計畫：docs/bench-results/indexes-2026-11-30T04-44-15-399Z.json

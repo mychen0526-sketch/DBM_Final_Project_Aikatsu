@@ -141,6 +141,21 @@ npm run db:verify-backup -- --file .local-backups/檔名.dump
 
 備份放在同一台電腦仍不足以防止電腦損壞；請將已驗證的 `.dump` 與 `.dump.json` 另存到團隊指定且限制存取的位置。完整復原步驟與限制見 [資料庫文件](database/README.md#備份與還原)。
 
+## 索引效能測試（組員 D）
+
+先啟動 Docker 資料庫並完成展示資料初始化，再執行：
+
+```bash
+npm run db:bench-setup
+npm run db:bench-measure
+```
+
+`db:bench-setup` 建立獨立的 `yuto_aikatsu_bench`，只從展示庫複製圖鑑、批次及共用設定，產生約20萬張卡、2萬筆訂單等人工測試資料。若測試庫已存在會停止，不覆寫；之後直接執行量測即可。不要將網站的 `.dev.vars` 改接效能庫，效能資料不提供展示登入。
+
+量測對五個指定索引進行保留／移除比較，另有低選擇性對照。每條查詢各跑5次，捨棄第一次後取中位數；其餘索引與預設planner設定保留。移除索引在交易內執行，測完回滾並核對索引還原。測試期間請不要讓其他程式連線效能庫操作。
+
+原始JSON執行計畫存於 `docs/bench-results/`，可供報告引用；本機測試結果見 [效能測試紀錄](docs/test-results/member-d-index-performance-2026-11-30.txt)。結果是暖快取SQL耗時，不等於網站回應時間或正式環境吞吐量。
+
 ## 本機資料庫操作（給組員）
 
 我們先用 **Docker 本機 Postgres** 當暫時資料庫，**暫時不用 Neon**。  
