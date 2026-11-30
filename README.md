@@ -121,6 +121,26 @@ npm run build
 
 停止前後端可在各終端機按 Ctrl+C；停止資料庫用 `npm run db:down`，資料保留。
 
+## 資料庫備份與還原驗證
+
+資料庫容器需正常運行。在專案根目錄：
+
+```bash
+npm run db:backup
+```
+
+指令會印出 `.local-backups/檔名.dump`，同時建立 `.dump.json` 清單。兩個檔案需一起保存。備份含所有 public 資料表、會員密碼雜湊、登入session及通知，請私下保管；此目錄已排除 Git。
+
+把下一行的檔名換成剛剛印出的實際路徑：
+
+```bash
+npm run db:verify-backup -- --file .local-backups/檔名.dump
+```
+
+驗證會先檢查檔案 SHA-256，再建立獨立測試資料庫實際還原，比對所有資料表筆數、內容指紋、索引／約束／函式／觸發器數量與序號狀態。成功後留下 `.dump.verified.json`，並刪除測試庫；不覆寫原資料庫。建議在沒有組員操作系統時備份，避免非MVCC的序號在備份期間改變而導致驗證不符。
+
+備份放在同一台電腦仍不足以防止電腦損壞；請將已驗證的 `.dump` 與 `.dump.json` 另存到團隊指定且限制存取的位置。完整復原步驟與限制見 [資料庫文件](database/README.md#備份與還原)。
+
 ## 本機資料庫操作（給組員）
 
 我們先用 **Docker 本機 Postgres** 當暫時資料庫，**暫時不用 Neon**。  

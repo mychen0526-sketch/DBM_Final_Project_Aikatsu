@@ -292,3 +292,34 @@ npm run seed:exchange-posts
 ## 會員重新註冊與編號
 
 套用 `022_member_registration_identifiers.sql` 後，拒絕的會員申請會保留，原手機、暱稱和帳號可再次註冊。新申請的會員編號由交易內的計數器分配，註冊失敗會一起回滾，原本的編號及歷史缺號保持原樣。
+
+## 備份與還原
+
+先確認 `docker compose ps` 中 db 為 healthy，並使用專案根目錄的 npm 指令：
+
+```bash
+npm run db:backup
+npm run db:verify-backup -- --file .local-backups/實際檔名.dump
+```
+
+- 備份使用容器中的 PostgreSQL 16 `pg_dump --format=custom`，不需在主機安裝 pg_dump。
+- 固定備份本機 `yuto_aikatsu`，不讀取可能指向遠端的 DATABASE_URL。
+- pg_dump 與資料指紋使用同一個匯出快照，資料比對不受備份期間新增資料影響；序號值不具MVCC快照保證，建議備份期間暫停寫入。
+- 備份範圍是這個 PostgreSQL 資料庫，不包含Docker設定、`.dev.vars`、Git程式碼、外部圖片檔或任何NoSQL服務。
+- `.dump` 與 `.dump.json` 需一起保存；`.dump.verified.json` 是本次還原檢查結果。備份已設為僅使用者可讀寫（Windows實際權限仍依檔案系統），且 `.local-backups/` 被Git忽略。
+- 還原驗證只建立隨機名稱的 `yuto_restore_check_*` 資料庫，不接受覆寫原庫的目標參數；不論驗證成功或失敗，都會嘗試移除測試庫。
+- 若磁碟滿、Docker停止或驗證不符，指令會回傳非0，請保留錯誤訊息，不要把未驗證備份當作已驗證成功。
+
+### 需要復原成可開啟的資料庫時
+
+以下還原到全新的 `yuto_recovered_demo`，保留 `yuto_aikatsu`。若該名稱已存在，請改用另一個新名稱，勿直接清空舊庫。把檔名換成實際備份路徑；三個指令逐一成功後再執行下一個。
+
+```bash
+docker compose cp .local-backups/實際檔名.dump db:/tmp/yuto-recovery.dump
+docker compose exec -T db createdb -U yuto yuto_recovered_demo
+docker compose exec -T db pg_restore -U yuto -d yuto_recovered_demo --exit-on-error --no-owner --no-privileges /tmp/yuto-recovery.dump
+```
+
+需要用網站檢查復原資料時，先停止後端，將 `backend/.dev.vars` 的連線資料庫名稱改成 `yuto_recovered_demo`，再重啟後端；確認無誤再決定正式切換。復原的資料包含備份當時的session，公開部署時需另外規劃登入撤銷與密碼管理。
+
+目前專案尚未包含NoSQL服務或其正式行為紀錄儲存；NoSQL備份與還原需待組員C確定實作後補上，PostgreSQL備份不能替代它。

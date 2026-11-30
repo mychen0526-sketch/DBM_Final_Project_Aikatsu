@@ -1,0 +1,33 @@
+組員D：第2項 PostgreSQL備份與還原驗證
+日期：2026-11-30（Asia/Taipei）
+
+新增工具：
+npm run db:backup
+npm run db:verify-backup -- --file .local-backups/實際檔名.dump
+
+備份來源：本機Docker PostgreSQL 16.16，yuto_aikatsu。
+備份格式：pg_dump custom archive；清單及備份檔需一併保存。
+備份/資料內容指紋使用同一個pg_export_snapshot，原資料庫只讀。
+驗證目標：工具自動建立全新的yuto_restore_check_*資料庫；不提供覆寫原庫參數。
+
+驗證結果：
+[PASS] 23張public資料表筆數和逐表完整資料內容指紋皆與備份快照一致。
+[PASS] 索引、約束、函式、觸發器數量及所有序號名稱/last_value/increment與清單一致。
+[PASS] 備份檔SHA-256正確，實際pg_restore成功。
+[PASS] 人為修改測試副本後，在建立測試資料庫前回傳非0並拒絕還原。
+[PASS] 原資料庫仍有191會員、12600實體卡、277圖鑑、7批次。
+[PASS] pg_database查詢剩餘yuto_restore_check_*數量為0。
+[PASS] .local-backups被Git忽略；檔案建立時指定0600，目錄0700（Windows仍依實際檔案系統ACL）。
+[PASS] Node腳本語法檢查與git diff --check。
+
+已驗證備份：.local-backups/yuto_aikatsu_2026-11-30T04-39-46-239Z_d58c82.dump
+SHA-256：33a3ab0e033ccac47646ae10cf3253ad3dadddc88f63a1705e32c1d1f0101446
+結構物件：108個約束、67個索引、1個函式、1個自訂觸發器、16組序號。
+
+注意與未完成項目：
+1. 原展示資料庫未清空、未還原覆寫；還原驗證庫已清理。
+2. 序號不是MVCC快照資料，若備份期間有大量寫入，序號比較可能不符；正式備份建議在沒有使用者操作時進行。
+3. 備份包含會員資料、密碼雜湊、session；不進Git，應另存限制存取的團隊位置。本次沒有上傳外部服務。
+4. 此備份只涵蓋PostgreSQL，沒有Git程式、.dev.vars、Docker設定或外部圖片實體檔。
+5. 專案尚無NoSQL正式實作與服務；NoSQL備份還原待組員C提供儲存方式後補測，不能宣稱已完成。
+6. README及database/README提供新資料庫復原流程；Windows實機尚未驗證。

@@ -30,3 +30,6 @@ coverage/
 
 # OS
 desktop.ini
+
+# Local database archives and sensitive backup manifests
+.local-backups/
