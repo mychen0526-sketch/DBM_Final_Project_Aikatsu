@@ -1,0 +1,81 @@
+{
+  "checked_at": "2026-11-30T07:34:35.025Z",
+  "checks": [
+    {
+      "name": "三個隔離瀏覽器context各自登入",
+      "passed": true,
+      "detail": "甲乙及管理員使用獨立cookie；不是同瀏覽器普通分頁切換帳號"
+    },
+    {
+      "name": "會員頁 /cards",
+      "passed": true,
+      "detail": "頁面載入與主要API200"
+    },
+    {
+      "name": "會員頁 /catalog",
+      "passed": true,
+      "detail": "頁面載入與主要API200"
+    },
+    {
+      "name": "會員頁 /orders",
+      "passed": true,
+      "detail": "頁面載入與主要API200"
+    },
+    {
+      "name": "會員頁 /shipments",
+      "passed": true,
+      "detail": "頁面載入與主要API200"
+    },
+    {
+      "name": "會員頁 /exchange",
+      "passed": true,
+      "detail": "頁面載入與主要API200"
+    },
+    {
+      "name": "會員頁 /exchange/requests",
+      "passed": true,
+      "detail": "頁面載入與主要API200"
+    },
+    {
+      "name": "管理員頁 /admin",
+      "passed": true,
+      "detail": "頁面載入與主要API200"
+    },
+    {
+      "name": "管理員頁 /admin/approvals",
+      "passed": true,
+      "detail": "頁面載入與主要API200"
+    },
+    {
+      "name": "管理員頁 /admin/shipping",
+      "passed": true,
+      "detail": "頁面載入與主要API200"
+    },
+    {
+      "name": "管理員頁 /admin/settings",
+      "passed": true,
+      "detail": "頁面載入與主要API200"
+    },
+    {
+      "name": "一般會員直接開管理員頁被導回",
+      "passed": true,
+      "detail": "正常導回會員首頁"
+    },
+    {
+      "name": "交換無可選卡提示",
+      "passed": true,
+      "detail": "已實際確認無卡提示且無法送出；屬展示資料阻礙，不是登入或API失敗"
+    },
+    {
+      "name": "手機寬度主頁版面",
+      "passed": true,
+      "detail": "390px交換廣場無水平溢出；未測實體手機及軟鍵盤"
+    },
+    {
+      "name": "瀏覽器執行錯誤",
+      "passed": true,
+      "detail": "無pageerror"
+    }
+  ],
+  "errors": []
+}
