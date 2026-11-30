@@ -156,6 +156,16 @@ npm run db:bench-measure
 
 原始JSON執行計畫存於 `docs/bench-results/`，可供報告引用；本機測試結果見 [效能測試紀錄](docs/test-results/member-d-index-performance-2026-11-30.txt)。結果是暖快取SQL耗時，不等於網站回應時間或正式環境吞吐量。
 
+## 交易與併行控制（組員 D）
+
+報告與問答說明見 [交易管理說明](docs/transaction-concurrency-report.txt)，功能對照見 [交易範圍CSV](docs/transaction-concurrency-matrix.csv)。目前採用 `READ COMMITTED` 搭配列鎖、交易級 advisory lock、唯一約束與鎖內狀態檢查；通知在核心交易之外，不能宣稱兩者一起回滾。
+
+```bash
+npm run test:transactions
+```
+
+指令會建立全新的 `yuto_tx_check_*` 資料庫，只從展示庫複製schema，直接呼叫目前repository函式測試9項重送、並行競爭及故障回滾，結束後刪除測試庫；不寫入展示資料。故障觸發器僅建立於測試庫。需先啟動Docker並完成schema，不需啟動後端；這是資料存取層測試，並非HTTP權限或UI測試。執行結果存入 `docs/test-results/member-d-transactions-日期.json`。
+
 ## 本機資料庫操作（給組員）
 
 我們先用 **Docker 本機 Postgres** 當暫時資料庫，**暫時不用 Neon**。  

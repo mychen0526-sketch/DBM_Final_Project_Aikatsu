@@ -33,9 +33,13 @@
     "db:backup": "node backend/scripts/db-backup.mjs backup",
     "db:verify-backup": "node backend/scripts/db-backup.mjs verify",
     "db:bench-setup": "node backend/scripts/benchmark.mjs setup",
-    "db:bench-measure": "node backend/scripts/benchmark.mjs measure"
+    "db:bench-measure": "node backend/scripts/benchmark.mjs measure",
+    "test:transactions": "node backend/scripts/check-transactions.mjs"
   },
   "engines": {
     "node": ">=22.12.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
   }
 }

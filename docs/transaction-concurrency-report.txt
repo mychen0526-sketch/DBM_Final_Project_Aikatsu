@@ -1,0 +1,131 @@
+交易管理與併行控制說明（組員D／提供最終報告與展示使用）
+日期：2026-11-30（Asia/Taipei）
+
+一、系統採用的方式
+
+系統以PostgreSQL儲存會員、申請、訂單、實體卡、交換和出貨。需要一起成功的資料更新放在同一個sql.begin(async tx => ...)中；成功時提交，拋出錯誤時回滾。
+本機實際設定：default_transaction_isolation=read committed；fsync、synchronous_commit、full_page_writes均為on。
+不是全系統SERIALIZABLE。系統以READ COMMITTED搭配明確列鎖、交易級advisory lock、唯一約束及鎖內狀態檢查，保護特定業務流程。
+withDb的max:1是每次建立之連線物件的上限，不代表整個後端只准一個請求；不同HTTP請求仍可用不同連線並行。
+程式：backend/src/db/client.ts。
+
+二、ACID如何對應本系統
+
+A 原子性：代抽申請與付款回報一起建立；核准代抽的訂單新增與申請更新一起提交；核准交換的所有卡片移轉與申請完成一起提交。後半段失敗不得只留下前半段。
+C 一致性：主鍵、外部鍵、UNIQUE及CHECK守住資料結構，應用程式另檢查會員資格、可用卡片、出貨占用、期間、單價快照與合法狀態轉移。不是所有業務規則都有資料庫約束。
+I 隔離性：READ COMMITTED不允許讀到別人的未提交變動，但仍可能有不可重複讀或幻讀；關鍵寫入先鎖住目標資料，再檢查狀態，不只相信前端載入時的內容。
+D 持久性：PostgreSQL以WAL及同步提交等設定提供提交後持久性；本次核對設定，但未做斷電/硬體故障測試。另有實際備份還原驗證紀錄，備份不是隔離或回滾的替代品。
+
+三、各功能的交易邊界
+
+1. 會員代抽申請
+- 同一筆交易：取得交易級advisory lock→查詢同會員同submission_key既有申請→鎖批次FOR SHARE→依資料庫時鐘檢查開放時間→計算抽數與單價快照→新增申請→新增付款。
+- 同會員同key同內容重試：回傳原申請；同key改內容：SUBMISSION_CONFLICT。
+- UNIQUE(member_id,submission_key)是資料庫最後一道防重複保護。
+- 批次共享鎖讓該次計價讀取不被批次更新切開；沒有在前端信任使用者送來的單價。
+- 程式：order-application-repository.ts，insertOrderApplication。
+
+2. 付款補正與管理員代抽審核
+- 補正先鎖申請FOR UPDATE，確認目前需要補正、最新付款ID相符，再新增一筆付款與改回待審；保留舊回報，不覆蓋歷史。
+- 審核先鎖申請FOR UPDATE並再次確認Pending，核對最新payment_id，鎖批次及會員FOR SHARE。
+- 核准在同交易INSERT orders與UPDATE申請Approved；orders.application_id UNIQUE防止同申請成立多筆訂單。
+- 兩個審核請求競爭時，後取得鎖者看到狀態已不是Pending而拒絕；前端舊頁面不是判斷依據。
+- 程式：order-application-repository.ts的correctApplicationPayment；order-review-repository.ts的reviewOrderApplication。
+
+3. 管理員手動建單
+- advisory lock使用管理員＋submission_key；檢查既有內容一致，再鎖批次、會員並計算金額，保存單價快照與管理員來源。
+- idx_orders_manual_submission為額外唯一保護。
+- 程式：orders-repository.ts的insertManualOrder。
+
+4. 抽卡草稿與發布
+- 建草稿以管理員＋key取advisory lock，鎖訂單FOR UPDATE，合計已保留抽數後確認不超量，才寫入草稿。
+- 發布先鎖訂單，再鎖抽卡結果；已發布時回傳already_published，不再建立實體卡。
+- 新增逐張實體卡、結果改Published、訂單進度更新同交易完成。
+- 刪草稿也先鎖訂單及結果，與發布流程協調；已發布結果不可當作草稿刪除。
+- 程式：draw-result-repository.ts的createDraft、publishResult、deleteDraft。
+
+5. 正式交換發起
+- 同會員＋submission_key取advisory lock，先做冪等檢查；會員FOR SHARE；實體卡依ID排序FOR UPDATE，批次FOR SHARE。
+- 鎖內確認原始持有、目前持有、已發布、Available、窗口及未列入有效出貨。
+- 申請主檔、明細、卡片狀態Locked在同交易寫入。
+- 同key同內容回傳同申請；內容hash不同回409；不同申請搶同一張卡則後來者因Locked或資格改變而失敗。
+- 程式：exchange-request-repository.ts的createExchangeRequest、cardsForUpdate、participants。
+
+6. 交換回覆、確認、核准、拒絕、取消與逾期
+- 每次操作先FOR UPDATE鎖住申請，再檢查目前狀態與操作者是否可執行該動作。
+- 回覆：加入乙的實體卡與鎖卡一起提交。
+- 重新協商：移除乙舊選卡並解除其鎖定；甲的卡仍Locked。
+- 核准：再次檢查會員、卡片及出貨資格；同交易批次移轉雙方current_owner_id、標Exchanged、更新申請Approved。original_owner_id不改。
+- 拒絕/取消/逾期：狀態結束與相關卡片解鎖一起提交；解鎖前確認沒有其他有效申請仍引用該卡。
+- 逾期清理以FOR UPDATE SKIP LOCKED分批處理，跳過其他交易正在處理的申請；Pending_Admin不自動逾期。
+- cards.exchange_status='Locked'是跨步驟保留的業務狀態；PostgreSQL列鎖則在每次短交易結束時釋放，不會為了等會員回覆而把交易開48小時。
+- 程式：exchange-request-repository.ts的actOnExchangeRequest、expireExchangeRequests、unlock。
+
+7. 出貨與交換競爭
+- 建出貨單先鎖會員FOR SHARE，將去重後實體卡ID排序，逐卡FOR UPDATE。
+- 確認屬於收件會員、結果已發布、狀態Available或Exchanged；再查未取消出貨單占用，鎖運費設定FOR SHARE並核對前端報價。
+- 出貨主檔與明細在同交易新增。與交換同時搶卡時，兩者都需要該卡列鎖，因此其中一方先完成，另一方取得鎖後重新檢查而失敗。
+- shipment_items的主鍵是(shipment_id,card_instance_id)，不是跨所有出貨單的card_instance_id唯一約束。禁止重複有效出貨的規則依賴這個鎖內查核；直接手寫SQL繞過repository仍可能製造非法資料。
+- 程式：shipment-repository.ts的createShipment；exchange-request-repository.ts的cardsForUpdate。
+
+四、三種保護的差異（口頭問答重點）
+
+1. 交易級advisory lock：序列化同一個業務送出識別碼；不是鎖卡片本身。結束交易後自動釋放。
+2. SELECT ... FOR UPDATE/FOR SHARE：保護具體資料列；其他不同key的交易也可能因競爭同一張卡而等待。
+3. UNIQUE/CHECK/FK：約束資料庫可接受的最終內容；不能替代會員權限、狀態機、期間和出貨資格檢查。
+
+同key、同內容應當重試原請求；新的意圖要產生新key。同key改卡或改留言不能默默覆蓋原操作。
+前端停用按鈕只能改善操作體驗，伺服器仍必須處理雙分頁、重送及同時點擊。
+索引通常幫助查找和縮短持鎖時間，並不是「加了索引就自動解決所有併行問題」。
+
+五、這次實際測試證據
+
+日期2026-11-30，以目前repository函式直接對自動建立的獨立資料庫發出Promise.all並行請求，共9項通過：
+1. 三個同UUID下單請求，只留下同一筆申請。
+2. 兩個並行代抽核准請求，僅一個成功，另一個409；只新增一筆訂單。
+3. 用測試庫觸發器讓申請更新失敗：先前INSERT的正式訂單也回滾，申請仍Pending。
+4. 同UUID交換並行重試只建立一次；改hash/卡片重試被拒絕，新卡不被鎖定。
+5. 不同交換同時搶同一張卡，僅一個成功。
+6. 兩個交換核准請求，僅一次成功，卡片只互換一次，原始持有人不變。
+7. 用測試庫觸發器讓Approved更新失敗：已進行的雙方卡片移轉一起回滾，申請仍Pending_Admin。
+8. 交換與出貨同時搶同一張卡，只有一個業務操作成功。
+9. 並行同key建抽卡草稿及並行發布，僅一份草稿，只新增2張實體卡，不會新增4張。
+
+重跑：npm run test:transactions
+工具：backend/scripts/check-transactions.mjs、backend/scripts/transaction-scenarios.ts。
+結果：docs/test-results/member-d-transactions-2026-11-30.json。
+測試庫使用原庫schema但不複製原會員/訂單資料，測完刪除。原展示庫沒有寫入。
+本輪不經Hono路由、不測HTTP cookie/權限驗證，也不測瀏覽器按鈕；API/畫面證據請另外引用既有smoke腳本與2026-11-22多分頁測試紀錄，不能把舊測試宣稱今天重新跑過。
+
+六、實作限制與不能過度宣稱的地方
+
+- 通知：核心業務提交後才呼叫notification service；不在同一個交易。寫入採盡力而為，沒有transactional outbox。不能宣稱業務與通知exactly-once、一起回滾；通知失敗後可能需要補發/重新查詢。唯一dedupe索引只協助避免重複通知。
+- 某些流程會先提交狀態變更再送通知或再讀結果；連線中斷或後續錯誤不代表前面沒有提交，因此需要key防重送及重新讀取狀態。
+- 列鎖按ID排序可降低部分死鎖風險，不代表所有跨功能鎖順序都已形式化證明無死鎖；目前沒有通用死鎖/序列化失敗自動重試機制的驗證。
+- READ COMMITTED不保證整個清單畫面是固定快照。可選卡清單可能在點送出前失效，正式送出時仍要重新檢查。
+- 持卡張數、同時有效出貨等跨資料列規則不是全部以constraint表達，應由指定repository入口操作。
+- 本輪是少量受控並行請求，不是長時間壓力測試或吞吐量保證；未測故障切換、網路分割及崩潰恢復。
+- NoSQL還未接入核心交易；不能把未實作的跨SQL/NoSQL一致性當作已完成。
+
+七、展示建議（由組員A負責錄影，可直接採用）
+
+展示一：同一管理員兩個分頁停在待審交換，先在一頁核准，再去舊頁核准。
+預期：第一頁交換完成，第二頁被拒絕；重新載入可看到最新狀態，卡片不會交換第二次。
+說明：申請列鎖＋鎖內狀態機檢查，防止重複移轉。
+
+展示二：甲發起交換、乙回覆、甲確認後，管理員核准。
+逐步核對甲乙的實體卡歸屬及original_owner_id不變；可再展示交換卡不能再次交換、但可出貨。
+說明：交換核准是一個包含全部卡與申請更新的短交易。
+
+展示三：播放獨立交易測試的PASS輸出，說明中途失敗的回滾。
+不要在展示資料庫臨時加錯誤觸發器或手動改卡。故障注入只放在可刪除測試庫。
+
+建議問答：
+Q：為什麼用了READ COMMITTED還能避免同卡重複交換？
+A：不是靠隔離層級名稱本身，而是所有相關寫入都競爭同一卡片列鎖，取得後重新檢查資格，再以同交易提交。
+Q：為什麼還要UUID，已經有資料列鎖了？
+A：列鎖防不同請求同時改相同資料，key防同一業務意圖因網路重送而重複新增；兩者保護的對象不同。
+Q：如果卡片已移轉，但更新申請時出錯？
+A：兩者在同交易，例外會把移轉一起回滾；本次以測試觸發器驗證。
+Q：交易和備份的差別？
+A：交易保護每次操作的一致性，備份處理資料遺失後的復原；已有交易不代表不需要備份。
