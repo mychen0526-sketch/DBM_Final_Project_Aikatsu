@@ -1,0 +1,24 @@
+組員D：第1項 README與新環境安裝流程
+日期：2026-11-30（Asia/Taipei）
+
+完成內容：
+1. README補齊Node.js、Docker、npm ci、.dev.vars、資料庫初始化、前後端分開啟動、帳密、雙登入及故障排查。
+2. Node最低版本依鎖定Wrangler 4.160.1的engines要求修正為22.12.0；package.json及package-lock同步。
+3. 新增npm run db:setup-demo：寫入前檢查既有會員、圖鑑及業務資料；非空時停止，不自動覆蓋展示資料。
+4. 首次安裝依序跑001～023、匯入第1彈及初代第2～4彈、執行正式展示腳本；不依賴舊的db:migrate單檔指令。
+5. 修正npm run build引用不存在的backend build；backend型別檢查由npm run typecheck涵蓋，開發服務由Wrangler提供。
+
+實測：
+[PASS] 在同一Docker容器建立獨立yuto_install_check_20261130測試庫，從空資料庫套用001～023。
+[PASS] 匯入85＋52＋64＋76，共277張圖鑑。
+[PASS] 正式資料SQL在獨立測試庫完成：191會員、12600實體卡、7批次。為避免觸碰原展示庫，只在臨時測試輸入中將current_database名稱保護改成測試庫名；正式SQL檔未修改。
+[PASS] 獨立庫驗證admin/staff/sakura/aoi/mio密碼PBKDF2雜湊相符；不是以連到原庫的API回應冒充新庫登入驗證。
+[PASS] 對已有會員的yuto_aikatsu執行db:setup-demo，回傳非0並在任何SQL寫入前拒絕。
+[PASS] npm run typecheck。
+[PASS] npm run build。
+[PASS] git diff --check與Node腳本語法檢查。
+
+範圍限制：未在Windows實機重新npm ci或啟動服務；文檔提供PowerShell對應指令，初始化工具使用Node spawnSync參數陣列避免依賴Unix shell。
+沒有重裝目前正在運作的node_modules，也未執行完整API測試套件以免測試期間干擾現有展示資料。
+測試資料庫已刪除；原yuto_aikatsu的會員、訂單、交換與出貨未清空或重建。
+尚未完成的D工作：資料庫備份/還原驗證、獨立效能測試庫與索引比較、部署/展示環境、交易與併行控制整理；NoSQL備份需待C的實作確定後接續。

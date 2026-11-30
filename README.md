@@ -23,35 +23,103 @@
 
 交換貼文、留言，以及正式交換的發起、回覆、確認與管理員審核都已接上資料庫。Neon／R2／LINE Login 尚未串接。
 
-## 快速開始
+## 安裝與啟動（助教／新電腦）
+
+需求：Node.js 22.12 以上（含 npm；目前鎖定的 Wrangler 需要此版本）、Git、Docker Desktop（啟動至 Ready）。
+以下指令皆在專案根目錄執行，適用 macOS／Linux 終端機與 Windows PowerShell；Windows 若禁止執行 npm.ps1，改用 `npm.cmd`。
+
+### 1. 取得程式與安裝套件
 
 ```bash
-npm install
+git clone https://github.com/mychen0526-sketch/DBM_Final_Project_Aikatsu.git
+cd DBM_Final_Project_Aikatsu
+npm ci
 ```
 
-開兩個終端機：
+### 2. 設定後端連線
+
+macOS／Linux：
+
+```bash
+cp backend/.dev.vars.example backend/.dev.vars
+```
+
+Windows PowerShell：
+
+```powershell
+Copy-Item backend/.dev.vars.example backend/.dev.vars
+```
+
+`backend/.dev.vars` 必須包含以下連線；此檔不要提交 Git：
+
+```text
+DATABASE_URL=postgresql://yuto:yuto_dev@127.0.0.1:5433/yuto_aikatsu
+```
+
+### 3. 啟動資料庫並初始化展示資料
+
+```bash
+npm run db:up
+docker compose ps
+npm run db:setup-demo
+```
+
+等 `db` 顯示 healthy 後再初始化。`db:setup-demo` 僅適用首次安裝：依序套用 migration 001～023、匯入專案內第 1～4 彈圖鑑，再執行正式展示資料腳本。完成後有 **191 位會員、277 張圖鑑、12,600 張實體卡、7 個批次**。
+
+若會員、圖鑑或業務資料已存在，指令會在寫入前停止，保留資料。平日啟動只需要 `npm run db:up`。更新既有環境時，依 [資料庫說明](database/README.md) 執行新增的 migration；不要重跑 seed 或使用 `db:reset`。
+
+圖鑑資料隨 Git 提供，圖片仍使用外部圖片網址，首次載入圖片需要網路。
+
+### 4. 分別開兩個終端機
+
+終端機一：
 
 ```bash
 npm run dev:backend
+```
+
+終端機二：
+
+```bash
 npm run dev:frontend
 ```
 
-- 前端：http://127.0.0.1:5173
+- 網站：http://127.0.0.1:5173/
 - API：http://127.0.0.1:8787/api/health
+- 一律使用同一個網址登入，避免混用 localhost 與 127.0.0.1 的 cookie。
 
-網站現在會先進入登入頁。首次使用請完成
-[會員與登入初始化](docs/development-guide.md#會員登入與權限)（migration 002–004 與本機測試帳號）。
-本機會員：`sakura / Sakura2026!`、`aoi / Aoi2026!`；管理員：`admin / Admin2026!`。
-這些帳號僅供本機測試，勿用於公開部署。
-也可從 `/register` 註冊一般會員；管理員在 `/admin/approvals` 核准後即可登入。
+### 5. 登入與檢查
 
-登入後首頁會顯示自己的訂單與收藏摘要、目前開放的批次。完整代抽與抽卡流程
-需依 [本機 DB 說明](database/README.md) 依序執行 migration 005–018 並匯入卡面，
-已執行過的環境不需要重建或清空資料庫。
-營運總覽與出貨功能另需套用 migration 012–013，步驟見 [出貨與運費初始化](database/README.md#出貨與運費初始化)。
+| 身分 | 帳號 | 密碼 |
+|---|---|---|
+| 管理員 | admin | Admin2026! |
+| 店長（管理員權限） | staff | Staff2026! |
+| 會員小櫻 | sakura | Sakura2026! |
+| 會員小葵 | aoi | Aoi2026! |
+| 會員小澪 | mio | Mio2026! |
 
-交換申請已提供會員發起、回覆、確認、重新協商，以及管理員審核／取消。
-套用 migration 017–018 後可至 `/exchange/requests` 操作，設定與測試見 [本機 DB 說明](database/README.md#正式交換申請初始化)。
+這些是本機展示帳號，不供公開部署；其餘已核准展示會員的密碼為 `Member2026!`。
+甲乙併行展示可使用不同瀏覽器或無痕視窗，分別登入 sakura、aoi；同一瀏覽器的普通分頁共用登入 cookie。
+
+```bash
+npm run typecheck
+npm run build
+```
+
+以上分別檢查型別與前端正式建置；後端本機服務由 Wrangler 執行。完整 API 測試需先啟動後端，指令為 `npm run test:api`。測試會建立臨時資料，部分測試會短暫調整系統設定，請在無人展示或操作時執行。
+
+### 常見啟動問題
+
+| 狀況 | 處理方式 |
+|---|---|
+| 無法連到 Docker daemon | 開啟 Docker Desktop，等 Ready，再執行 `npm run db:up` |
+| 登入檢查逾時／無法連線 | 確認後端顯示 Ready、資料庫 healthy，以及 `.dev.vars` 連到 5433 |
+| 資料表或欄位不存在 | 確認新增 migration 都已套用；`db:migrate` 舊指令只跑 001，不能代表全部完成 |
+| 5173、8787 或 5433 被占用 | 關閉舊的開發程序或占用該埠的服務，再啟動 |
+| 註冊後不能登入 | 管理員需在待辦審核核准會員 |
+| 交換無可選卡／批次已截止 | 管理員檢查批次交換窗口；展示資料包含固定日期，過期後需調整測試批次 |
+
+停止前後端可在各終端機按 Ctrl+C；停止資料庫用 `npm run db:down`，資料保留。
 
 ## 本機資料庫操作（給組員）
 
@@ -77,7 +145,7 @@ npm run db:up
 - 匯入 `database/seed.sql`（示範資料）
 
 Docker 第一次啟動只會建立 `card_series`、`draw_batches`（示範 3 筆批次）；
-會員、訂單與抽卡等後續資料表需依文件明確執行 migration 002–011。
+會員、訂單與抽卡等後續資料表需套用 migration 002–023；首次安裝可使用上方 `db:setup-demo`。
 
 ### 查看資料庫裡有什麼
 
@@ -126,7 +194,7 @@ docker compose exec -T db psql -U yuto -d yuto_aikatsu -c "SELECT * FROM draw_ba
 | `npm run db:migrate` | 再跑一次核心 Schema（已存在的表會跳過／依 SQL 內容） |
 | `npm run db:reset` | **刪除 volume 後重建**（全部資料清空，慎用） |
 
-### （可選）讓後端讀到連線字串
+### 後端資料庫連線（必要）
 
 複製：
 

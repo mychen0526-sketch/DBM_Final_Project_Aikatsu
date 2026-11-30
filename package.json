@@ -26,11 +26,12 @@
     "seed:series-2-3": "node backend/scripts/seed-series-2-3.mjs",
     "catalog:build-classic": "node backend/scripts/build-classic-catalogs.mjs",
     "seed:classic-series": "node backend/scripts/seed-classic-series.mjs",
-    "build": "npm run build --workspace=shared && npm run build --workspace=frontend && npm run build --workspace=backend",
+    "build": "npm run build --workspace=shared && npm run build --workspace=frontend",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "test:api": "node backend/scripts/run-api-tests.mjs"
+    "test:api": "node backend/scripts/run-api-tests.mjs",
+    "db:setup-demo": "node backend/scripts/setup-demo.mjs"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22.12.0"
   }
 }

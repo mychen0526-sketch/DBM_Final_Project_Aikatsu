@@ -2,6 +2,11 @@
 
 目前**先不用 Neon**。開發期用 Docker 起本機 Postgres；Schema 與之後正式庫共用。
 
+## 首次安裝展示資料
+
+完整安裝請依根目錄 [README](../README.md#安裝與啟動助教新電腦)。Docker healthy 後執行 `npm run db:setup-demo`，會依序套用 migration 001～023、匯入四彈共277張圖鑑並建立正式展示資料。
+此指令只接受沒有會員／圖鑑／業務資料的新環境；既有環境遇到保護訊息時停止即可，不要清空資料重跑。日常啟動只需 `npm run db:up`。
+
 ## 快速開始
 
 1. 安裝並啟動 [Docker Desktop](https://www.docker.com/products/docker-desktop/)
@@ -11,7 +16,7 @@
 npm run db:up
 ```
 
-3. （可選）建立 `backend/.dev.vars`：
+3. 建立 `backend/.dev.vars`（後端連線必要）：
 
 ```text
 DATABASE_URL=postgresql://yuto:yuto_dev@127.0.0.1:5433/yuto_aikatsu
