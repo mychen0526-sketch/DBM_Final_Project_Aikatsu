@@ -14,6 +14,10 @@ export default defineConfig({
     host: '127.0.0.1',
     port: 5173,
     proxy: {
+      '/api/analytics/catalog-filters': {
+        target: 'http://127.0.0.1:8788',
+        changeOrigin: true,
+      },
       // 本機開發：前端 /api → Workers wrangler dev（預設 8787）
       '/api': {
         target: 'http://127.0.0.1:8787',
