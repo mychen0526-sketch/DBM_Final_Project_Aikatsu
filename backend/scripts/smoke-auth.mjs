@@ -1,4 +1,4 @@
-// Requires running local API and migrations 001–003. Uses disposable members only.
+// Requires running local API and migrations through 024. Uses disposable members only.
 import assert from 'node:assert/strict'
 import { randomBytes, pbkdf2Sync } from 'node:crypto'
 import postgres from 'postgres'
@@ -26,8 +26,8 @@ async function login(username, secret = password) {
 try {
   for (const role of ['User', 'Admin']) {
     const username = `test-${role.toLowerCase()}-${suffix}`
-    const [member] = await sql`INSERT INTO members (name, nickname, line_user_id, phone, approval_status, role)
-      VALUES (${username}, ${username}, ${username}, ${username.slice(-20)}, 'Approved', ${role}) RETURNING member_id`
+    const [member] = await sql`INSERT INTO members (name, nickname, phone, approval_status, role)
+      VALUES (${username}, ${username}, ${username.slice(-20)}, 'Approved', ${role}) RETURNING member_id`
     ids.push(member.member_id)
     await sql`INSERT INTO member_credentials (member_id, username, password_hash) VALUES (${member.member_id}, ${username}, ${stored})`
   }

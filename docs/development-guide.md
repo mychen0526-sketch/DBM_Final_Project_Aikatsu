@@ -78,10 +78,13 @@ API 預設仍可走 Mock；之後 repositories 改查 SQL 時，只換資料來�
 
 ```bash
 docker compose exec -T db psql -v ON_ERROR_STOP=1 -U yuto -d yuto_aikatsu -f /database/migrations/002_members.sql
-docker compose exec -T db psql -v ON_ERROR_STOP=1 -U yuto -d yuto_aikatsu -f /database/seeds/members.sql
 docker compose exec -T db psql -v ON_ERROR_STOP=1 -U yuto -d yuto_aikatsu -f /database/migrations/003_auth.sql
-node backend/scripts/setup-local-auth.mjs
 docker compose exec -T db psql -v ON_ERROR_STOP=1 -U yuto -d yuto_aikatsu -f /database/migrations/004_password_registration.sql
+docker compose exec -T db psql -v ON_ERROR_STOP=1 -U yuto -d yuto_aikatsu -f /database/migrations/022_member_registration_identifiers.sql
+docker compose exec -T db psql -v ON_ERROR_STOP=1 -U yuto -d yuto_aikatsu -f /database/migrations/024_remove_member_line_user_id.sql
+docker compose exec -T db psql -v ON_ERROR_STOP=1 -U yuto -d yuto_aikatsu -f /database/migrations/025_remove_member_id_counter.sql
+docker compose exec -T db psql -v ON_ERROR_STOP=1 -U yuto -d yuto_aikatsu -f /database/seeds/members.sql
+node backend/scripts/setup-local-auth.mjs
 ```
 
 不會清空既有資料，也不會重設已存在的密碼。`db:migrate` 目前只跑 001，
@@ -135,7 +138,8 @@ npm run seed:yuto-batch1
 停權會撤銷該會員所有 session，恢復後需重新登入。
 營運總覽透過 `/api/admin/dashboard` 讀取正式訂單、待審付款、已發布抽卡進度與待出貨數。
 待辦總數加總待審會員、待審付款與 Pending_Admin 交換申請；請會員補正中的付款不計入。
-帳密會員的 `line_user_id` 為 NULL；重設密碼與 LINE Login 尚未實作。
+會員使用帳號密碼登入，已移除未使用的 LINE 登入識別欄位；重設密碼與 LINE Login 尚未實作。
+會員編號由 PostgreSQL sequence 自動配發，允許跳號；套用 migration 025 後不再使用獨立計數器與配號 Trigger。
 
 後端啟動後可以驗證登入與權限（自動建立並清除臨時會員）：
 

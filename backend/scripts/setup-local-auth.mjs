@@ -7,15 +7,15 @@ if (!['127.0.0.1', 'localhost', '[::1]'].includes(parsed.hostname)) {
   throw new Error('此腳本僅允許本機資料庫')
 }
 const accounts = [
-  ['sakura', 'demo:sakura', 'Sakura2026!'],
-  ['aoi', 'demo:aoi', 'Aoi2026!'],
-  ['admin', 'demo:admin', 'Admin2026!'],
+  ['sakura', 'demo-phone-sakura', 'Sakura2026!'],
+  ['aoi', 'demo-phone-aoi', 'Aoi2026!'],
+  ['admin', 'demo-phone-admin', 'Admin2026!'],
 ]
 const sql = postgres(url, { max: 1 })
 try {
   await sql.begin(async (tx) => {
-    for (const [username, lineId, password] of accounts) {
-      const [member] = await tx`SELECT member_id FROM members WHERE line_user_id = ${lineId}`
+    for (const [username, phone, password] of accounts) {
+      const [member] = await tx`SELECT member_id FROM members WHERE phone = ${phone}`
       if (!member) throw new Error(`請先匯入示範會員：${username}`)
       const salt = randomBytes(16).toString('hex')
       const hash = pbkdf2Sync(password, salt, 600000, 32, 'sha256').toString('hex')

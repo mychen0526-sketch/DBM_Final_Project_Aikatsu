@@ -1,4 +1,4 @@
-// Requires a running local API and migrations 001-003. Creates disposable local members only.
+// Requires a running local API and migrations through 024. Creates disposable local members only.
 import assert from 'node:assert/strict'
 import { pbkdf2Sync, randomBytes } from 'node:crypto'
 import postgres from 'postgres'
@@ -41,9 +41,9 @@ try {
     const username = `smoke-members-${role.toLowerCase()}-${suffix}`
     const [member] = await sql`
       INSERT INTO members (
-        name, nickname, line_user_id, phone, approval_status, account_status, role
+        name, nickname, phone, approval_status, account_status, role
       ) VALUES (
-        ${username}, ${username}, ${`${username}-line`}, ${`p-${role}-${suffix}`},
+        ${username}, ${username}, ${`p-${role}-${suffix}`},
         'Approved', 'Active', ${role}
       )
       RETURNING member_id

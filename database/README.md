@@ -52,7 +52,15 @@ DATABASE_URL=postgresql://yuto:yuto_dev@127.0.0.1:5433/yuto_aikatsu
 - `site_settings`（019 建立收款帳戶與交換回覆時限）
 
 會員登入初始化方式見 [開發指南](../docs/development-guide.md#會員登入與權限)。
-帳密註冊另需執行 `004_password_registration.sql`，允許未綁定 LINE 的會員註冊。
+帳密註冊需依序套用會員相關 migration；`024_remove_member_line_user_id.sql` 移除未使用的 LINE 登入識別欄位。初始化步驟見開發指南。
+
+既有資料庫更新會員欄位時執行：
+
+```powershell
+docker compose exec -T db psql -U yuto -d yuto_aikatsu -v ON_ERROR_STOP=1 -f /database/migrations/024_remove_member_line_user_id.sql
+```
+
+此 migration 保留會員編號、帳號密碼、聯絡方式及相關訂單。
 
 ## 卡面圖鑑初始化
 
@@ -291,7 +299,15 @@ npm run seed:exchange-posts
 
 ## 會員重新註冊與編號
 
-套用 `022_member_registration_identifiers.sql` 後，拒絕的會員申請會保留，原手機、暱稱和帳號可再次註冊。新申請的會員編號由交易內的計數器分配，註冊失敗會一起回滾，原本的編號及歷史缺號保持原樣。
+套用 `022_member_registration_identifiers.sql` 後，拒絕的會員申請會保留，原手機、暱稱和帳號可再次註冊。
+
+再套用 `025_remove_member_id_counter.sql`，將會員編號改回 PostgreSQL sequence 自動配發，並移除舊的計數器表及配號 Trigger：
+
+```powershell
+docker compose exec -T db psql -U yuto -d yuto_aikatsu -v ON_ERROR_STOP=1 -f /database/migrations/025_remove_member_id_counter.sql
+```
+
+既有會員編號與相關訂單均保留，序列會接續既有最大編號及已配發進度。交易失敗或刪除會員可能留下缺號；會員編號只要求唯一，不要求連續。批次匯入明確指定會員編號後，資料產生腳本會同步更新序列。
 
 ## 備份與還原
 

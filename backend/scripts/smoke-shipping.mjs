@@ -1,4 +1,4 @@
-// Requires a running local API and migrations 001-013. Creates disposable local records only.
+// Requires a running local API and migrations through 024. Creates disposable local records only.
 import assert from 'node:assert/strict'
 import { pbkdf2Sync, randomBytes, randomUUID } from 'node:crypto'
 import postgres from 'postgres'
@@ -43,18 +43,18 @@ async function request(path, { cookie, body, method } = {}) {
 
 try {
   const [admin] = await sql`
-    INSERT INTO members (name, nickname, line_user_id, phone, approval_status, role)
-    VALUES (${`ship-admin-${suffix}`}, ${`ship-admin-${suffix}`}, ${`ship-admin-line-${suffix}`}, ${`sa-${suffix}`}, 'Approved', 'Admin')
+    INSERT INTO members (name, nickname, phone, approval_status, role)
+    VALUES (${`ship-admin-${suffix}`}, ${`ship-admin-${suffix}`}, ${`sa-${suffix}`}, 'Approved', 'Admin')
     RETURNING member_id
   `
   const [member] = await sql`
-    INSERT INTO members (name, nickname, line_user_id, phone, approval_status, role)
-    VALUES (${`ship-user-${suffix}`}, ${`ship-user-${suffix}`}, ${`ship-user-line-${suffix}`}, ${`su-${suffix}`}, 'Approved', 'User')
+    INSERT INTO members (name, nickname, phone, approval_status, role)
+    VALUES (${`ship-user-${suffix}`}, ${`ship-user-${suffix}`}, ${`su-${suffix}`}, 'Approved', 'User')
     RETURNING member_id
   `
   const [otherMember] = await sql`
-    INSERT INTO members (name, nickname, line_user_id, phone, approval_status, role)
-    VALUES (${`ship-other-${suffix}`}, ${`ship-other-${suffix}`}, ${`ship-other-line-${suffix}`}, ${`so-${suffix}`}, 'Approved', 'User')
+    INSERT INTO members (name, nickname, phone, approval_status, role)
+    VALUES (${`ship-other-${suffix}`}, ${`ship-other-${suffix}`}, ${`so-${suffix}`}, 'Approved', 'User')
     RETURNING member_id
   `
   insertedMemberIds.push(admin.member_id, member.member_id, otherMember.member_id)
@@ -330,7 +330,10 @@ try {
       await tx`DELETE FROM draw_batches WHERE batch_id = ${batchId}`
     }
     if (seriesId) await tx`DELETE FROM card_series WHERE series_id = ${seriesId}`
-    for (const id of insertedMemberIds) await tx`DELETE FROM members WHERE member_id = ${id}`
+    for (const id of insertedMemberIds) {
+      await tx`DELETE FROM member_notifications WHERE member_id = ${id}`
+      await tx`DELETE FROM members WHERE member_id = ${id}`
+    }
   })
   await sql.end()
 }

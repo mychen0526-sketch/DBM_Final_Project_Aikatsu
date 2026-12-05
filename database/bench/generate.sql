@@ -292,10 +292,9 @@ SELECT
 FROM bench_scale AS scale
 JOIN generate_series(1, (SELECT members * notices_per_member FROM bench_scale)) AS g(n) ON true;
 
-INSERT INTO member_id_counter (singleton, last_id)
-VALUES (TRUE, (SELECT COALESCE(max(member_id), 0) FROM members))
-ON CONFLICT (singleton) DO UPDATE
-SET last_id = GREATEST(member_id_counter.last_id, EXCLUDED.last_id);
+SELECT setval(pg_get_serial_sequence('members', 'member_id'),
+  GREATEST(COALESCE((SELECT MAX(member_id) FROM members), 0), 1),
+  EXISTS (SELECT 1 FROM members));
 
 ANALYZE members;
 ANALYZE order_applications;

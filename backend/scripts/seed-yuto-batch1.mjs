@@ -160,10 +160,10 @@ try {
 
     await tx`
       INSERT INTO members (
-        member_id, name, nickname, line_user_id, phone, contact_url,
+        member_id, name, nickname, phone, contact_url,
         approval_status, account_status, role
       ) VALUES (
-        1, '示範管理員', '管理員', 'demo:admin', ${phoneFor(1)}, NULL,
+        1, '示範管理員', '管理員', ${phoneFor(1)}, NULL,
         'Approved', 'Active', 'Admin'
       )
     `
@@ -172,13 +172,12 @@ try {
       const memberId = Number(row.member_id) + 1
       await tx`
         INSERT INTO members (
-          member_id, name, nickname, line_user_id, phone, contact_url,
+          member_id, name, nickname, phone, contact_url,
           approval_status, account_status, role
         ) VALUES (
           ${memberId},
           ${row.name},
           ${row.nickname},
-          ${row.line_user_id},
           ${phoneFor(memberId)},
           NULL,
           'Approved',
