@@ -74,7 +74,7 @@ SELECT count(*) AS cards FROM card_instances;
 ## 擷取原則
 
 - 截圖重複的 LB 30 抽只登錄一次；`name` 為虛構測試姓名。
-- `line_user_id` 為 `demo_line_****`；電話由腳本產生唯一 `09xxxxxxxx`。
+- 會員資料不含 LINE 登入識別欄位；電話由腳本產生唯一 `09xxxxxxxx`。
 - 李婉語時間以 `2026-10-04 14:30` 估計；年份 2026 為測試假設。
 
 ## 示範交換貼文

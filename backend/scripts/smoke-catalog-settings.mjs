@@ -108,8 +108,8 @@ try {
   for (const role of ['User', 'Admin']) {
     const username = `apitest-${role.toLowerCase()}-${suffix}`
     const [member] = await sql`
-      INSERT INTO members (name, nickname, line_user_id, phone, approval_status, role)
-      VALUES (${username}, ${username}, ${username}, ${`09${suffix}${role === 'User' ? '1' : '2'}`}, 'Approved', ${role})
+      INSERT INTO members (name, nickname, phone, approval_status, role)
+      VALUES (${username}, ${username}, ${`09${suffix}${role === 'User' ? '1' : '2'}`}, 'Approved', ${role})
       RETURNING member_id`
     memberIds.push(member.member_id)
     await sql`INSERT INTO member_credentials (member_id, username, password_hash) VALUES (${member.member_id}, ${username}, ${stored})`
@@ -320,6 +320,9 @@ try {
   }
   if (catalogIds.length) await sql`DELETE FROM card_catalog WHERE catalog_id IN ${sql(catalogIds)}`
   if (seriesIds.length) await sql`DELETE FROM card_series WHERE series_id IN ${sql(seriesIds)}`
-  if (memberIds.length) await sql`DELETE FROM members WHERE member_id IN ${sql(memberIds)}`
+  if (memberIds.length) {
+    await sql`DELETE FROM member_notifications WHERE member_id IN ${sql(memberIds)}`
+    await sql`DELETE FROM members WHERE member_id IN ${sql(memberIds)}`
+  }
   await sql.end()
 }

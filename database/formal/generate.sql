@@ -559,10 +559,9 @@ FROM (VALUES
   (5, 'exchange-incoming', '有新的交換申請', '有人向你提出交換。', '/exchange/requests', 'exchange-requests', 2)
 ) AS note(member_id, kind, title, body, href, menu_key, n);
 
-INSERT INTO member_id_counter (singleton, last_id)
-VALUES (TRUE, (SELECT max(member_id) FROM members))
-ON CONFLICT (singleton) DO UPDATE
-SET last_id = GREATEST(member_id_counter.last_id, EXCLUDED.last_id);
+SELECT setval(pg_get_serial_sequence('members', 'member_id'),
+  GREATEST(COALESCE((SELECT MAX(member_id) FROM members), 0), 1),
+  EXISTS (SELECT 1 FROM members));
 
 ANALYZE members;
 ANALYZE order_applications;

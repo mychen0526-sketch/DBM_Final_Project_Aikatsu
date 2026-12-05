@@ -45,7 +45,7 @@ try {
   const [member] = await sql`SELECT * FROM members WHERE nickname = ${data.nickname}`
   assert.equal(member.role,'User')
   assert.equal(member.approval_status,'Pending')
-  assert.equal(member.line_user_id,null)
+  assert.equal('line_user_id' in member,false)
   assert.equal(member.contact_url,'https://facebook.com/regtest')
   const stats = (await req('/api/admin/members/stats',undefined,adminLogin.cookie)).body.data
   assert.equal(stats.total_members, baseline.total_members + 1)
@@ -98,21 +98,36 @@ try {
   const second = {...data,username:`${prefix}_reject`,nickname:`${prefix}_reject`,phone:phone(2)}
   assert.equal((await req('/api/auth/register',second)).status,201)
   const [rejected] = await sql`SELECT member_id FROM members WHERE nickname = ${second.nickname}`
-  assert.equal(BigInt(rejected.member_id), BigInt(member.member_id) + 1n, 'duplicate attempts must not leave member ID gaps')
+  assert.ok(BigInt(rejected.member_id) > BigInt(member.member_id), 'member IDs increase without requiring gap-free numbering')
   assert.equal((await req(`/api/admin/registrations/${rejected.member_id}/reject`,{},adminLogin.cookie)).status,200)
   assert.equal((await req('/api/auth/login',second)).status,403)
   const retryData = {...second, password: randomBytes(24).toString('hex')}
   assert.equal((await req('/api/auth/register', retryData)).status, 201)
   const [pending] = await sql`SELECT member_id FROM members WHERE nickname = ${second.nickname} AND approval_status = 'Pending'`
-  assert.equal(BigInt(pending.member_id), BigInt(rejected.member_id) + 1n)
+  assert.ok(BigInt(pending.member_id) > BigInt(rejected.member_id))
   assert.equal((await req('/api/auth/login', second)).status, 401)
   assert.equal((await req('/api/auth/login', retryData)).status, 403)
   assert.equal((await req(`/api/admin/registrations/${pending.member_id}/approve`, {}, adminLogin.cookie)).status, 200)
   const accepted = await req('/api/auth/login', retryData)
   assert.equal(accepted.status, 200)
   assert.equal((await req('/api/me', undefined, accepted.cookie)).body.data.member.id, String(pending.member_id))
-  console.log('PASS: identifier reuse after rejection, gap-free successful registrations, registration validation, fixed User/Pending role, password hash, uniqueness and rollback, pending login blocked, admin approval/rejection, approved login, accurate dashboard statistics, real member list, suspension/session revocation/recovery, member denied admin access')
+  const concurrentInputs = ['a', 'b'].map((suffix, index) => ({
+    ...data, username: `${prefix}_parallel_${suffix}`, nickname: `${prefix}_parallel_${suffix}`, phone: phone(index + 3),
+  }))
+  const concurrentResults = await Promise.all(concurrentInputs.map(input => req('/api/auth/register', input)))
+  assert.ok(concurrentResults.every(result => result.status === 201), 'parallel registrations must both succeed')
+  const concurrentMembers = await sql`SELECT member_id FROM members WHERE nickname IN ${sql(concurrentInputs.map(input => input.nickname))}`
+  assert.equal(concurrentMembers.length, 2)
+  assert.equal(new Set(concurrentMembers.map(row => String(row.member_id))).size, 2, 'parallel registrations receive distinct member IDs')
+  assert.ok(concurrentMembers.every(row => BigInt(row.member_id) > BigInt(pending.member_id)))
+  console.log('PASS: sequence-generated and concurrent unique member IDs, identifier reuse after rejection, registration validation, fixed User/Pending role, password hash, uniqueness and rollback, pending login blocked, admin approval/rejection, approved login, accurate dashboard statistics, real member list, suspension/session revocation/recovery, member denied admin access')
 } finally {
-  await sql`DELETE FROM members WHERE nickname LIKE ${`${prefix}%`}`
+  await sql.begin(async (tx) => {
+    await tx`DELETE FROM member_notifications
+      WHERE member_id IN (SELECT member_id FROM members WHERE starts_with(nickname, ${prefix}))
+        OR dedupe_key IN (SELECT 'registration:' || member_id::text FROM members WHERE starts_with(nickname, ${prefix}))
+        OR (kind = 'registration-pending' AND starts_with(body, ${prefix}))`
+    await tx`DELETE FROM members WHERE starts_with(nickname, ${prefix})`
+  })
   await sql.end()
 }
