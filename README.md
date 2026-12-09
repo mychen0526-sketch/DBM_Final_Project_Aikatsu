@@ -149,7 +149,7 @@ npm run db:verify-backup -- --file .local-backups/檔名.dump
 | 項目 | 交件位置與重現方式 |
 |---|---|
 | PostgreSQL 展示資料庫 | [交件備份](database/submission/yuto_aikatsu_demo.dump)、[SHA-256 與資料清單](database/submission/yuto_aikatsu_demo.dump.json)、[還原驗證紀錄](database/submission/yuto_aikatsu_demo.dump.verified.json)。還原至新資料庫的指令見 [資料庫 README](database/README.md#交件用示範備份)。也可依安裝步驟執行 `npm run db:setup-demo` 重建。 |
-| MongoDB 模擬資料 | 依 [MongoDB 圖鑑篩選分析](#mongodb-圖鑑篩選分析) 執行 `npm run demo:analytics:simulate`。此指令用 [模擬資料產生器](backend/scripts/simulate-catalog-analytics.mjs) 重建 10,000 筆事件，再執行 [報告的 MongoDB 查詢](docs/report-mongodb.js)。 |
+| MongoDB 模擬資料 | [MongoDB 交件備份](database/submission/yuto_analytics_simulation.archive.gz)，內含 10,000 筆模擬事件。見 [還原 MongoDB 交件備份](#還原-mongodb-交件備份)。也可用 `npm run demo:analytics:simulate` 依執行當下的日期重建，再執行 [報告查詢](docs/report-mongodb.js)。 |
 | §3.4 效能與 §3.5 交易測試 | 下載並解壓縮 [2026-12-09 重跑附件](docs/final-report-D-rerun-2026-12-09.zip)。效能摘要在 `3.4-performance.md`，逐次結果與計畫在 `execution-runs.csv` 和 `execution-plans/`，交易摘要在 `3.5-concurrency.md`，原始結果在 `raw/transactions.json` 和 `raw/additional-concurrency-results.json`。 |
 
 ## 索引效能測試（組員 D）
@@ -248,6 +248,19 @@ npm run demo:analytics:simulate
 docker cp docs/report-mongodb.js aikatsu-mongo:/tmp/report-mongodb.js
 docker exec aikatsu-mongo mongosh --quiet mongodb://127.0.0.1:27017/yuto_analytics_simulation --file /tmp/report-mongodb.js
 ```
+
+#### 還原 MongoDB 交件備份
+
+先依步驟 1 啟動 `aikatsu-mongo`。從專案根目錄執行下列指令，將壓縮備份還原至獨立的 `yuto_analytics_submission` 資料庫。第一次還原時請使用新的資料庫名稱。
+
+```bash
+docker cp database/submission/yuto_analytics_simulation.archive.gz aikatsu-mongo:/tmp/yuto_analytics_simulation.archive.gz
+docker exec aikatsu-mongo mongorestore --archive=/tmp/yuto_analytics_simulation.archive.gz --gzip --nsFrom="yuto_analytics_simulation.*" --nsTo="yuto_analytics_submission.*" --stopOnError
+docker exec aikatsu-mongo mongosh --quiet yuto_analytics_submission --eval 'db.catalog_filter_events.countDocuments()'
+docker exec aikatsu-mongo mongosh --quiet yuto_analytics_submission --eval 'db.catalog_filter_events.countDocuments({ resultCount: 0 })'
+```
+
+還原後應有 **10,000 筆事件、1,440 筆零結果**。備份只含模擬資料，保留備份當時的日期。報告查詢依執行當下的時間篩選近 30 天，若要重現近 30 天排行，請用步驟 2 產生新的模擬時間戳。
 
 #### 3. 啟動 Node.js 分析服務並驗證網站寫入
 
