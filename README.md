@@ -148,7 +148,7 @@ npm run db:verify-backup -- --file .local-backups/檔名.dump
 
 | 項目 | 交件位置與重現方式 |
 |---|---|
-| PostgreSQL 展示資料庫 | 新電腦依上方安裝步驟執行 `npm run db:setup-demo`，從 [migrations](database/migrations/)、[圖鑑資料](database/catalog/) 與 [正式展示資料產生器](database/formal/generate.sql) 重建。完整 `.dump` 備份含帳密雜湊與登入工作階段，由團隊另行保管。備份及還原流程見 [資料庫 README](database/README.md#備份與還原)，[還原驗證紀錄](docs/test-results/member-d-backup-2026-11-30.txt) 可供查閱。 |
+| PostgreSQL 展示資料庫 | [交件備份](database/submission/yuto_aikatsu_demo.dump)、[SHA-256 與資料清單](database/submission/yuto_aikatsu_demo.dump.json)、[還原驗證紀錄](database/submission/yuto_aikatsu_demo.dump.verified.json)。還原至新資料庫的指令見 [資料庫 README](database/README.md#交件用示範備份)。也可依安裝步驟執行 `npm run db:setup-demo` 重建。 |
 | MongoDB 模擬資料 | 依 [MongoDB 圖鑑篩選分析](#mongodb-圖鑑篩選分析) 執行 `npm run demo:analytics:simulate`。此指令用 [模擬資料產生器](backend/scripts/simulate-catalog-analytics.mjs) 重建 10,000 筆事件，再執行 [報告的 MongoDB 查詢](docs/report-mongodb.js)。 |
 | §3.4 效能與 §3.5 交易測試 | 下載並解壓縮 [2026-12-09 重跑附件](docs/final-report-D-rerun-2026-12-09.zip)。效能摘要在 `3.4-performance.md`，逐次結果與計畫在 `execution-runs.csv` 和 `execution-plans/`，交易摘要在 `3.5-concurrency.md`，原始結果在 `raw/transactions.json` 和 `raw/additional-concurrency-results.json`。 |
 

@@ -1,0 +1,186 @@
+{
+  "verified_at": "2026-12-09T13:38:02.872Z",
+  "backup": "yuto_aikatsu_demo.dump",
+  "sha256": "0f8aadacf534c362d75be853e70f73576dc39b9130359682f05e941aaf3ec493",
+  "table_count": 22,
+  "matched": true,
+  "tables": {
+    "card_catalog": {
+      "count": "277",
+      "digest": "9cd40bce3ce7d81d005d25be9511ec53"
+    },
+    "card_instances": {
+      "count": "12600",
+      "digest": "25aa38d31928aea78662140c5448f9d3"
+    },
+    "card_series": {
+      "count": "4",
+      "digest": "6e5efdf5f55514e2cc012d9c240b3f7a"
+    },
+    "draw_batches": {
+      "count": "7",
+      "digest": "b5e063bfed964fd95aa44c62e060efec"
+    },
+    "draw_result_photos": {
+      "count": "0",
+      "digest": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "draw_results": {
+      "count": "420",
+      "digest": "c85f2597f7a42b19bb8390a597cf0052"
+    },
+    "exchange_post_comments": {
+      "count": "150",
+      "digest": "c4dbdb5620feceacf510368f80675cc8"
+    },
+    "exchange_post_items": {
+      "count": "200",
+      "digest": "99074e2d8971158ebb3a44969e339b77"
+    },
+    "exchange_posts": {
+      "count": "90",
+      "digest": "7fa7576dd7665f9f5b55706b6b7a9924"
+    },
+    "exchange_request_items": {
+      "count": "200",
+      "digest": "4147cc008a11d1eca158bb0507e1da5f"
+    },
+    "exchange_requests": {
+      "count": "70",
+      "digest": "7ae9d66c6d260f6ead7d8f5606ba3666"
+    },
+    "member_credentials": {
+      "count": "191",
+      "digest": "b9cc16e0574442c9113d12c494f0c884"
+    },
+    "member_notifications": {
+      "count": "800",
+      "digest": "50bbe90d1c02ffd3c78a1fcc5e49a774"
+    },
+    "member_sessions": {
+      "count": "0",
+      "digest": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "members": {
+      "count": "191",
+      "digest": "7abae0d2c855e0602ff0cdee9e2ece9b"
+    },
+    "order_applications": {
+      "count": "508",
+      "digest": "2ec16ad9d914d26e9146841b9b545e0e"
+    },
+    "orders": {
+      "count": "470",
+      "digest": "9865c256069e37ee7d7a6163b20d3187"
+    },
+    "payments": {
+      "count": "520",
+      "digest": "d7415b41f97e0198d57cb74a99b6355f"
+    },
+    "shipment_items": {
+      "count": "960",
+      "digest": "9119a1fd746803185e9206f281fa86cf"
+    },
+    "shipments": {
+      "count": "80",
+      "digest": "bb80967a0f602232b819ee070894ede2"
+    },
+    "shipping_settings": {
+      "count": "1",
+      "digest": "63ff29e052659cfe6ace3a52769af67c"
+    },
+    "site_settings": {
+      "count": "1",
+      "digest": "80b47ec675f258dbbfc2c7938c4c5c37"
+    }
+  },
+  "schema_objects": {
+    "constraints": 104,
+    "indexes": 65,
+    "functions": 0,
+    "triggers": 0,
+    "sequences": [
+      {
+        "sequencename": "card_catalog_catalog_id_seq",
+        "last_value": "277",
+        "increment_by": "1"
+      },
+      {
+        "sequencename": "card_instances_instance_id_seq",
+        "last_value": "12600",
+        "increment_by": "1"
+      },
+      {
+        "sequencename": "card_series_series_id_seq",
+        "last_value": "4",
+        "increment_by": "1"
+      },
+      {
+        "sequencename": "draw_batches_batch_id_seq",
+        "last_value": "11",
+        "increment_by": "1"
+      },
+      {
+        "sequencename": "draw_result_photos_photo_id_seq",
+        "last_value": null,
+        "increment_by": "1"
+      },
+      {
+        "sequencename": "draw_results_result_id_seq",
+        "last_value": "420",
+        "increment_by": "1"
+      },
+      {
+        "sequencename": "exchange_post_comments_comment_id_seq",
+        "last_value": "150",
+        "increment_by": "1"
+      },
+      {
+        "sequencename": "exchange_post_items_post_item_id_seq",
+        "last_value": "200",
+        "increment_by": "1"
+      },
+      {
+        "sequencename": "exchange_posts_post_id_seq",
+        "last_value": "90",
+        "increment_by": "1"
+      },
+      {
+        "sequencename": "exchange_requests_request_id_seq",
+        "last_value": "70",
+        "increment_by": "1"
+      },
+      {
+        "sequencename": "member_notifications_notification_id_seq",
+        "last_value": "800",
+        "increment_by": "1"
+      },
+      {
+        "sequencename": "members_member_id_seq",
+        "last_value": "191",
+        "increment_by": "1"
+      },
+      {
+        "sequencename": "order_applications_application_id_seq",
+        "last_value": "508",
+        "increment_by": "1"
+      },
+      {
+        "sequencename": "orders_order_id_seq",
+        "last_value": "470",
+        "increment_by": "1"
+      },
+      {
+        "sequencename": "payments_payment_id_seq",
+        "last_value": "520",
+        "increment_by": "1"
+      },
+      {
+        "sequencename": "shipments_shipment_id_seq",
+        "last_value": "80",
+        "increment_by": "1"
+      }
+    ]
+  },
+  "test_database": "yuto_restore_check_1796823482609_acc5a59e"
+}

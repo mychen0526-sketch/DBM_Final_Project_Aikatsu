@@ -314,6 +314,30 @@ docker compose exec -T db psql -U yuto -d yuto_aikatsu -v ON_ERROR_STOP=1 -f /da
 
 既有會員編號與相關訂單均保留，序列會接續既有最大編號及已配發進度。交易失敗或刪除會員可能留下缺號；會員編號只要求唯一，不要求連續。批次匯入明確指定會員編號後，資料產生腳本會同步更新序列。
 
+## 交件用示範備份
+
+交件檔位於 `database/submission/`。下載 [備份檔](submission/yuto_aikatsu_demo.dump)、[SHA-256 與資料清單](submission/yuto_aikatsu_demo.dump.json) 及 [還原驗證紀錄](submission/yuto_aikatsu_demo.dump.verified.json)。此備份由 migration 001～025、公開圖鑑與專案的正式展示資料產生器在獨立資料庫建立，會員、交易與聯絡欄位為展示用資料，帳密沿用 [展示帳號](../README.md#5-登入與檢查)。
+
+交件備份共有 22 張表、17,740 筆資料。報告表 23 的 1 筆登入工作階段與 801 筆通知是展示期間的筆數。交件備份保留初始化的 0 筆登入工作階段及 800 筆通知，其餘 PostgreSQL 資料表筆數與表 23 一致。
+
+從專案根目錄執行。待 `docker compose ps` 顯示 db 為 healthy 後，執行驗證指令。它會比對 SHA-256，在暫存資料庫還原，核對資料後移除該暫存庫。
+
+```bash
+npm ci
+npm run db:up
+docker compose ps
+npm run db:verify-backup -- --file database/submission/yuto_aikatsu_demo.dump
+```
+
+若要保留還原結果供網站使用，以下指令會另外建立 `yuto_aikatsu_submission`。如果同名資料庫已存在，`createdb` 會失敗，還原也會停止。可改用另一個新的資料庫名稱。
+
+```bash
+docker compose cp database/submission/yuto_aikatsu_demo.dump db:/tmp/yuto_aikatsu_demo.dump
+docker compose exec -T db sh -c 'createdb -U yuto yuto_aikatsu_submission && pg_restore -U yuto -d yuto_aikatsu_submission --single-transaction --no-owner --no-privileges /tmp/yuto_aikatsu_demo.dump'
+```
+
+要讓網站讀取還原資料，將 `backend/.dev.vars` 的連線改為 `DATABASE_URL=postgresql://yuto:yuto_dev@127.0.0.1:5433/yuto_aikatsu_submission`，重啟後端，再用展示帳號登入。
+
 ## 備份與還原
 
 先確認 `docker compose ps` 中 db 為 healthy，並使用專案根目錄的 npm 指令：
