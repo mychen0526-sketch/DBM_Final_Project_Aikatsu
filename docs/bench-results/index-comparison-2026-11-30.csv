@@ -1,7 +1,0 @@
-query,with_selected_indexes_median_ms,without_selected_indexes_median_ms,without_divided_by_with
-我的訂單,0.0400,0.4025,10.06
-我的卡片,0.0200,0.0370,1.85
-交換廣場最新,0.0165,0.5025,30.45
-卡面找貼文,0.0125,0.1925,15.40
-通知列表,0.0270,0.6020,22.30
-低選擇性對照,14.9905,13.4085,0.89

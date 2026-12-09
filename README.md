@@ -154,11 +154,11 @@ npm run db:bench-measure
 
 量測對五個指定索引進行保留／移除比較，另有低選擇性對照。每條查詢各跑5次，捨棄第一次後取中位數；其餘索引與預設planner設定保留。移除索引在交易內執行，測完回滾並核對索引還原。測試期間請不要讓其他程式連線效能庫操作。
 
-原始JSON執行計畫存於 `docs/bench-results/`，可供報告引用；本機測試結果見 [效能測試紀錄](docs/test-results/member-d-index-performance-2026-11-30.txt)。結果是暖快取SQL耗時，不等於網站回應時間或正式環境吞吐量。
+期末報告使用的索引與查詢改寫結果、原始耗時及完整執行計畫，收錄於 [2026-12-09 重跑附件](docs/final-report-D-rerun-2026-12-09.zip)。重新量測的 JSON 會寫入 `docs/bench-results/`。數據是在暖快取下量得的資料庫端 SQL 耗時。
 
 ## 交易與併行控制（組員 D）
 
-報告與問答說明見 [交易管理說明](docs/transaction-concurrency-report.txt)，功能對照見 [交易範圍CSV](docs/transaction-concurrency-matrix.csv)。目前採用 `READ COMMITTED` 搭配列鎖、交易級 advisory lock、唯一約束與鎖內狀態檢查；通知在核心交易之外，不能宣稱兩者一起回滾。
+交易機制與九項原始、兩項補充情境的重跑結果，收錄於 [2026-12-09 重跑附件](docs/final-report-D-rerun-2026-12-09.zip) 內的 `3.5-concurrency.md` 與 `raw/`。目前採用 `READ COMMITTED` 搭配列鎖、交易級 advisory lock、唯一約束與鎖內狀態檢查。通知在核心交易提交後另外處理。
 
 ```bash
 npm run test:transactions
