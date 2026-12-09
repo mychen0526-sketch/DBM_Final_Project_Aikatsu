@@ -28,6 +28,9 @@
 需求：Node.js 22.12 以上（含 npm；目前鎖定的 Wrangler 需要此版本）、Git、Docker Desktop（啟動至 Ready）。
 以下指令皆在專案根目錄執行，適用 macOS／Linux 終端機與 Windows PowerShell；Windows 若禁止執行 npm.ps1，改用 `npm.cmd`。
 
+- 重現期末報告的圖鑑分析，請依 [MongoDB 圖鑑篩選分析](#mongodb-圖鑑篩選分析) 啟動獨立容器。
+- 重建展示資料庫或查看報告原始紀錄，請見 [期末報告補充資料](#期末報告補充資料)。
+
 ### 1. 取得程式與安裝套件
 
 ```bash
@@ -141,6 +144,14 @@ npm run db:verify-backup -- --file .local-backups/檔名.dump
 
 備份放在同一台電腦仍不足以防止電腦損壞；請將已驗證的 `.dump` 與 `.dump.json` 另存到團隊指定且限制存取的位置。完整復原步驟與限制見 [資料庫文件](database/README.md#備份與還原)。
 
+## 期末報告補充資料
+
+| 項目 | 交件位置與重現方式 |
+|---|---|
+| PostgreSQL 展示資料庫 | 新電腦依上方安裝步驟執行 `npm run db:setup-demo`，從 [migrations](database/migrations/)、[圖鑑資料](database/catalog/) 與 [正式展示資料產生器](database/formal/generate.sql) 重建。完整 `.dump` 備份含帳密雜湊與登入工作階段，由團隊另行保管。備份及還原流程見 [資料庫 README](database/README.md#備份與還原)，[還原驗證紀錄](docs/test-results/member-d-backup-2026-11-30.txt) 可供查閱。 |
+| MongoDB 模擬資料 | 依 [MongoDB 圖鑑篩選分析](#mongodb-圖鑑篩選分析) 執行 `npm run demo:analytics:simulate`。此指令用 [模擬資料產生器](backend/scripts/simulate-catalog-analytics.mjs) 重建 10,000 筆事件，再執行 [報告的 MongoDB 查詢](docs/report-mongodb.js)。 |
+| §3.4 效能與 §3.5 交易測試 | 下載並解壓縮 [2026-12-09 重跑附件](docs/final-report-D-rerun-2026-12-09.zip)。效能摘要在 `3.4-performance.md`，逐次結果與計畫在 `execution-runs.csv` 和 `execution-plans/`，交易摘要在 `3.5-concurrency.md`，原始結果在 `raw/transactions.json` 和 `raw/additional-concurrency-results.json`。 |
+
 ## 索引效能測試（組員 D）
 
 先啟動 Docker 資料庫並完成展示資料初始化，再執行：
@@ -206,11 +217,13 @@ npm run db:up
 Docker 第一次啟動只會建立 `card_series`、`draw_batches`（示範 3 筆批次）；
 會員、訂單與抽卡等後續資料表需套用 migration 002–025。首次安裝可使用上方 `db:setup-demo`。
 
-### MongoDB 圖鑑篩選分析（本機選用）
+### MongoDB 圖鑑篩選分析
 
-`npm run db:up` 啟動 PostgreSQL。圖鑑篩選分析另用 MongoDB，訂單、交換與出貨等主要功能可獨立使用 PostgreSQL。
+`npm run db:up` 只啟動 PostgreSQL。重現 NoSQL 報表請完成步驟 1–2，展示網站寫入操作紀錄請再完成步驟 3。
 
-開啟 Docker Desktop，並在專案根目錄完成 `npm ci`。首次建置時，以 MongoDB 7 啟動獨立容器。連接埠只對本機開放，Docker volume 保存分析資料。
+#### 1. 啟動 MongoDB
+
+開啟 Docker Desktop，並在專案根目錄完成 `npm ci`。第一次使用時建立 MongoDB 7 容器。連接埠只對本機開放，Docker volume 保存分析資料。
 
 ```bash
 docker run -d --name aikatsu-mongo -p 127.0.0.1:27017:27017 -v aikatsu-mongo-data:/data/db mongo:7
@@ -219,7 +232,9 @@ docker exec aikatsu-mongo mongosh --quiet --eval 'db.adminCommand({ ping: 1 })'
 
 等第二個指令回傳 `ok: 1` 後再繼續。如果容器已建立但停用，執行 `docker start aikatsu-mongo`。展示結束後可用 `docker stop aikatsu-mongo` 停止容器。
 
-重現期末報告的模擬分析時，在專案根目錄執行：
+#### 2. 重建模擬資料並執行報告查詢
+
+在專案根目錄執行以下指令。這一步只需要 MongoDB 容器和專案的 npm 套件。
 
 ```bash
 npm run demo:analytics:simulate
@@ -227,13 +242,22 @@ npm run demo:analytics:simulate
 
 腳本會使用專案內的 277 種卡面產生或更新固定 ID 的 10,000 筆模擬事件，寫入 `yuto_analytics_simulation.catalog_filter_events`，再印出近 30 天的零結果組合排行。報告的零結果筆數為 1,440（14.4%）。模擬時間戳以執行當時為基準。
 
-若要收集實際操作事件，先照一般步驟啟動 Workers 後端與 Vite 前端，再於另一個終端機執行：
+若要對既有模擬資料單獨重跑 [報告查詢](docs/report-mongodb.js)，可執行：
+
+```bash
+docker cp docs/report-mongodb.js aikatsu-mongo:/tmp/report-mongodb.js
+docker exec aikatsu-mongo mongosh --quiet mongodb://127.0.0.1:27017/yuto_analytics_simulation --file /tmp/report-mongodb.js
+```
+
+#### 3. 啟動 Node.js 分析服務並驗證網站寫入
+
+按一般步驟初始化 PostgreSQL 並啟動 Workers 後端與 Vite 前端，再於另一個終端機執行：
 
 ```bash
 npm run dev:analytics
 ```
 
-在圖鑑頁變更篩選條件並保留至少一項有效條件。Vite 開發伺服器會將事件轉送給本機 `127.0.0.1:8788` 的 Node.js 分析服務，由該服務寫入 `yuto_analytics.catalog_filter_events`。可用下列指令查看最新一筆：
+看到「圖鑑分析 API 已啟動」後保留該終端機。在網站開啟圖鑑頁 `/catalog`，變更篩選條件並保留至少一項有效條件。Vite 開發伺服器會將事件轉送給本機 `127.0.0.1:8788` 的 Node.js 分析服務，由該服務寫入 `yuto_analytics.catalog_filter_events`。可用下列指令查看最新一筆：
 
 ```bash
 docker exec aikatsu-mongo mongosh --quiet yuto_analytics --eval 'db.catalog_filter_events.find().sort({ occurredAt: -1 }).limit(1).toArray()'

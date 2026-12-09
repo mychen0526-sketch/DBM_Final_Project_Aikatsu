@@ -343,4 +343,4 @@ docker compose exec -T db pg_restore -U yuto -d yuto_recovered_demo --exit-on-er
 
 需要用網站檢查復原資料時，先停止後端，將 `backend/.dev.vars` 的連線資料庫名稱改成 `yuto_recovered_demo`，再重啟後端；確認無誤再決定正式切換。復原的資料包含備份當時的session，公開部署時需另外規劃登入撤銷與密碼管理。
 
-圖鑑篩選分析在本機使用獨立的 MongoDB 容器。建置、模擬與事件收集步驟見[根目錄 README](../README.md#mongodb-圖鑑篩選分析本機選用)。上述備份及還原指令僅處理 PostgreSQL，MongoDB 分析資料需另外備份。
+圖鑑篩選分析在本機使用獨立的 MongoDB 容器。建置、模擬與事件收集步驟見[根目錄 README](../README.md#mongodb-圖鑑篩選分析)。上述備份及還原指令處理 PostgreSQL。MongoDB 模擬資料可由 `npm run demo:analytics:simulate` 重建，實際收集的事件則保存在 MongoDB 容器使用的 Docker volume。
