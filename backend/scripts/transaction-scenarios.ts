@@ -16,7 +16,6 @@ const hash='a'.repeat(64)
 async function test(name:string,fn:()=>Promise<void>){await fn();results.push({name,passed:true});console.log('PASS '+name)}
 try{
  const [db]=await sql`SELECT current_database() AS name`;assert.equal(db.name,database)
- await sql`INSERT INTO member_id_counter(singleton,last_id) VALUES(TRUE,0)`
  const members:string[]=[]
  for(let i=0;i<4;i++){const [m]=await sql`INSERT INTO members(name,nickname,phone,role,approval_status) VALUES(${`tx${i}`},${`tx${i}`},${`tx${i}`},${i===3?'Admin':'User'},'Approved') RETURNING member_id::text`;members.push(m.member_id)}
  const [series]=await sql`INSERT INTO card_series(series_no,is_active) VALUES('1',TRUE) RETURNING series_id`
