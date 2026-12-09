@@ -4,7 +4,7 @@
 
 ## 首次安裝展示資料
 
-完整安裝請依根目錄 [README](../README.md#安裝與啟動助教新電腦)。Docker healthy 後執行 `npm run db:setup-demo`，會依序套用 migration 001～023、匯入四彈共277張圖鑑並建立正式展示資料。
+完整安裝請依根目錄 [README](../README.md#安裝與啟動助教新電腦)。Docker healthy 後執行 `npm run db:setup-demo`，會依序套用 migration 001～025、匯入四彈共 277 張圖鑑並建立正式展示資料。初始化會產生 800 筆會員通知，登入工作階段與後續通知筆數會隨操作變動。
 此指令只接受沒有會員／圖鑑／業務資料的新環境；既有環境遇到保護訊息時停止即可，不要清空資料重跑。日常啟動只需 `npm run db:up`。
 
 ## 快速開始
@@ -37,7 +37,7 @@ DATABASE_URL=postgresql://yuto:yuto_dev@127.0.0.1:5433/yuto_aikatsu
 - 鎖定不加 `locked_by_request_id`
 - API／`shared` 型別維持穩定；換庫只換 `DATABASE_URL` + repository 實作
 
-## 目前已建表
+## 目前已建表（22 張）
 
 - `card_series`
 - `draw_batches`
@@ -49,7 +49,11 @@ DATABASE_URL=postgresql://yuto:yuto_dev@127.0.0.1:5433/yuto_aikatsu
 - `draw_results`、`card_instances`、`draw_result_photos`（009 建立抽卡結果、實體卡及照片表）
 - `shipments`、`shipment_items`（012 建立出貨紀錄與明細）
 - `shipping_settings`（013 建立共用的每張運費）
+- `exchange_posts`、`exchange_post_items`（016 建立交換貼文及卡面明細）
+- `exchange_requests`、`exchange_request_items`（017 建立交換申請及實體卡明細）
 - `site_settings`（019 建立收款帳戶與交換回覆時限）
+- `exchange_post_comments`（021 建立交換貼文留言）
+- `member_notifications`（023 建立會員通知）
 
 會員登入初始化方式見 [開發指南](../docs/development-guide.md#會員登入與權限)。
 帳密註冊需依序套用會員相關 migration；`024_remove_member_line_user_id.sql` 移除未使用的 LINE 登入識別欄位。初始化步驟見開發指南。
@@ -232,7 +236,8 @@ docker compose exec -T db psql -U yuto -d yuto_aikatsu -v ON_ERROR_STOP=1 -f /da
 不要為測試重跑 seed／重置資料庫；可由管理員在批次管理設定測試用交換期間。
 
 後端設定了每 5 分鐘 Cron 清理逾期；本機存取交換 API 也會清理逾期申請。
-會員回覆／確認期限為 48 小時，已送管理員審核不會因管理員延遲逾期。
+發起申請、接受人回覆及重新協商時，會依當下的系統設定計算下一階段期限，預設為 48 小時。已送管理員審核的申請不會自動逾期。
+批次交換窗口只限制新選入的卡片。已選入有效申請的卡片，窗口結束後仍可繼續確認或審核。
 
 ```bash
 node backend/scripts/smoke-exchange-requests.mjs

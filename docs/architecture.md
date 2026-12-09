@@ -3,15 +3,16 @@
 ## 總覽
 
 ```text
-React (Vite) ──HTTPS / JSON──> Cloudflare Workers (Hono)
+React (Vite) ──HTTP / JSON──> Cloudflare Workers (Hono，展示時使用 Wrangler 本機啟動)
                                       │
                                       ├─ 驗證角色與業務規則
-                                      ├─ repositories（SQL / Mock）
-                                      └─ Neon PostgreSQL
+                                      └─ repositories / postgres.js ──> Docker PostgreSQL 16
 
-圖片檔案 ──> Cloudflare R2（DB 只存路徑／識別碼）
-登入（後續）──> LINE Login
+圖鑑頁 ──> Vite 開發代理 ──> 本機 Node.js 分析服務 ──> Docker MongoDB
 ```
+
+圖鑑篩選事件只在 Vite 開發模式送出，且變更後須保留至少一項篩選條件。
+操作紀錄寫入 `yuto_analytics.catalog_filter_events`。報告使用的模擬事件由腳本寫入 `yuto_analytics_simulation.catalog_filter_events`。啟動方式見 [README](../README.md) 的 MongoDB 展示說明。
 
 前端**不可**直接連線 PostgreSQL，也不可暴露資料庫或私密金鑰。
 
@@ -22,7 +23,7 @@ React (Vite) ──HTTPS / JSON──> Cloudflare Workers (Hono)
 | `frontend/` | React + TypeScript + Vite + React Router |
 | `backend/` | Cloudflare Workers + Hono REST API |
 | `shared/` | 共用 API／領域型別 |
-| `database/` | migrations、seed（後續） |
+| `database/` | migrations、seed、圖鑑與展示資料 |
 | `docs/` | 架構與開發文件 |
 | `reference/` | HTML 原型，僅供 UI／流程參考 |
 
@@ -32,7 +33,7 @@ React (Vite) ──HTTPS / JSON──> Cloudflare Workers (Hono)
 - `layouts/AdminLayout.tsx`：管理員選單
 - `pages/user/*`、`pages/admin/*`：一頁一檔，方便組員分開開發
 - `components/`：共用 UI
-- `services/api/`：唯一對外 API 呼叫入口
+- `services/api/`：業務 API 呼叫入口。圖鑑分析事件由圖鑑頁送往 Vite 開發代理。
 
 ## 後端分層
 
@@ -40,8 +41,8 @@ React (Vite) ──HTTPS / JSON──> Cloudflare Workers (Hono)
 routes → services → repositories → (Mock | PostgreSQL)
 ```
 
-- Phase 1：`repositories` 讀 `src/data/mocks/`
-- 之後：改為 `postgres.js` + SQL／Transaction，routes／前端不必大改
+- 展示環境透過 `postgres.js` 執行 SQL，相關業務寫入使用資料庫交易。
+- 代抽批次 repository 保留無資料庫連線設定時的 Mock 路徑。
 
 ## 身分與權限
 
@@ -53,15 +54,11 @@ routes → services → repositories → (Mock | PostgreSQL)
 - `requireAdmin`：再檢查資料庫中的 `Admin` 角色。
 - 前端路由守衛阻擋未登入及一般會員進入後台；後端獨立驗證權限。
 - `X-Demo-Role`、`X-Demo-Account` 已停用；進入後台不會改變登入身分。
-- LINE Login 可於之後整合，註冊及忘記密碼尚未實作。
+- 帳密註冊送出後須由管理員核准，核准且帳號有效後才能登入。
 
-## Mock → 本機 Postgres →（之後）Neon
+## 本機 PostgreSQL
 
-1. 維持 `shared` 與 API 回應格式不變
-2. 本機先用 Docker Postgres（`npm run db:up`），Schema 放 `database/migrations/`
-3. 替換 repository 實作（SQL）；`DATABASE_URL` 指向本機
-4. 之後 Neon：同一套 migration + 只換 `DATABASE_URL`
-5. 前端繼續呼叫同一組 `services/api/*`
+使用 `npm run db:up` 啟動 Docker PostgreSQL，並將 Workers 的 `DATABASE_URL` 指向本機資料庫。首次展示安裝依 [README](../README.md) 執行 `npm run db:setup-demo`，套用 migration 001～025 並匯入展示資料。
 
 ## 四人分工（目錄邊界）
 

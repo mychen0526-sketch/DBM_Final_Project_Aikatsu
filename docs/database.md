@@ -2,21 +2,20 @@
 
 來源：課程期末提案 `DB_proposal.pdf`（偶像卡片代購交換系統，Group 3）。
 
-> 本機 PostgreSQL 已實作 migration 001～011，尚未建立 Neon 實例。本文件含已實作與後續規劃的 Schema。
-> 若實作時發現與業務規則衝突，會先提出建議再改，不擅自大量加表或改核心規則。
+> 展示環境使用 Docker PostgreSQL 16。首次初始化依序套用 migration 001～025，完成後共有 22 張資料表。完整欄位與約束以 [migration](../database/migrations/) 為準。
 
 ## 技術選擇
 
 | 項目 | 選擇 |
 |---|---|
-| 資料庫 | PostgreSQL（Neon） |
-| Workers 存取 | 規劃 `postgres.js` |
-| ORM | 先不導入；repository + SQL |
-| 正規化 | 提案分析至 4NF／BCNF |
+| 資料庫 | 本機 Docker PostgreSQL 16 |
+| Workers 存取 | `postgres.js` |
+| 資料存取 | Repository 內執行 SQL |
+| 正規化 | 期末報告分析至 4NF，並說明保留的冗餘與草稿 JSONB |
 
-## 16 張資料表
+## 資料表
 
-`CARD_SERIES`、`CARD_CATALOG`、`CARD_INSTANCES`、`MEMBERS`、`ORDER_APPLICATIONS`、`PAYMENTS`、`ORDERS`、`DRAW_BATCHES`、`DRAW_RESULTS`、`DRAW_RESULT_PHOTOS`、`EXCHANGE_POSTS`、`EXCHANGE_POST_ITEMS`、`EXCHANGE_REQUESTS`、`EXCHANGE_REQUEST_ITEMS`、`SHIPMENTS`、`SHIPMENT_ITEMS`
+`CARD_SERIES`、`CARD_CATALOG`、`CARD_INSTANCES`、`MEMBERS`、`ORDER_APPLICATIONS`、`PAYMENTS`、`ORDERS`、`DRAW_BATCHES`、`DRAW_RESULTS`、`DRAW_RESULT_PHOTOS`、`EXCHANGE_POSTS`、`EXCHANGE_POST_ITEMS`、`EXCHANGE_REQUESTS`、`EXCHANGE_REQUEST_ITEMS`、`SHIPMENTS`、`SHIPMENT_ITEMS`、`MEMBER_CREDENTIALS`、`MEMBER_SESSIONS`、`SHIPPING_SETTINGS`、`SITE_SETTINGS`、`EXCHANGE_POST_COMMENTS`、`MEMBER_NOTIFICATIONS`
 
 ### 刻意不建立
 
@@ -185,7 +184,7 @@ MEMBERS ←SHIP_TO─ SHIPMENTS ──CONTAINS──> SHIPMENT_ITEMS → CARD_IN
 | application_id | 來源申請 | bigint | FK → ORDER_APPLICATIONS, **Unique**, **可 NULL** |
 | draw_cnt | 總抽數 | int | NOT NULL, > 0 |
 | status | 抽卡進度 | varchar(20) | 待抽／抽取中／抽取完成 |
-| unit_price_snapshot | 成立時單位價 | int | NOT NULL, ≥ 0 |
+| unit_price_snapshot | 申請時單位價，或手動建單時的批次單位價 | int | NOT NULL, ≥ 0 |
 | created_at | 成立時間 | timestamp | NOT NULL |
 | total_price | 應付總額 | int | NOT NULL, ≥ 0 |
 | manual_submission_key | 手動建單送出識別碼 | uuid | 可 NULL；與 created_by_admin_id 組合唯一 |
@@ -273,7 +272,7 @@ MEMBERS ←SHIP_TO─ SHIPMENTS ──CONTAINS──> SHIPMENT_ITEMS → CARD_IN
 已實作於 migration 017。另有 submission_key／request_hash 供冪等送出，
 updated_at、source_post_id（刪貼文時 Set Null）及 source_post_title 歷史快照。
 Migration 018 新增 initiator_message／recipient_message，各 varchar(1000) NOT NULL DEFAULT 空字串。
-回覆與確認各 48 小時，Pending_Admin 不自動逾期。
+發起申請、接受人回覆及重新協商時，依當下的 `site_settings.reply_hours` 計算期限，預設為 48 小時。Pending_Admin 不自動逾期。批次交換窗口只限制新選入的卡片。
 
 | Column | Meaning | Type | Key / Constraint |
 |---|---|---|---|
@@ -371,13 +370,13 @@ Migration 018 新增 initiator_message／recipient_message，各 varchar(1000) N
 
 ---
 
-## 與 Phase 1 API Mock 的對齊
+## API 與資料庫欄位
 
-目前 `shared`／Mock 的 `DrawBatch` 使用較口語欄位名（如 `unit_draw_count`、`exchange_open_at`）。  
-後續可逐步改成與 Schema 一致（如 `unit_draw_cnt`、`exchange_start_at`），並同步 `docs/api-spec.md`。
+Repository 將資料庫欄位 `unit_draw_cnt`、`exchange_start_at` 轉為 API 欄位 `unit_draw_count`、`exchange_open_at`。API 格式見 [API 規格](api-spec.md)。
 
-## 後續檔案
+## 相關檔案
 
-- `database/migrations/`：正式 SQL（可依本定案撰寫初稿；Q-DB2 先不加入額外欄位）  
-- `database/seed.sql`：示範資料  
+- `database/migrations/`：正式 Schema
+- `database/seed.sql`：基礎資料
+- `database/formal/generate.sql`：期末展示資料
 - 原始 PDF：`docs/sources/DB_proposal.pdf` 
