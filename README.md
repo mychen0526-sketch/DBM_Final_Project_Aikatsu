@@ -64,7 +64,7 @@ docker compose ps
 npm run db:setup-demo
 ```
 
-等 `db` 顯示 healthy 後再初始化。`db:setup-demo` 僅適用首次安裝：依序套用 migration 001～023、匯入專案內第 1～4 彈圖鑑，再執行正式展示資料腳本。完成後有 **191 位會員、277 張圖鑑、12,600 張實體卡、7 個批次**。
+等 `db` 顯示 healthy 後再初始化。`db:setup-demo` 僅適用首次安裝，會依序套用 migration 001～025、匯入專案內第 1～4 彈圖鑑，再執行正式展示資料腳本。完成後有 **191 位會員、277 張圖鑑、12,600 張實體卡、7 個批次**。
 
 若會員、圖鑑或業務資料已存在，指令會在寫入前停止，保留資料。平日啟動只需要 `npm run db:up`。更新既有環境時，依 [資料庫說明](database/README.md) 執行新增的 migration；不要重跑 seed 或使用 `db:reset`。
 
@@ -204,7 +204,40 @@ npm run db:up
 - 匯入 `database/seed.sql`（示範資料）
 
 Docker 第一次啟動只會建立 `card_series`、`draw_batches`（示範 3 筆批次）；
-會員、訂單與抽卡等後續資料表需套用 migration 002–023；首次安裝可使用上方 `db:setup-demo`。
+會員、訂單與抽卡等後續資料表需套用 migration 002–025。首次安裝可使用上方 `db:setup-demo`。
+
+### MongoDB 圖鑑篩選分析（本機選用）
+
+`npm run db:up` 啟動 PostgreSQL。圖鑑篩選分析另用 MongoDB，訂單、交換與出貨等主要功能可獨立使用 PostgreSQL。
+
+開啟 Docker Desktop，並在專案根目錄完成 `npm ci`。首次建置時，以 MongoDB 7 啟動獨立容器。連接埠只對本機開放，Docker volume 保存分析資料。
+
+```bash
+docker run -d --name aikatsu-mongo -p 127.0.0.1:27017:27017 -v aikatsu-mongo-data:/data/db mongo:7
+docker exec aikatsu-mongo mongosh --quiet --eval 'db.adminCommand({ ping: 1 })'
+```
+
+等第二個指令回傳 `ok: 1` 後再繼續。如果容器已建立但停用，執行 `docker start aikatsu-mongo`。展示結束後可用 `docker stop aikatsu-mongo` 停止容器。
+
+重現期末報告的模擬分析時，在專案根目錄執行：
+
+```bash
+npm run demo:analytics:simulate
+```
+
+腳本會使用專案內的 277 種卡面產生或更新固定 ID 的 10,000 筆模擬事件，寫入 `yuto_analytics_simulation.catalog_filter_events`，再印出近 30 天的零結果組合排行。報告的零結果筆數為 1,440（14.4%）。模擬時間戳以執行當時為基準。
+
+若要收集實際操作事件，先照一般步驟啟動 Workers 後端與 Vite 前端，再於另一個終端機執行：
+
+```bash
+npm run dev:analytics
+```
+
+在圖鑑頁變更篩選條件並保留至少一項有效條件。Vite 開發伺服器會將事件轉送給本機 `127.0.0.1:8788` 的 Node.js 分析服務，由該服務寫入 `yuto_analytics.catalog_filter_events`。可用下列指令查看最新一筆：
+
+```bash
+docker exec aikatsu-mongo mongosh --quiet yuto_analytics --eval 'db.catalog_filter_events.find().sort({ occurredAt: -1 }).limit(1).toArray()'
+```
 
 ### 查看資料庫裡有什麼
 
