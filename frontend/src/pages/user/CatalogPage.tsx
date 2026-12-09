@@ -10,18 +10,33 @@ import { ATTRIBUTE_META, CORE_ATTRIBUTES } from '../../styles/siteTheme'
 import './my-cards.css'
 import './catalog.css'
 
-type SeriesFilter = 'all' | number
+type CatalogFilters = {
+  seriesNumber?: number
+  character?: string
+  rarity?: string
+  clothingType?: string
+  attribute?: string
+  brand?: string
+}
+
 const clothingTypeForPart = (part: string) => part === '裙子' || part === '褲子' ? '下身' : part
+
+function filterCatalog(cards: CatalogCardData[], filters: CatalogFilters) {
+  return cards.filter((card) => (
+    (filters.seriesNumber === undefined || card.series_number === filters.seriesNumber) &&
+    (!filters.character || card.character_name === filters.character) &&
+    (!filters.rarity || card.rarity === filters.rarity) &&
+    (!filters.clothingType || clothingTypeForPart(card.part) === filters.clothingType) &&
+    (!filters.attribute || card.attribute === filters.attribute) &&
+    (!filters.brand || card.brand === filters.brand)
+  ))
+}
 
 export function CatalogPage() {
   const [cards, setCards] = useState<CatalogCardData[]>([])
   const [series, setSeries] = useState<CardSeries[]>([])
-  const [seriesFilter, setSeriesFilter] = useState<SeriesFilter>('all')
-  const [characterFilter, setCharacterFilter] = useState('')
-  const [rarityFilter, setRarityFilter] = useState('')
-  const [clothingTypeFilter, setClothingTypeFilter] = useState('')
-  const [attributeFilter, setAttributeFilter] = useState('')
-  const [brandFilter, setBrandFilter] = useState('')
+  const [filters, setFilters] = useState<CatalogFilters>({})
+  const seriesFilter = filters.seriesNumber
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [reloadCount, setReloadCount] = useState(0)
@@ -49,12 +64,7 @@ export function CatalogPage() {
         if (controller.signal.aborted) return
         setCards(data.cards)
         setSeries(seriesData.series)
-        setSeriesFilter('all')
-        setCharacterFilter('')
-        setRarityFilter('')
-        setClothingTypeFilter('')
-        setAttributeFilter('')
-        setBrandFilter('')
+        setFilters({})
       } catch (err) {
         if (controller.signal.aborted) return
         setError(
@@ -100,25 +110,26 @@ export function CatalogPage() {
       .sort((a, b) => a.localeCompare(b, 'zh-Hant')),
   }), [cards])
 
-  const filtered = useMemo(() => cards.filter((card) => (
-    (seriesFilter === 'all' || card.series_number === seriesFilter) &&
-    (!characterFilter || card.character_name === characterFilter) &&
-    (!rarityFilter || card.rarity === rarityFilter) &&
-    (!clothingTypeFilter || clothingTypeForPart(card.part) === clothingTypeFilter) &&
-    (!attributeFilter || card.attribute === attributeFilter) &&
-    (!brandFilter || card.brand === brandFilter)
-  )), [cards, seriesFilter, characterFilter, rarityFilter, clothingTypeFilter, attributeFilter, brandFilter])
+  const filtered = useMemo(() => filterCatalog(cards, filters), [cards, filters])
+  const hasFilters = Object.keys(filters).length > 0
 
-  const hasFilters = seriesFilter !== 'all' || characterFilter !== '' ||
-    rarityFilter !== '' || clothingTypeFilter !== '' || attributeFilter !== '' || brandFilter !== ''
+  function changeFilter<Key extends keyof CatalogFilters>(key: Key, value: CatalogFilters[Key]) {
+    if (loading || error || filters[key] === value) return
+    const nextFilters = { ...filters }
+    if (value === undefined) delete nextFilters[key]
+    else nextFilters[key] = value
+    setFilters(nextFilters)
 
-  function clearFilters() {
-    setSeriesFilter('all')
-    setCharacterFilter('')
-    setRarityFilter('')
-    setClothingTypeFilter('')
-    setAttributeFilter('')
-    setBrandFilter('')
+    if (import.meta.env.DEV && Object.keys(nextFilters).length > 0) {
+      void fetch('/api/analytics/catalog-filters', {
+        method: 'POST',
+        credentials: 'omit',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ filters: nextFilters, resultCount: filterCatalog(cards, nextFilters).length }),
+      }).catch(() => {
+        // 事件回傳失敗時，使用者仍可繼續篩選圖鑑。
+      })
+    }
   }
 
   return (
@@ -155,10 +166,10 @@ export function CatalogPage() {
         <div className="category-row">
           <button
             type="button"
-            className={`catbtn ${seriesFilter === 'all' ? 'selected' : ''}`}
-            aria-pressed={seriesFilter === 'all'}
+            className={`catbtn ${seriesFilter === undefined ? 'selected' : ''}`}
+            aria-pressed={seriesFilter === undefined}
             disabled={loading || !!error}
-            onClick={() => setSeriesFilter('all')}
+            onClick={() => changeFilter('seriesNumber', undefined)}
           >
             全部彈數
           </button>
@@ -169,7 +180,7 @@ export function CatalogPage() {
               className={`catbtn ${seriesFilter === seriesNumber ? 'selected' : ''}`}
               aria-pressed={seriesFilter === seriesNumber}
               disabled={loading || !!error}
-              onClick={() => setSeriesFilter(seriesNumber)}
+              onClick={() => changeFilter('seriesNumber', seriesNumber)}
             >
               {seriesLabel(seriesNumber)} · {seriesCardCount(seriesNumber) > 0 ? `${seriesCardCount(seriesNumber)} 種` : '尚未匯入'}
             </button>
@@ -181,9 +192,9 @@ export function CatalogPage() {
             <select
               id="catalog-attribute"
               className="field"
-              value={attributeFilter}
+              value={filters.attribute ?? ''}
               disabled={loading || !!error}
-              onChange={(event) => setAttributeFilter(event.target.value)}
+              onChange={(event) => changeFilter('attribute', event.target.value || undefined)}
             >
               <option value="">全部屬性</option>
               {filterOptions.attributes.map((attribute) => (
@@ -198,9 +209,9 @@ export function CatalogPage() {
             <select
               id="catalog-brand"
               className="field"
-              value={brandFilter}
+              value={filters.brand ?? ''}
               disabled={loading || !!error}
-              onChange={(event) => setBrandFilter(event.target.value)}
+              onChange={(event) => changeFilter('brand', event.target.value || undefined)}
             >
               <option value="">全部品牌</option>
               {filterOptions.brands.map((brand) => (
@@ -213,9 +224,9 @@ export function CatalogPage() {
             <select
               id="catalog-character"
               className="field"
-              value={characterFilter}
+              value={filters.character ?? ''}
               disabled={loading || !!error}
-              onChange={(event) => setCharacterFilter(event.target.value)}
+              onChange={(event) => changeFilter('character', event.target.value || undefined)}
             >
               <option value="">全部角色</option>
               {filterOptions.characters.map((character) => (
@@ -228,9 +239,9 @@ export function CatalogPage() {
             <select
               id="catalog-rarity"
               className="field"
-              value={rarityFilter}
+              value={filters.rarity ?? ''}
               disabled={loading || !!error}
-              onChange={(event) => setRarityFilter(event.target.value)}
+              onChange={(event) => changeFilter('rarity', event.target.value || undefined)}
             >
               <option value="">全部稀有度</option>
               {filterOptions.rarities.map((rarity) => (
@@ -243,9 +254,9 @@ export function CatalogPage() {
             <select
               id="catalog-part"
               className="field"
-              value={clothingTypeFilter}
+              value={filters.clothingType ?? ''}
               disabled={loading || !!error}
-              onChange={(event) => setClothingTypeFilter(event.target.value)}
+              onChange={(event) => changeFilter('clothingType', event.target.value || undefined)}
             >
               <option value="">全部服裝類型</option>
               {filterOptions.clothingTypes.map((clothingType) => (
@@ -263,7 +274,7 @@ export function CatalogPage() {
               type="button"
               className="btn soft catalog-clear-filters"
               disabled={!hasFilters}
-              onClick={clearFilters}
+              onClick={() => setFilters({})}
             >
               清除篩選
             </button>
@@ -289,7 +300,7 @@ export function CatalogPage() {
         <div className="collection">
           {filtered.length === 0 ? (
             <div className="empty" style={{ gridColumn: '1 / -1' }}>
-              {seriesFilter !== 'all' && !cards.some(card => card.series_number === seriesFilter)
+              {seriesFilter !== undefined && !cards.some(card => card.series_number === seriesFilter)
                 ? `${seriesLabel(seriesFilter)}尚未匯入卡面資料`
                 : cards.length === 0
                 ? '圖鑑尚無卡面資料'
