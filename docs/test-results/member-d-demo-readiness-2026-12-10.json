@@ -1,0 +1,157 @@
+{
+  "checked_at": "2026-12-10T14:55:24.884Z",
+  "node": "v22.15.0",
+  "base": "http://127.0.0.1:5173",
+  "checks": [
+    {
+      "name": "Docker資料庫健康",
+      "passed": true,
+      "detail": {
+        "state": "running",
+        "health": "healthy"
+      }
+    },
+    {
+      "name": "前端與API代理",
+      "passed": true,
+      "detail": {
+        "frontend": 200,
+        "api": 200,
+        "note": "health只檢查有無設定；登入與讀取API另驗證實際資料庫連線"
+      }
+    },
+    {
+      "name": "sakura登入、session及身分",
+      "passed": true,
+      "detail": {
+        "http": 200,
+        "role": "User",
+        "member_id": "3"
+      }
+    },
+    {
+      "name": "aoi登入、session及身分",
+      "passed": true,
+      "detail": {
+        "http": 200,
+        "role": "User",
+        "member_id": "4"
+      }
+    },
+    {
+      "name": "admin登入、session及身分",
+      "passed": true,
+      "detail": {
+        "http": 200,
+        "role": "Admin",
+        "member_id": "1"
+      }
+    },
+    {
+      "name": "兩位會員session互不覆蓋",
+      "passed": true,
+      "detail": {
+        "distinct_accounts": true
+      }
+    },
+    {
+      "name": "會員讀取 /api/catalog",
+      "passed": true,
+      "detail": {
+        "http": 200
+      }
+    },
+    {
+      "name": "會員讀取 /api/me/cards",
+      "passed": true,
+      "detail": {
+        "http": 200
+      }
+    },
+    {
+      "name": "會員讀取 /api/me/orders",
+      "passed": true,
+      "detail": {
+        "http": 200
+      }
+    },
+    {
+      "name": "會員讀取 /api/me/shipments",
+      "passed": true,
+      "detail": {
+        "http": 200
+      }
+    },
+    {
+      "name": "會員讀取 /api/exchange-posts",
+      "passed": true,
+      "detail": {
+        "http": 200
+      }
+    },
+    {
+      "name": "會員讀取 /api/site-settings",
+      "passed": true,
+      "detail": {
+        "http": 200
+      }
+    },
+    {
+      "name": "管理員讀取 /api/admin/dashboard",
+      "passed": true,
+      "detail": {
+        "http": 200
+      }
+    },
+    {
+      "name": "管理員讀取 /api/admin/order-applications",
+      "passed": true,
+      "detail": {
+        "http": 200
+      }
+    },
+    {
+      "name": "管理員讀取 /api/admin/exchange-requests",
+      "passed": true,
+      "detail": {
+        "http": 200
+      }
+    },
+    {
+      "name": "管理員讀取 /api/admin/shipping/shipments",
+      "passed": true,
+      "detail": {
+        "http": 200
+      }
+    },
+    {
+      "name": "管理員讀取 /api/admin/settings",
+      "passed": true,
+      "detail": {
+        "http": 200
+      }
+    },
+    {
+      "name": "甲乙有可新發起交換的卡片",
+      "passed": true,
+      "detail": [
+        {
+          "username": "aoi",
+          "eligible_cards": 30
+        },
+        {
+          "username": "sakura",
+          "eligible_cards": 48
+        }
+      ]
+    },
+    {
+      "name": "會員不可取得管理員資料",
+      "passed": true,
+      "detail": {
+        "http": 403
+      }
+    }
+  ],
+  "sessions_cleaned": true
+}

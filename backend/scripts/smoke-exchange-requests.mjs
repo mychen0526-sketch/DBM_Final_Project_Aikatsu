@@ -170,6 +170,11 @@ try{
  }
  for(const id of orders){await sql`DELETE FROM draw_results WHERE order_id=${id}`;await sql`DELETE FROM orders WHERE order_id=${id}`}
  if(batch)await sql`DELETE FROM draw_batches WHERE batch_id=${batch}`
- for(const id of members)await sql`DELETE FROM members WHERE member_id=${id}`
+ for (const id of members) {
+   await sql.begin(async tx => {
+     await tx`DELETE FROM member_notifications WHERE member_id = ${id}`
+     await tx`DELETE FROM members WHERE member_id = ${id}`
+   })
+ }
  await sql.end()
 }

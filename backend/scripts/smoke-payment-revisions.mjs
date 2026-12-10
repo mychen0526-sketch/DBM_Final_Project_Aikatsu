@@ -136,7 +136,12 @@ try {
     await sql`DELETE FROM order_applications WHERE member_id=${member.id}`
   }
   if (batchId) await sql`DELETE FROM draw_batches WHERE batch_id=${batchId}`
-  for (const member of members) await sql`DELETE FROM members WHERE member_id=${member.id}`
+  for (const member of members) {
+    await sql.begin(async tx => {
+      await tx`DELETE FROM member_notifications WHERE member_id = ${member.id}`
+      await tx`DELETE FROM members WHERE member_id = ${member.id}`
+    })
+  }
   const after = await snapshot()
   await sql.end()
   assert.equal(after, before, '既有業務資料須完全保留')

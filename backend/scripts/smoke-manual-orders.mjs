@@ -93,6 +93,11 @@ try {
 } finally {
   for (const member of members) await sql`DELETE FROM orders WHERE member_id=${member.id}`
   for (const id of batches) await sql`DELETE FROM draw_batches WHERE batch_id=${id}`
-  for (const member of members) await sql`DELETE FROM members WHERE member_id=${member.id}`
+  for (const member of members) {
+    await sql.begin(async tx => {
+      await tx`DELETE FROM member_notifications WHERE member_id = ${member.id}`
+      await tx`DELETE FROM members WHERE member_id = ${member.id}`
+    })
+  }
   await sql.end()
 }
